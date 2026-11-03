@@ -1,0 +1,53 @@
+# Fantasy Madness — Claude Instructions
+
+An online multiplayer iOS app for running a fantasy college basketball league
+with special rules around the NCAA March Madness tournament. Initial testing is
+done by a single developer using CPU teams and a simulated tournament.
+
+## File access boundary
+- Only view and edit files inside `/Users/eddieroll/Desktop/Personal-Coding/fantasy-madness`.
+  Do not read, search, or modify anything outside this directory.
+
+## Source of truth
+- **Game rules live in `docs/RULES.md`.** Read it before touching scoring,
+  drafting, roster, or tournament logic. If a rule is ambiguous or missing,
+  ask — do not invent rules. When a rule changes, update `docs/RULES.md` in the
+  same change as the code.
+- **System design lives in `docs/System_Architecture.md`.** Follow it for
+  structure, API shape, and data storage; update it when the design changes.
+
+## Repository layout
+- `Packages/FantasyCore/` — shared Swift package: models, API request/response
+  types, scoring rules, draft/waiver/lock logic. Every rule in `docs/RULES.md`
+  maps to a tested function here.
+  - Foundation only — must build on Linux. No SwiftUI, SwiftData, UIKit, or Combine.
+- `Server/` — Vapor server. Authoritative for scores, locks, waivers, and the draft.
+- `App/` — iOS app (SwiftUI). Displays server state and uses FantasyCore for
+  instant previews only; never the source of truth.
+- `docs/` — rules, architecture, decision history (`QandA.md`).
+
+## Tech stack
+- Swift 6 everywhere, strict concurrency
+- App: SwiftUI, iOS 26+, `@Observable` models, `@State private var` for local view state,
+  SwiftData as a read cache only, Keychain for auth tokens
+- Server: Vapor, Fluent + PostgreSQL
+- Swift Testing (`import Testing`) for unit tests, XCUIAutomation for UI tests
+- Use async/await, actors, and `AsyncStream`; do not use Combine
+- No third-party dependencies without asking first. Approved: Vapor, Fluent,
+  FluentPostgresDriver, Vapor JWT, (later) Vapor Queues
+
+## Conventions
+- PascalCase types, camelCase members, 4-space indentation
+- No force unwraps (`!`) outside of tests and previews
+- Every view gets a `#Preview` using sample data
+- Comment non-obvious rule logic with a reference to the section in `docs/RULES.md`
+
+## Workflow
+- Keep changes scoped to what was asked; no drive-by refactors
+- For features touching more than ~2 files, propose a short plan first
+- Build order: FantasyCore → mock tournament simulation → Vapor REST →
+  websockets → iOS screens
+- After edits: check diagnostics (`XcodeRefreshCodeIssuesInFile`), then
+  `BuildProject`. Run tests whenever FantasyCore changes.
+- New scoring/tournament logic requires unit tests, including edge cases
+  (upsets, play-in games, ties, eliminated players)

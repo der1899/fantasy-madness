@@ -1,0 +1,153 @@
+# Fantasy Madness — System Architecture
+
+> Rules live in `docs/RULES.md`. Decision history lives in `docs/QandA.md`.
+> Online multiplayer app. Initial testing: one developer, CPU teams, simulated tournament.
+
+## 1. Overview
+
+```
+fantasy-madness/
+├── App/                 # iOS Xcode project (SwiftUI)
+├── Server/              # Vapor server (Swift package)
+├── Packages/
+│   └── FantasyCore/     # Shared: models, API types, scoring rules, draft/waiver/lock logic
+└── docs/
+```
+
+- **One language (Swift 6) across app and server.** Rules are written and tested
+  once in `FantasyCore`.
+- **The server is authoritative** for scores, player locks, waivers, and the draft.
+- **The app displays server state.** It uses `FantasyCore` only for instant previews
+  (e.g., "this player is locked").
+
+## 2. FantasyCore (shared package)
+- Foundation only; must build on Linux (no SwiftUI, SwiftData, UIKit, Combine).
+- Contents:
+  - Models: League, LeagueSettings, FantasyTeam, RosterEntry, Player, NCAATeam, Game,
+    PlayerGameStats, LineupSnapshot, DraftPick, WaiverClaim
+  - API request/response types (Codable), shared by app and server
+  - Rules: scoring, seed multiplier, projected points, roster/position validation,
+    snake draft order, auto-pick, player locks, waiver processing, standings and
+    tiebreakers
+- Every rule in `RULES.md` maps to a tested function.
+
+## 3. Front end / client (App)
+- Swift 6, SwiftUI, iOS 26+ deployment target
+- `@Observable` models; async/await for networking; `AsyncStream` for websocket messages
+- Swift Testing (`import Testing`) for unit tests, XCUIAutomation for UI tests
+- No third-party dependencies
+
+### Pages
+- Login / Sign up
+- Leagues list (create or join a league)
+- Create league settings
+- **Draft room** — on-the-clock team, pick timer, available players with season
+  averages and projected points
+- Team page — set lineup, drop players
+- Free agents / waivers — add players not on a fantasy team; pending waiver claims
+- **Player detail** — season averages, tournament game log, seed, eliminated status
+- March Madness bracket
+- League standings
+- Profile settings
+
+### Local storage
+
+| Data | Where |
+| --- | --- |
+| Auth token | Keychain (never the password; never UserDefaults) |
+| App preferences | `@AppStorage` (sync to server later if needed) |
+| Player pool, last-known leagues, rosters, standings | SwiftData read cache |
+| Anything the user changes (lineups, claims) | Not cached as truth — send to server, update from response |
+
+## 4. Backend / server
+- **Vapor** (Swift), Fluent ORM, PostgreSQL
+- Authentication: username and password to start. Passwords stored as bcrypt hashes;
+  JWT tokens for sessions. (Long term: Sign in with Apple / OAuth.)
+- Scheduled jobs (stats polling, waiver batches, draft timers): simple in-process
+  scheduler for v1; Vapor Queues later if needed.
+
+### 4.1 Pluggable data and time
+- **`StatsProvider`** — where game stats come from.
+  - `MockStatsProvider`: generates a 68-team field, players with season averages, and
+    box scores weighted by seed so upsets happen. Can inject stat corrections.
+  - `LiveStatsProvider`: real external source (TBD — see §8).
+- **`TournamentClock`** — what time it is.
+  - `RealClock`: wall time.
+  - `SimulatedClock`: runs a whole tournament at a chosen speed, or one game at a time.
+
+### 4.2 API principle
+**Every action goes through REST. Websockets only push updates from server to app.**
+One place to validate actions. On reconnect, the app fetches the current state over
+REST, then resumes listening.
+
+### 4.3 REST endpoints
+
+| Area | Endpoints |
+| --- | --- |
+| Auth | `POST /auth/signup`, `POST /auth/login`, `POST /auth/refresh` |
+| Leagues | `GET /leagues`, `POST /leagues`, `GET /leagues/{id}`, `PATCH /leagues/{id}/settings`, `POST /leagues/{id}/join` |
+| Draft | `GET /leagues/{id}/draft`, `POST /leagues/{id}/draft/start`, `POST /leagues/{id}/draft/picks`, `POST /leagues/{id}/draft/force-autopick` |
+| Rosters | `GET /teams/{id}`, `PUT /teams/{id}/lineup`, `POST /teams/{id}/drop`, `POST /teams/{id}/add` |
+| Waivers | `GET /leagues/{id}/waiver-claims`, `POST /leagues/{id}/waiver-claims`, `DELETE /leagues/{id}/waiver-claims/{claimId}` |
+| Players | `GET /leagues/{id}/players?available=true&position=…` |
+| Standings & bracket | `GET /leagues/{id}/standings`, `GET /tournament/bracket` |
+| Admin / simulation | `POST /admin/sim/start`, `POST /admin/sim/advance`, `POST /admin/sim/speed`, `POST /admin/sim/stat-correction` |
+
+### 4.4 Websocket events
+One connection per app, subscribed per league.
+- **Draft room:** pick made, on the clock, timer tick, draft complete
+- **Live scores:** game started (players lock), stat update, game final, team
+  eliminated, standings changed
+- **League events:** waivers processed, lineups unlocked
+
+## 5. Database (PostgreSQL)
+
+### Design choices
+1. **Store raw stats; compute points on read.** Stat corrections can arrive any time
+   before the tournament ends (`RULES.md` §5.4), and recomputing ~67 games is cheap.
+2. **Lineup snapshot at each tip-off.** When a player's game starts, record whether they
+   were a starter or on the bench. Starter points and bench tiebreaker points both come
+   from snapshots.
+3. **Constraints enforce rules.** Unique (league, player) on roster entries guarantees a
+   player is on only one team, even with simultaneous claims or picks.
+
+### Tables
+- `users` — id (UUID), username, password hash, preferences
+- `leagues` — id (UUID), name, commissioner, status (setup / drafting / active / complete)
+- `league_settings` — roster size, lineup positions and mode, stat values, seed
+  multiplier on/off and value, First Four scoring, pick timer, unlock delay
+- `fantasy_teams` — id (UUID), league, owner user (null for CPU), is CPU, draft position
+- `roster_entries` — team, player, slot (starter position or bench)
+- `draft_picks` — league, round, pick number, team, player, auto-picked
+- `waiver_claims` — team, add player, drop player, status, processed at
+- `transactions` — history of adds, drops, picks
+- `ncaa_teams` — id, name, seed, region, eliminated
+- `players` — id, NCAA team, name, position (G/F/C or strict), season averages
+- `games` — id, round, teams, tip-off time, status, winner
+- `player_game_stats` — player, game, raw stats (updated on corrections)
+- `lineup_snapshots` — fantasy team, player, game, starter or bench
+
+## 6. Why async/await instead of Combine
+- Swift 6's data-race checking is built on async/await and actors.
+- Combine is Apple-only; it won't run on the Linux server or in `FantasyCore`.
+- Apple's newer APIs are async-first (`URLSession.data(for:)`,
+  `URLSessionWebSocketTask.receive()`, `@Observable`, `AsyncStream`).
+- Code reads top to bottom, and cancelling a `Task` stops the work.
+
+## 7. Dependencies
+- Server: `vapor/vapor`, `vapor/fluent`, `vapor/fluent-postgres-driver`, `vapor/jwt`;
+  later, optionally `vapor/queues`.
+- App: none.
+- Considered and deferred: `swift-openapi-generator` (the shared package covers API types).
+
+## 8. Build order
+1. `FantasyCore` — models and scoring rules, with tests
+2. Mock tournament simulation (`MockStatsProvider`, `SimulatedClock`)
+3. Vapor server — REST
+4. Websockets
+5. iOS screens
+
+## 9. Open questions
+- External stats data source: paid NCAA basketball API vs. unofficial endpoints.
+  Decide after simulation works end to end.
+- Hosting for the server and database (not needed until real multiplayer testing).
