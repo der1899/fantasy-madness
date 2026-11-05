@@ -1,0 +1,52 @@
+import Fluent
+import FluentSQLiteDriver
+import JWT
+import Vapor
+
+/// Sets up the database, login tokens, and routes.
+///
+/// Environment variables (a `.env` file in the working directory also works):
+/// - `JWT_SECRET`: signs login tokens. Required in production.
+/// - `DATABASE_PATH`: the SQLite file. Defaults to `fantasy-madness.sqlite`.
+public func configure(_ app: Application) async throws {
+    // Friendly error bodies for users, full details in the log.
+    app.middleware = Middlewares()
+    app.middleware.use(RouteLoggingMiddleware(logLevel: .info))
+    app.middleware.use(APIErrorMiddleware())
+
+    // SQLite for now; switching to Postgres only changes this block
+    // (docs/System_Architecture.md §5).
+    if app.environment == .testing {
+        app.databases.use(.sqlite(.memory), as: .sqlite)
+    } else {
+        let path = Environment.get("DATABASE_PATH") ?? "fantasy-madness.sqlite"
+        app.databases.use(.sqlite(.file(path)), as: .sqlite)
+    }
+
+    app.migrations.add(CreateUsers())
+    app.migrations.add(CreateLeagues())
+    app.migrations.add(CreateLeagueTeams())
+    try await app.autoMigrate()
+
+    try await configureTokens(app)
+
+    if app.environment == .testing {
+        // The lowest bcrypt cost keeps tests fast. Never use this outside tests.
+        app.passwords.use(.bcrypt(cost: 4))
+    }
+
+    try routes(app)
+}
+
+private func configureTokens(_ app: Application) async throws {
+    let secret: String
+    if let configured = Environment.get("JWT_SECRET"), !configured.isEmpty {
+        secret = configured
+    } else if app.environment == .production {
+        throw Abort(.internalServerError, reason: "JWT_SECRET must be set in production.")
+    } else {
+        app.logger.warning("JWT_SECRET is not set; using an insecure development secret.")
+        secret = "fantasy-madness-development-secret"
+    }
+    await app.jwt.keys.add(hmac: HMACKey(from: secret), digestAlgorithm: .sha256)
+}

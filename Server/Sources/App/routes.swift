@@ -1,0 +1,12 @@
+import Vapor
+
+func routes(_ app: Application) throws {
+    app.get("health") { _ in "ok" }
+
+    try app.register(collection: AuthController())
+
+    // Everything below needs `Authorization: Bearer <token>`.
+    let authenticated = app.grouped(UserToken.authenticator(), UserToken.guardMiddleware())
+    try authenticated.register(collection: LeagueController())
+    try authenticated.register(collection: InviteController())
+}

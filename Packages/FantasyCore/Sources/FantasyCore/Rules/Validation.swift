@@ -6,6 +6,25 @@ public enum LeagueSettingsError: Error, Sendable, Hashable {
     case rosterTooLarge(rosterSize: Int, maximum: Int)
     case invalidSeedMultiplier(Decimal)
     case unlockDelayOutOfRange(Int)
+
+    /// A message to show the commissioner. The server and the app use the
+    /// same text, so a user sees the same thing wherever the check runs.
+    public var message: String {
+        switch self {
+        case .teamCountOutOfRange(let count):
+            let range = LeagueSettings.teamCountRange
+            return "Leagues need \(range.lowerBound) to \(range.upperBound) teams (you chose \(count))."
+        case .rosterSmallerThanLineup(let rosterSize, let starterCount):
+            return "Rosters need at least \(starterCount) players, one for each starting spot (you chose \(rosterSize))."
+        case .rosterTooLarge(let rosterSize, let maximum):
+            return "Leagues with more than \(LeagueSettings.largeLeagueThreshold) teams can have at most \(maximum) players per roster (you chose \(rosterSize))."
+        case .invalidSeedMultiplier:
+            return "The seed multiplier must be between 0.25 and 2, in steps of 0.25."
+        case .unlockDelayOutOfRange(let minutes):
+            let range = LeagueSettings.unlockDelayRange
+            return "The unlock delay must be \(range.lowerBound) to \(range.upperBound) minutes (you chose \(minutes))."
+        }
+    }
 }
 
 public enum RosterError: Error, Sendable, Hashable {

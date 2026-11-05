@@ -1,0 +1,16 @@
+import FantasyCore
+import Vapor
+
+// FantasyCore's API types are plain Codable so the app can use them without
+// Vapor. These conformances let routes accept and return them directly.
+extension SignupRequest: @retroactive Content {}
+extension LoginRequest: @retroactive Content {}
+extension UserResponse: @retroactive Content {}
+extension AuthResponse: @retroactive Content {}
+extension CreateLeagueRequest: @retroactive Content {}
+extension JoinLeagueRequest: @retroactive Content {}
+extension UpdateSettingsRequest: @retroactive Content {}
+extension TeamResponse: @retroactive Content {}
+extension LeagueResponse: @retroactive Content {}
+extension InvitePreviewResponse: @retroactive Content {}
+extension APIErrorResponse: @retroactive Content {}

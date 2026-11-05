@@ -30,11 +30,11 @@ done by a single developer using CPU teams and a simulated tournament.
 - Swift 6 everywhere, strict concurrency
 - App: SwiftUI, iOS 26+, `@Observable` models, `@State private var` for local view state,
   SwiftData as a read cache only, Keychain for auth tokens
-- Server: Vapor, Fluent + PostgreSQL
+- Server: Vapor, Fluent + SQLite for now (PostgreSQL later)
 - Swift Testing (`import Testing`) for unit tests, XCUIAutomation for UI tests
 - Use async/await, actors, and `AsyncStream`; do not use Combine
 - No third-party dependencies without asking first. Approved: Vapor, Fluent,
-  FluentPostgresDriver, Vapor JWT, (later) Vapor Queues
+  FluentSQLiteDriver, FluentPostgresDriver (later), Vapor JWT, (later) Vapor Queues
 
 ## Conventions
 - PascalCase types, camelCase members, 4-space indentation
@@ -54,5 +54,7 @@ done by a single developer using CPU teams and a simulated tournament.
 - Run FantasyCore tests from `Packages/FantasyCore` with
   `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test`
   (the default command line tools don't include Swift Testing).
+- Run server tests the same way from `Server/`. Run the server locally with
+  `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift run App serve`.
 - New scoring/tournament logic requires unit tests, including edge cases
   (upsets, play-in games, ties, eliminated players)

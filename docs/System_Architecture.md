@@ -60,7 +60,12 @@ fantasy-madness/
 | Anything the user changes (lineups, claims) | Not cached as truth — send to server, update from response |
 
 ## 4. Backend / server
-- **Vapor** (Swift), Fluent ORM, PostgreSQL
+- **Vapor** (Swift), Fluent ORM, **SQLite for now**, PostgreSQL later
+  - SQLite needs no install (the driver includes it). Only `configure.swift`
+    changes to switch; avoid SQLite-only features.
+  - Tests use an in-memory SQLite database.
+- Configuration through environment variables or a `.env` file
+  (`Server/.env.example`): `JWT_SECRET` (required in production), `DATABASE_PATH`.
 - Authentication: username and password to start. Passwords stored as bcrypt hashes;
   JWT tokens for sessions. (Long term: Sign in with Apple / OAuth.)
 - Scheduled jobs (stats polling, waiver batches, draft timers): simple in-process
@@ -91,14 +96,26 @@ REST, then resumes listening.
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `POST /auth/signup`, `POST /auth/login`, `POST /auth/refresh` |
-| Leagues | `GET /leagues`, `POST /leagues`, `GET /leagues/{id}`, `PATCH /leagues/{id}/settings`, `POST /leagues/{id}/join` |
+| Auth | `POST /auth/signup`, `POST /auth/login`, `GET /me` (`POST /auth/refresh` deferred) |
+| Leagues (members only) | `GET /leagues`, `POST /leagues`, `GET /leagues/{id}`, `PATCH /leagues/{id}/settings`, `POST /leagues/{id}/cpu-teams`, `POST /leagues/{id}/invite-code` |
+| Invites | `GET /invites/{code}` (preview), `POST /invites/{code}/join` |
 | Draft | `GET /leagues/{id}/draft`, `POST /leagues/{id}/draft/start`, `POST /leagues/{id}/draft/picks`, `POST /leagues/{id}/draft/force-autopick` |
 | Rosters | `GET /teams/{id}`, `PUT /teams/{id}/lineup`, `POST /teams/{id}/drop`, `POST /teams/{id}/add` |
 | Waivers | `GET /leagues/{id}/waiver-claims`, `POST /leagues/{id}/waiver-claims`, `DELETE /leagues/{id}/waiver-claims/{claimId}` |
 | Players | `GET /leagues/{id}/players?available=true&position=…` |
 | Standings & bracket | `GET /leagues/{id}/standings`, `GET /tournament/bracket` |
 | Admin / simulation | `POST /admin/sim/start`, `POST /admin/sim/advance`, `POST /admin/sim/speed`, `POST /admin/sim/stat-correction` |
+
+### 4.3.1 Errors
+Every error body is an `APIErrorResponse`: `reason` (one friendly sentence),
+`details` (one friendly line per problem, such as each invalid setting), and an
+optional `code` the app can branch on (`invalid_settings`, `invalid_invite`).
+Technical details go only to the server log, with the user, URL, and status.
+Unexpected errors show a generic message to users.
+
+Non-members get a 404 for a league, the same as a league that doesn't exist.
+They join through an 8-character invite code instead, which only the
+commissioner can see or replace.
 
 ### 4.4 Websocket events
 One connection per app, subscribed per league.
@@ -107,7 +124,7 @@ One connection per app, subscribed per league.
   eliminated, standings changed
 - **League events:** waivers processed, lineups unlocked
 
-## 5. Database (PostgreSQL)
+## 5. Database (SQLite now, PostgreSQL later)
 
 ### Design choices
 1. **Store raw stats; compute points on read.** Stat corrections can arrive any time
