@@ -52,7 +52,7 @@ extension TournamentSchedule {
             return open
         }
         guard let lastPlayed = teamGames.map(\.round).max() else { return .roundOf64 }
-        return TournamentRound(rawValue: lastPlayed.rawValue + 1)
+        return lastPlayed.next
     }
 
     /// Expected scoring games left for a team that hasn't been eliminated

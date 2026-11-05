@@ -30,6 +30,24 @@ struct APITests {
         #expect(Set(codes).count == codes.count)
     }
 
+    @Test("Rounds encode by name and decode back")
+    func roundsByName() throws {
+        let data = try JSONEncoder().encode(TournamentRound.allCases)
+        #expect(String(decoding: data, as: UTF8.self)
+            == #"["firstFour","roundOf64","roundOf32","sweet16","elite8","finalFour","championship"]"#)
+        #expect(try JSONDecoder().decode([TournamentRound].self, from: data) == TournamentRound.allCases)
+    }
+
+    @Test("Rounds still compare in tournament order, and next walks forward")
+    func roundOrder() {
+        #expect(TournamentRound.allCases.sorted() == TournamentRound.allCases)
+        #expect(TournamentRound.firstFour < .championship)
+        #expect(TournamentRound.firstFour.next == .roundOf64)
+        #expect(TournamentRound.elite8.next == .finalFour)
+        #expect(TournamentRound.championship.next == nil)
+        #expect(TournamentRound.allCases.map(\.order) == Array(0...6))
+    }
+
     @Test("Invite codes are normalized to uppercase without spaces")
     func normalizeInvite() {
         #expect(InviteCode.normalized("  abcd2345 \n") == "ABCD2345")

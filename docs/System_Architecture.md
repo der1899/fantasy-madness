@@ -102,9 +102,9 @@ REST, then resumes listening.
 | Draft | `GET /leagues/{id}/draft`, `POST /leagues/{id}/draft/start`, `POST /leagues/{id}/draft/picks`, `POST /leagues/{id}/draft/force-autopick` |
 | Rosters | `GET /teams/{id}`, `PUT /teams/{id}/lineup`, `POST /teams/{id}/drop`, `POST /teams/{id}/add` |
 | Waivers | `GET /leagues/{id}/waiver-claims`, `POST /leagues/{id}/waiver-claims`, `DELETE /leagues/{id}/waiver-claims/{claimId}` |
-| Players | `GET /leagues/{id}/players?available=true&position=…` |
-| Standings & bracket | `GET /leagues/{id}/standings`, `GET /tournament/bracket` |
-| Admin / simulation | `POST /admin/sim/start`, `POST /admin/sim/advance`, `POST /admin/sim/speed`, `POST /admin/sim/stat-correction` |
+| Players (members only) | `GET /leagues/{id}/players?position=&school=&eliminated=&search=&limit=&offset=` (`available=` comes with rosters), `GET /leagues/{id}/players/{playerID}` |
+| Tournament, standings | `GET /tournament`, `GET /tournament/bracket`, `GET /leagues/{id}/standings` |
+| Admin / simulation (`SIMULATION_MODE=true` only) | `POST /admin/sim/start {seed, force}`, `POST /admin/sim/advance`, `POST /admin/sim/speed`, `POST /admin/sim/stat-correction` |
 
 ### 4.3.1 Errors
 Every error body is an `APIErrorResponse`: `reason` (one friendly sentence),
@@ -116,6 +116,14 @@ Unexpected errors show a generic message to users.
 Non-members get a 404 for a league, the same as a league that doesn't exist.
 They join through an 8-character invite code instead, which only the
 commissioner can see or replace.
+
+Player projections are calculated per request from stored season averages and
+the schedule, using the league's settings; nothing per league is stored
+(`docs/Future_Ideas.md` has the cache idea if that ever gets slow).
+
+Starting a simulation replaces the tournament. It's refused while any league is
+drafting or later, unless the request sends `"force": true`, which resets those
+leagues to setup.
 
 ### 4.4 Websocket events
 One connection per app, subscribed per league.

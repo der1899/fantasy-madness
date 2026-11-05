@@ -1,7 +1,10 @@
 import Foundation
 
 /// A round of the NCAA tournament. Each round is one scoring period (RULES.md §6).
-public enum TournamentRound: Int, Codable, Sendable, CaseIterable, Comparable {
+///
+/// Encoded by name (`"firstFour"`, `"roundOf64"`, …) so API responses and the
+/// database are readable. Rounds compare in tournament order.
+public enum TournamentRound: String, Codable, Sendable, CaseIterable, Comparable {
     case firstFour
     case roundOf64
     case roundOf32
@@ -10,8 +13,19 @@ public enum TournamentRound: Int, Codable, Sendable, CaseIterable, Comparable {
     case finalFour
     case championship
 
+    /// Position in the tournament, starting at 0 for the First Four.
+    public var order: Int {
+        Self.allCases.firstIndex(of: self) ?? 0
+    }
+
+    /// The round after this one, or `nil` after the championship.
+    public var next: TournamentRound? {
+        let index = order + 1
+        return index < Self.allCases.count ? Self.allCases[index] : nil
+    }
+
     public static func < (lhs: TournamentRound, rhs: TournamentRound) -> Bool {
-        lhs.rawValue < rhs.rawValue
+        lhs.order < rhs.order
     }
 }
 

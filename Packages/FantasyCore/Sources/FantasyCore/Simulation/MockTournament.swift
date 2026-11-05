@@ -250,9 +250,12 @@ public struct MockTournament: Sendable {
         let winner = firstWins ? game.firstTeamID : game.secondTeamID
         let loser = firstWins ? game.secondTeamID : game.firstTeamID
 
+        var gameStats: [PlayerGameStats] = []
         for player in players where game.involves(player.ncaaTeamID) {
-            stats.append(PlayerGameStats(playerID: player.id, gameID: game.id, stats: boxScore(for: player.id)))
+            gameStats.append(PlayerGameStats(playerID: player.id, gameID: game.id, stats: boxScore(for: player.id)))
         }
+        makeWinnerOutscoreLoser(&gameStats, winner: winner, loser: loser)
+        stats += gameStats
 
         game.status = .final
         game.winnerID = winner
@@ -262,6 +265,25 @@ public struct MockTournament: Sendable {
             ncaaTeams[loserIndex].isEliminated = true
         }
         advance(winner, from: game)
+    }
+
+    /// Box scores are drawn separately from the result, so the loser can end up
+    /// with more points. When that happens, the winner's top scorer gets enough
+    /// extra points to win by 1–7. No random numbers are used, so later games
+    /// play out exactly as they would have (which keeps `SeedSurvival` accurate).
+    private func makeWinnerOutscoreLoser(_ gameStats: inout [PlayerGameStats], winner: UUID, loser: UUID) {
+        let schoolOf = Dictionary(players.map { ($0.id, $0.ncaaTeamID) }, uniquingKeysWith: { first, _ in first })
+        func total(_ school: UUID) -> Int {
+            gameStats.filter { schoolOf[$0.playerID] == school }.reduce(0) { $0 + $1.stats.points }
+        }
+
+        let deficit = total(loser) - total(winner)
+        guard deficit >= 0,
+              let topScorer = gameStats.indices
+                .filter({ schoolOf[gameStats[$0].playerID] == winner })
+                .max(by: { gameStats[$0].stats.points < gameStats[$1].stats.points })
+        else { return }
+        gameStats[topScorer].stats.points += deficit + 1 + deficit % 7
     }
 
     /// Sends a winner to their next bracket game.
@@ -276,7 +298,7 @@ public struct MockTournament: Sendable {
         case .championship:
             return
         default:
-            guard let nextRound = TournamentRound(rawValue: slot.round.rawValue + 1) else { return }
+            guard let nextRound = slot.round.next else { return }
             fill(BracketSlot(round: nextRound, index: slot.index / 2), side: slot.index % 2, with: winner)
         }
     }

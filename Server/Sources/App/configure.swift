@@ -8,7 +8,12 @@ import Vapor
 /// Environment variables (a `.env` file in the working directory also works):
 /// - `JWT_SECRET`: signs login tokens. Required in production.
 /// - `DATABASE_PATH`: the SQLite file. Defaults to `fantasy-madness.sqlite`.
-public func configure(_ app: Application) async throws {
+/// - `SIMULATION_MODE`: `true` enables `/admin/sim` routes. Always on in tests
+///   unless `simulationMode` says otherwise.
+public func configure(_ app: Application, simulationMode: Bool? = nil) async throws {
+    app.isSimulationMode = simulationMode
+        ?? (Environment.get("SIMULATION_MODE").map { $0.lowercased() == "true" } ?? (app.environment == .testing))
+
     // Friendly error bodies for users, full details in the log.
     app.middleware = Middlewares()
     app.middleware.use(RouteLoggingMiddleware(logLevel: .info))
@@ -26,6 +31,7 @@ public func configure(_ app: Application) async throws {
     app.migrations.add(CreateUsers())
     app.migrations.add(CreateLeagues())
     app.migrations.add(CreateLeagueTeams())
+    app.migrations.add(CreateTournamentTables())
     try await app.autoMigrate()
 
     try await configureTokens(app)

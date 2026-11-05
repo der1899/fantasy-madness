@@ -14,3 +14,8 @@ extension TeamResponse: @retroactive Content {}
 extension LeagueResponse: @retroactive Content {}
 extension InvitePreviewResponse: @retroactive Content {}
 extension APIErrorResponse: @retroactive Content {}
+extension StartSimulationRequest: @retroactive Content {}
+extension TournamentResponse: @retroactive Content {}
+extension BracketResponse: @retroactive Content {}
+extension PlayerListResponse: @retroactive Content {}
+extension PlayerDetailResponse: @retroactive Content {}

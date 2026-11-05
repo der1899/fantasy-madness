@@ -9,4 +9,6 @@ func routes(_ app: Application) throws {
     let authenticated = app.grouped(UserToken.authenticator(), UserToken.guardMiddleware())
     try authenticated.register(collection: LeagueController())
     try authenticated.register(collection: InviteController())
+    try authenticated.register(collection: PlayerController())
+    try authenticated.register(collection: TournamentController(simulationMode: app.isSimulationMode))
 }

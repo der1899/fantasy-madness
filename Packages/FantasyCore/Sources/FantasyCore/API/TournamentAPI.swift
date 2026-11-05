@@ -1,0 +1,195 @@
+import Foundation
+
+/// Request and response bodies for `/tournament`, `/admin/sim`, and league
+/// player lists. Shared by the server and the app.
+
+public struct StartSimulationRequest: Codable, Sendable, Hashable {
+    /// The same seed always produces the same tournament. Random when omitted.
+    public var seed: UInt64?
+    /// Required to restart while a league is drafting or later. Those leagues
+    /// go back to setup.
+    public var force: Bool?
+
+    public init(seed: UInt64? = nil, force: Bool? = nil) {
+        self.seed = seed
+        self.force = force
+    }
+}
+
+public struct TournamentResponse: Codable, Sendable, Hashable {
+    /// Set for simulated tournaments.
+    public var seed: UInt64?
+    /// The earliest round with a game that isn't final; `nil` once it's over.
+    public var currentRound: TournamentRound?
+    public var isComplete: Bool
+    /// The draft must finish before the first scoring game (RULES.md §4).
+    public var firstTipOff: Date?
+    public var teamCount: Int
+    public var playerCount: Int
+
+    public init(seed: UInt64?, currentRound: TournamentRound?, isComplete: Bool, firstTipOff: Date?, teamCount: Int, playerCount: Int) {
+        self.seed = seed
+        self.currentRound = currentRound
+        self.isComplete = isComplete
+        self.firstTipOff = firstTipOff
+        self.teamCount = teamCount
+        self.playerCount = playerCount
+    }
+}
+
+public struct SchoolResponse: Codable, Sendable, Hashable {
+    public var id: UUID
+    public var name: String
+    public var seed: Int
+    public var region: String
+    public var isEliminated: Bool
+
+    public init(id: UUID, name: String, seed: Int, region: String, isEliminated: Bool) {
+        self.id = id
+        self.name = name
+        self.seed = seed
+        self.region = region
+        self.isEliminated = isEliminated
+    }
+}
+
+public struct BracketTeam: Codable, Sendable, Hashable {
+    public var school: SchoolResponse
+    /// Real basketball points: the team's box scores added up. `nil` before tip-off.
+    public var score: Int?
+
+    public init(school: SchoolResponse, score: Int?) {
+        self.school = school
+        self.score = score
+    }
+}
+
+public struct BracketGame: Codable, Sendable, Hashable {
+    public var id: UUID
+    public var round: TournamentRound
+    public var tipOff: Date
+    public var status: GameStatus
+    public var teams: [BracketTeam]
+    public var winnerID: UUID?
+
+    public init(id: UUID, round: TournamentRound, tipOff: Date, status: GameStatus, teams: [BracketTeam], winnerID: UUID?) {
+        self.id = id
+        self.round = round
+        self.tipOff = tipOff
+        self.status = status
+        self.teams = teams
+        self.winnerID = winnerID
+    }
+}
+
+/// Games that exist so far, grouped by round in tournament order. Later-round
+/// games appear once both teams are known.
+public struct BracketResponse: Codable, Sendable, Hashable {
+    public struct Round: Codable, Sendable, Hashable {
+        public var round: TournamentRound
+        public var games: [BracketGame]
+
+        public init(round: TournamentRound, games: [BracketGame]) {
+            self.round = round
+            self.games = games
+        }
+    }
+
+    public var rounds: [Round]
+
+    public init(rounds: [Round]) {
+        self.rounds = rounds
+    }
+}
+
+/// A player with projections under one league's settings (RULES.md §5.3).
+public struct PlayerSummary: Codable, Sendable, Hashable {
+    public var id: UUID
+    public var name: String
+    public var position: Position
+    public var school: SchoolResponse
+    public var seasonAverages: SeasonAverages
+    public var projectedPointsPerGame: Decimal
+    public var projectedTournamentPoints: Decimal
+
+    public init(
+        id: UUID,
+        name: String,
+        position: Position,
+        school: SchoolResponse,
+        seasonAverages: SeasonAverages,
+        projectedPointsPerGame: Decimal,
+        projectedTournamentPoints: Decimal
+    ) {
+        self.id = id
+        self.name = name
+        self.position = position
+        self.school = school
+        self.seasonAverages = seasonAverages
+        self.projectedPointsPerGame = projectedPointsPerGame
+        self.projectedTournamentPoints = projectedTournamentPoints
+    }
+}
+
+/// `GET /leagues/:leagueID/players`, best projected tournament points first.
+public struct PlayerListResponse: Codable, Sendable, Hashable {
+    /// Players matching the filters, before `limit` and `offset`.
+    public var total: Int
+    public var players: [PlayerSummary]
+
+    public init(total: Int, players: [PlayerSummary]) {
+        self.total = total
+        self.players = players
+    }
+
+    public static let defaultLimit = 50
+    public static let maximumLimit = 200
+}
+
+public struct GameLogEntry: Codable, Sendable, Hashable {
+    public var gameID: UUID
+    public var round: TournamentRound
+    public var tipOff: Date
+    public var status: GameStatus
+    public var opponent: SchoolResponse
+    /// `nil` before the game has a box score.
+    public var stats: StatLine?
+    /// Under the league's settings. `nil` with no box score, or when the game
+    /// doesn't count (First Four with First Four scoring off).
+    public var fantasyPoints: Decimal?
+
+    public init(
+        gameID: UUID,
+        round: TournamentRound,
+        tipOff: Date,
+        status: GameStatus,
+        opponent: SchoolResponse,
+        stats: StatLine?,
+        fantasyPoints: Decimal?
+    ) {
+        self.gameID = gameID
+        self.round = round
+        self.tipOff = tipOff
+        self.status = status
+        self.opponent = opponent
+        self.stats = stats
+        self.fantasyPoints = fantasyPoints
+    }
+}
+
+/// `GET /leagues/:leagueID/players/:playerID`.
+public struct PlayerDetailResponse: Codable, Sendable, Hashable {
+    public var player: PlayerSummary
+    /// The player's tournament games so far, in order.
+    public var gameLog: [GameLogEntry]
+
+    public init(player: PlayerSummary, gameLog: [GameLogEntry]) {
+        self.player = player
+        self.gameLog = gameLog
+    }
+}
+
+extension APIErrorCode {
+    public static let noTournament = "no_tournament"
+    public static let leaguesInProgress = "leagues_in_progress"
+}

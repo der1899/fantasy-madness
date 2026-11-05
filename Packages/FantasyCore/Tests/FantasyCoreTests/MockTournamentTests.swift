@@ -53,6 +53,22 @@ struct MockTournamentTests {
         #expect(alive.map(\.id) == [final.winnerID])
     }
 
+    @Test("The winner always outscores the loser", arguments: [UInt64(7), 42, 2027])
+    func winnersOutscoreLosers(seed: UInt64) throws {
+        let tournament = played(seed: seed)
+        let schoolOf = Dictionary(uniqueKeysWithValues: tournament.players.map { ($0.id, $0.ncaaTeamID) })
+        for game in tournament.games {
+            let winner = try #require(game.winnerID)
+            let loser = winner == game.firstTeamID ? game.secondTeamID : game.firstTeamID
+            func points(_ school: UUID) -> Int {
+                tournament.stats
+                    .filter { $0.gameID == game.id && schoolOf[$0.playerID] == school }
+                    .reduce(0) { $0 + $1.stats.points }
+            }
+            #expect(points(winner) > points(loser))
+        }
+    }
+
     @Test("Every player in every game gets a box score")
     func boxScores() {
         let tournament = played(seed: 7)
@@ -66,7 +82,7 @@ struct MockTournamentTests {
         let longestDelay = TimeInterval((LeagueSettings.unlockDelayRange.upperBound) * 60)
 
         for round in TournamentRound.allCases.dropLast() {
-            guard let next = TournamentRound(rawValue: round.rawValue + 1) else { continue }
+            guard let next = round.next else { continue }
             let lastEnd = tournament.games.filter { $0.round == round }.compactMap(\.endedAt).max()
             let nextStart = tournament.games.filter { $0.round == next }.map(\.tipOff).min()
             if let lastEnd, let nextStart {

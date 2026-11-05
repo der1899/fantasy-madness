@@ -8,7 +8,7 @@ import VaporTesting
 
 /// Runs `test` against a fully configured app with a fresh in-memory database.
 func withTestApp(_ test: (Application) async throws -> Void) async throws {
-    try await withApp(configure: configure, test)
+    try await withApp(configure: { try await configure($0) }, test)
 }
 
 extension Application {
@@ -59,6 +59,46 @@ extension Application {
     /// Sends everything the app logs to `logs` from now on.
     func captureLogs(into logs: CapturedLogs) {
         logger = Logger(label: "test") { _ in CapturingLogHandler(logs: logs) }
+    }
+}
+
+extension Application {
+    /// Loads a mock tournament through the admin route.
+    @discardableResult
+    func startSimulation(as auth: AuthResponse, seed: UInt64 = 7, force: Bool? = nil) async throws -> TournamentResponse {
+        var result: TournamentResponse?
+        try await testing().test(.POST, "admin/sim/start", beforeRequest: { req in
+            req.authorize(auth)
+            try req.content.encode(StartSimulationRequest(seed: seed, force: force))
+        }, afterResponse: { res in
+            #expect(res.status == .created)
+            result = try res.content.decode(TournamentResponse.self)
+        })
+        return try #require(result)
+    }
+
+    /// Plays the tournament's first game (a First Four game) with the same
+    /// seed and writes the result to the database, the way the game loop will
+    /// in slice 3f. Returns the finished game.
+    @discardableResult
+    func playFirstGame(seed: UInt64 = 7) async throws -> Game {
+        var mock = MockTournament(seed: seed)
+        var finished: Game?
+        while finished == nil, let event = mock.advanceToNextEvent() {
+            if case .final(let game) = event { finished = game }
+        }
+        let game = try #require(finished)
+
+        let record = try #require(try await GameRecord.find(game.id, on: db))
+        record.update(from: game)
+        try await record.save(on: db)
+        try await mock.stats.filter { $0.gameID == game.id }.map(PlayerGameStatsRecord.init).create(on: db)
+        for team in mock.ncaaTeams where team.isEliminated {
+            let teamRecord = try #require(try await NCAATeamRecord.find(team.id, on: db))
+            teamRecord.isEliminated = true
+            try await teamRecord.save(on: db)
+        }
+        return game
     }
 }
 

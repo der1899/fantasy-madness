@@ -1,0 +1,37 @@
+# Future Ideas
+
+> Ideas we've agreed are worth doing later, but not now. Rules-level ideas also
+> live in `RULES.md` §13. Move an item into the plan when it's picked up.
+
+## API
+- **`GET /players` browse route.** Player research outside any league, using
+  `LeagueSettings.defaults` for projections. Useful for a "player research"
+  screen before joining or creating a league.
+- **`POST /auth/refresh`.** Refresh login tokens instead of a single 7-day token.
+
+## Accounts and security
+- **Real admin accounts.** Admin and simulation routes are open to any logged-in
+  user while the server is in simulation mode. Replace with admin roles before
+  production.
+- **Production-grade authentication.** Sign in with Apple / OAuth, and revisit
+  token lifetime and storage.
+- **Run migrations deliberately in production** instead of automatically at startup.
+
+## Invites
+- **Tappable invite links.** `fantasymadness://invite/CODE` or a web link that
+  opens the app, carrying the same invite code. Decide with the iOS app.
+
+## Performance
+- **Projection cache by scoring format.** Only stat values, the seed multiplier
+  (on/off and value), and First Four scoring affect projections, so leagues that
+  share those can share results. Cache in memory, keyed by format plus tournament
+  progress. Only if measurements show it's needed; projections are cheap today.
+
+## Data
+- **Real NCAA survival odds.** Replace `SeedSurvival`'s mock-measured table with
+  historical rates once the live data source is chosen.
+- **Switch to PostgreSQL.** Only `configure.swift` should need to change.
+
+## Rules
+- **Seed multiplier on/off for negative stats** (`RULES.md` §13).
+- **Regular-season leagues** (`RULES.md` §12).
