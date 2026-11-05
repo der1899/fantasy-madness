@@ -12,25 +12,13 @@ public struct TournamentSchedule: Sendable {
         self.games = games
     }
 
-    /// "Midnight after the last game" is midnight Eastern for every league (RULES.md §6).
-    public static let timeZone: TimeZone = {
-        guard let eastern = TimeZone(identifier: "America/New_York") else {
-            preconditionFailure("America/New_York time zone is unavailable; install tzdata on the server.")
-        }
-        return eastern
-    }()
-
-    /// When players who played in `round` unlock, or `nil` while the round is
-    /// still going.
+    /// When players who played in `round` unlock: the round's last game end plus
+    /// the league's unlock delay. `nil` while the round is still going.
     public func unlockTime(for round: TournamentRound, settings: LeagueSettings) -> Date? {
         let roundGames = games.filter { $0.round == round }
         guard !roundGames.isEmpty, roundGames.allSatisfy({ $0.status == .final }) else { return nil }
         guard let lastEnd = roundGames.compactMap(\.endedAt).max() else { return nil }
-        guard settings.delaysUnlockUntilMidnight else { return lastEnd }
-
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = Self.timeZone
-        return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: lastEnd))
+        return lastEnd.addingTimeInterval(TimeInterval(settings.unlockDelayMinutes * 60))
     }
 
     /// Whether players from `ncaaTeamID` are locked at `now`: their game in a

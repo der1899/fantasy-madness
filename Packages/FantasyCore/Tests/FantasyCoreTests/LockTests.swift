@@ -4,7 +4,7 @@ import Testing
 
 @Suite("Player locks (RULES.md §6)")
 struct LockTests {
-    let eastern = TournamentSchedule.timeZone
+    let eastern = MockTournament.timeZone
     let settings = LeagueSettings.defaults(teamCount: 8)
 
     let schoolA = NCAATeam(name: "A", seed: 1, region: "East")
@@ -58,26 +58,26 @@ struct LockTests {
         #expect(!s.isLocked(ncaaTeamID: schoolC.id, at: march(18, 17), settings: settings))
     }
 
-    @Test("With the delay setting on, players unlock at midnight after the last game")
-    func midnightDelay() {
+    @Test("With an unlock delay, players unlock that many minutes after the last game")
+    func unlockDelay() {
         var delayed = settings
-        delayed.delaysUnlockUntilMidnight = true
+        delayed.unlockDelayMinutes = 90
         let s = schedule(earlyEnd: march(18, 14), lateEnd: march(18, 23))
 
-        #expect(s.unlockTime(for: .roundOf64, settings: delayed) == march(19, 0))
-        #expect(s.isLocked(ncaaTeamID: schoolA.id, at: march(18, 23, 30), settings: delayed))
-        #expect(!s.isLocked(ncaaTeamID: schoolA.id, at: march(19, 0), settings: delayed))
+        #expect(s.unlockTime(for: .roundOf64, settings: delayed) == march(19, 0, 30))
+        #expect(s.isLocked(ncaaTeamID: schoolA.id, at: march(19, 0, 29), settings: delayed))
+        #expect(!s.isLocked(ncaaTeamID: schoolA.id, at: march(19, 0, 30), settings: delayed))
     }
 
     @Test("First Four games don't lock players when they don't count")
     func firstFourNotCounted() {
         let game = Game(round: .firstFour, firstTeamID: schoolA.id, secondTeamID: schoolB.id, tipOff: march(16, 18), status: .inProgress)
         let s = TournamentSchedule(games: [game])
-        var noFirstFour = settings
-        noFirstFour.countsFirstFour = false
+        var withFirstFour = settings
+        withFirstFour.countsFirstFour = true
 
-        #expect(s.isLocked(ncaaTeamID: schoolA.id, at: march(16, 19), settings: settings))
-        #expect(!s.isLocked(ncaaTeamID: schoolA.id, at: march(16, 19), settings: noFirstFour))
+        #expect(s.isLocked(ncaaTeamID: schoolA.id, at: march(16, 19), settings: withFirstFour))
+        #expect(!s.isLocked(ncaaTeamID: schoolA.id, at: march(16, 19), settings: settings))
     }
 
     // MARK: Roster changes

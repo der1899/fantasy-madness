@@ -2,26 +2,14 @@ import Foundation
 import Testing
 @testable import FantasyCore
 
-/// A seeded random number generator so shuffles are repeatable in tests.
-struct SeededGenerator: RandomNumberGenerator {
-    var state: UInt64
-
-    mutating func next() -> UInt64 {
-        // SplitMix64
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-        return z ^ (z >> 31)
-    }
-}
-
 @Suite("Draft (RULES.md §4)")
 struct DraftTests {
     let leagueID = UUID()
     let topSeed = NCAATeam(name: "Top", seed: 1, region: "East")
     let lowSeed = NCAATeam(name: "Low", seed: 16, region: "East")
     let outSeed = NCAATeam(name: "Out", seed: 8, region: "West", isEliminated: true)
+    /// Before any games: every team's next round is the Round of 64.
+    let noGames = TournamentSchedule(games: [])
 
     func makeTeams(_ count: Int) -> [FantasyTeam] {
         (1...count).map { FantasyTeam(leagueID: leagueID, name: "Team \($0)", ownerUserID: nil, draftPosition: $0) }
@@ -54,8 +42,8 @@ struct DraftTests {
     @Test("Random draft positions are 1...n and repeatable with the same seed")
     func randomPositions() {
         let teams = makeTeams(8)
-        var first = SeededGenerator(state: 42)
-        var second = SeededGenerator(state: 42)
+        var first = SeededGenerator(seed: 42)
+        var second = SeededGenerator(seed: 42)
         let a = Draft.randomDraftPositions(for: teams, using: &first)
         let b = Draft.randomDraftPositions(for: teams, using: &second)
 
@@ -137,16 +125,21 @@ struct DraftTests {
 
     // MARK: Auto-pick
 
-    @Test("Auto-pick uses projected points, including the seed multiplier")
-    func autoPickUsesSeed() throws {
+    @Test("Auto-pick uses projected points for the rest of the tournament, not per game")
+    func autoPickUsesSurvival() throws {
         let team = makeTeams(1)[0]
-        let star = player("Star", .center, school: topSeed, points: 20)     // 20 × 1 = 20
-        let underdog = player("Underdog", .center, school: lowSeed, points: 5) // 5 × 16 = 80
+        // Per game: star 20 × 1 = 20; underdog 5 × 4.75 = 23.75 (default 0.25).
+        // For the tournament: star ≈ 20 × 3.99 games ≈ 80; underdog ≈ 23.75 × 1.03 ≈ 24.
+        let star = player("Star", .center, school: topSeed, points: 20)
+        let underdog = player("Underdog", .center, school: lowSeed, points: 5)
         let pool = PlayerPool(players: [star, underdog], ncaaTeams: [topSeed, lowSeed])
-        var draft = Draft(teams: [team], settings: .defaults(teamCount: 2))
+        let settings = LeagueSettings.defaults(teamCount: 2)
+        var draft = Draft(teams: [team], settings: settings)
 
-        let pick = try draft.autoPick(in: pool)
-        #expect(pick.playerID == underdog.id)
+        #expect(settings.projectedPoints(for: underdog.seasonAverages, seed: 16)
+            > settings.projectedPoints(for: star.seasonAverages, seed: 1))
+        let pick = try draft.autoPick(in: pool, schedule: noGames)
+        #expect(pick.playerID == star.id)
         #expect(pick.isAutoPick)
     }
 
@@ -160,7 +153,7 @@ struct DraftTests {
         var draft = Draft(teams: [team], settings: .defaults(teamCount: 2))
 
         try draft.pick(firstCenter.id, by: team.id, in: pool)
-        #expect(try draft.autoPick(in: pool).playerID == pointGuard.id)
+        #expect(try draft.autoPick(in: pool, schedule: noGames).playerID == pointGuard.id)
     }
 
     @Test("Auto-pick skips eliminated players")
@@ -171,7 +164,7 @@ struct DraftTests {
         let pool = PlayerPool(players: [eliminated, alive], ncaaTeams: [topSeed, outSeed])
         var draft = Draft(teams: [team], settings: .defaults(teamCount: 2))
 
-        #expect(try draft.autoPick(in: pool).playerID == alive.id)
+        #expect(try draft.autoPick(in: pool, schedule: noGames).playerID == alive.id)
     }
 
     @Test("Auto-pick fails when no player fits")
@@ -179,8 +172,20 @@ struct DraftTests {
         let team = makeTeams(1)[0]
         var draft = Draft(teams: [team], settings: .defaults(teamCount: 2))
         #expect(throws: DraftError.noEligiblePlayer) {
-            try draft.autoPick(in: PlayerPool(players: [], ncaaTeams: []))
+            try draft.autoPick(in: PlayerPool(players: [], ncaaTeams: []), schedule: noGames)
         }
+    }
+
+    @Test("A skipped pick moves the draft to the next team")
+    func skipPick() {
+        let teams = makeTeams(2)
+        var draft = Draft(teams: teams, settings: .defaults(teamCount: 2))
+        draft.skipCurrentPick()
+
+        #expect(draft.skippedSlots.map(\.teamID) == [teams[0].id])
+        #expect(draft.currentSlot?.teamID == teams[1].id)
+        #expect(draft.currentSlot?.overall == 2)
+        #expect(draft.picks.isEmpty)
     }
 
     @Test("An all-CPU draft completes with valid rosters")
@@ -194,7 +199,7 @@ struct DraftTests {
         let pool = PlayerPool(players: players, ncaaTeams: schools)
         var draft = Draft(teams: teams, settings: settings)
 
-        while !draft.isComplete { try draft.autoPick(in: pool) }
+        while !draft.isComplete { try draft.autoPick(in: pool, schedule: noGames) }
 
         #expect(draft.picks.count == 40)
         #expect(draft.draftedPlayerIDs.count == 40)

@@ -4,9 +4,29 @@ import Testing
 
 @Suite("Scoring (RULES.md §5)")
 struct ScoringTests {
-    let settings = LeagueSettings.defaults(teamCount: 8)
+    /// A 1x multiplier keeps the formula easy to read: points × seed.
+    let settings: LeagueSettings = {
+        var settings = LeagueSettings.defaults(teamCount: 8)
+        settings.seedMultiplier.value = 1
+        return settings
+    }()
 
     // MARK: Raw points and the seed multiplier
+
+    @Test("The default 0.25 setting makes a 16 seed count ×4.75, an 8 seed ×2.75, and a 1 seed ×1")
+    func defaultMultiplier() {
+        let defaults = LeagueSettings.defaults(teamCount: 8)
+        #expect(defaults.points(for: StatLine(points: 10), seed: 16) == Decimal(string: "47.5")!)
+        #expect(defaults.points(for: StatLine(points: 4), seed: 8) == 11)
+        #expect(defaults.points(for: StatLine(points: 20), seed: 1) == 20)
+    }
+
+    @Test("A 1 seed always scores raw points, at every setting", arguments: SeedMultiplier.allowedValues)
+    func oneSeedIsRaw(value: Decimal) {
+        var custom = settings
+        custom.seedMultiplier.value = value
+        #expect(custom.points(for: StatLine(points: 17, turnovers: 2), seed: 1) == 15)
+    }
 
     @Test("Raw points use the default stat values")
     func rawPointsDefaults() {
@@ -29,18 +49,29 @@ struct ScoringTests {
         #expect(settings.points(for: StatLine(points: 30), seed: 1) == 30)
     }
 
-    @Test("A 0.5 setting makes a 16 seed count ×8")
+    @Test("A 0.5 setting makes a 16 seed count ×8.5")
     func halfMultiplier() {
         var half = settings
         half.seedMultiplier.value = Decimal(string: "0.5")!
-        #expect(half.points(for: StatLine(points: 10), seed: 16) == 80)
+        #expect(half.points(for: StatLine(points: 10), seed: 16) == 85)
     }
 
-    @Test("A 0.25 setting gives fractional points for low seeds")
-    func quarterMultiplier() {
+    @Test("A 2 setting makes a 16 seed count ×31")
+    func doubleMultiplier() {
+        var double = settings
+        double.seedMultiplier.value = 2
+        #expect(double.points(for: StatLine(points: 10), seed: 16) == 310)
+    }
+
+    @Test("Lower settings shrink the gap between seeds")
+    func lowerSettingShrinksGap() {
         var quarter = settings
         quarter.seedMultiplier.value = Decimal(string: "0.25")!
-        #expect(quarter.points(for: StatLine(points: 10), seed: 3) == Decimal(string: "7.5")!)
+        let line = StatLine(points: 10)
+        let gapAtOne = settings.points(for: line, seed: 16) / settings.points(for: line, seed: 1)
+        let gapAtQuarter = quarter.points(for: line, seed: 16) / quarter.points(for: line, seed: 1)
+        #expect(gapAtOne == 16)
+        #expect(gapAtQuarter == Decimal(string: "4.75")!)
     }
 
     @Test("The multiplier applies to negative stats")
@@ -55,7 +86,7 @@ struct ScoringTests {
         #expect(disabled.points(for: StatLine(points: 10, turnovers: 2), seed: seed) == 8)
     }
 
-    @Test("Projected points use season averages × seed × setting")
+    @Test("Projected points use season averages × the seed multiplier")
     func projectedPoints() {
         let averages = SeasonAverages(
             points: Decimal(string: "15.5")!,
@@ -65,7 +96,7 @@ struct ScoringTests {
             blocks: Decimal(string: "0.5")!,
             turnovers: Decimal(string: "2.3")!
         )
-        // Raw: 15.5 + 6.2 + 3.1 + 1 + 0.5 - 2.3 = 24.0, × seed 4
+        // Raw: 15.5 + 6.2 + 3.1 + 1 + 0.5 - 2.3 = 24.0, × (1 + 3 × 1) for a 4 seed
         #expect(settings.projectedPoints(for: averages, seed: 4) == 96)
     }
 
@@ -122,11 +153,12 @@ struct ScoringTests {
             stats: [PlayerGameStats(playerID: f.underdog.id, gameID: f.firstFour.id, stats: StatLine(points: 10))],
             snapshots: [LineupSnapshot(fantasyTeamID: f.teamID, playerID: f.underdog.id, gameID: f.firstFour.id, isStarter: true)]
         )
-        #expect(settings.teamScores(data)[f.teamID]?.starterPoints == 160)
+        var withFirstFour = settings
+        withFirstFour.countsFirstFour = true
+        #expect(withFirstFour.teamScores(data)[f.teamID]?.starterPoints == 160)
 
-        var noFirstFour = settings
-        noFirstFour.countsFirstFour = false
-        #expect(noFirstFour.teamScores(data)[f.teamID] == nil)
+        // Off by default (RULES.md §9).
+        #expect(settings.teamScores(data)[f.teamID] == nil)
     }
 
     @Test("A stat correction changes the score on the next calculation")

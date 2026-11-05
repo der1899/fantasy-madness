@@ -19,22 +19,26 @@ extension LeagueSettings {
         return benchCount < benchSize ? .bench : nil
     }
 
-    /// The available player with the most projected points (RULES.md §5.3),
-    /// preferring players who fill an empty starter slot. Used for draft
-    /// auto-picks and CPU teams (RULES.md §4, §10).
+    /// The available player with the most projected points for the rest of the
+    /// tournament (RULES.md §5.3), preferring players who fill an empty starter
+    /// slot. Used for draft auto-picks (RULES.md §4).
     ///
     /// Eliminated players are skipped. Ties go to the player whose name sorts
     /// first, so results are repeatable.
-    public func bestAvailable(_ candidates: [Player], for roster: Roster, in pool: PlayerPool) -> Player? {
+    public func bestAvailable(
+        _ candidates: [Player],
+        for roster: Roster,
+        in pool: PlayerPool,
+        schedule: TournamentSchedule
+    ) -> Player? {
         var bestStarter: (player: Player, points: Decimal)?
         var bestBench: (player: Player, points: Decimal)?
+        let projections = projectedRemainingPoints(for: candidates, pool: pool, schedule: schedule)
 
         for player in candidates where !pool.isEliminated(player) {
-            guard let slot = placement(for: player, in: roster),
-                  let seed = pool.seed(of: player)
-            else { continue }
+            guard let slot = placement(for: player, in: roster) else { continue }
 
-            let points = projectedPoints(for: player.seasonAverages, seed: seed)
+            let points = projections[player.id] ?? 0
             if slot.isStarter {
                 if Self.isBetter(player, points, than: bestStarter) { bestStarter = (player, points) }
             } else {

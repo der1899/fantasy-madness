@@ -13,11 +13,17 @@ public struct SeedMultiplier: Codable, Sendable, Hashable {
     /// 0.25 to 2 in steps of 0.25. Built from integers so each value is exact.
     public static let allowedValues: [Decimal] = (1...8).map { Decimal($0) / 4 }
 
-    public static let standard = SeedMultiplier(isEnabled: true, value: 1)
+    /// Enabled at 0.25, so a 16 seed counts ×4.75 (RULES.md §5.2).
+    public static let standard = SeedMultiplier(isEnabled: true, value: Decimal(1) / 4)
 
-    /// The factor a player's raw points are multiplied by. 1 when disabled.
+    /// The factor a player's raw points are multiplied by: 1 + (seed − 1) × value,
+    /// or 1 when disabled (RULES.md §5.2).
+    ///
+    /// A 1 seed is always ×1, and the value controls how much each seed line
+    /// below that adds. (A plain seed × value would scale every player equally
+    /// and never change who's worth more — see docs/analysis/seed-multiplier.md.)
     public func factor(forSeed seed: Int) -> Decimal {
-        isEnabled ? Decimal(seed) * value : 1
+        isEnabled ? 1 + Decimal(seed - 1) * value : 1
     }
 }
 
@@ -45,8 +51,9 @@ public struct LeagueSettings: Codable, Sendable, Hashable {
     /// Whether First Four games count for scoring (RULES.md §9).
     public var countsFirstFour: Bool
     public var pickTimer: PickTimer
-    /// Keep players locked until midnight after a round's last game (RULES.md §6).
-    public var delaysUnlockUntilMidnight: Bool
+    /// Minutes to wait after a round's last game ends before players unlock
+    /// (RULES.md §6). 0 unlocks right away.
+    public var unlockDelayMinutes: Int
 
     public init(
         teamCount: Int,
@@ -54,9 +61,9 @@ public struct LeagueSettings: Codable, Sendable, Hashable {
         lineupMode: LineupMode = .strict,
         statValues: StatValues = .standard,
         seedMultiplier: SeedMultiplier = .standard,
-        countsFirstFour: Bool = true,
+        countsFirstFour: Bool = false,
         pickTimer: PickTimer = .seconds60,
-        delaysUnlockUntilMidnight: Bool = false
+        unlockDelayMinutes: Int = 0
     ) {
         self.teamCount = teamCount
         self.rosterSize = rosterSize
@@ -65,10 +72,14 @@ public struct LeagueSettings: Codable, Sendable, Hashable {
         self.seedMultiplier = seedMultiplier
         self.countsFirstFour = countsFirstFour
         self.pickTimer = pickTimer
-        self.delaysUnlockUntilMidnight = delaysUnlockUntilMidnight
+        self.unlockDelayMinutes = unlockDelayMinutes
     }
 
     public static let teamCountRange = 2...64
+    /// Up to 6 hours. The shortest real gap between rounds (late Friday to
+    /// Saturday noon) is about 12 hours, so lineups always reopen before the
+    /// next round.
+    public static let unlockDelayRange = 0...360
     /// Leagues with more teams than this have a smaller roster cap (RULES.md §2).
     public static let largeLeagueThreshold = 16
     public static let largeLeagueMaxRosterSize = 6

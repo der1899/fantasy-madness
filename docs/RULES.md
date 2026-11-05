@@ -55,8 +55,8 @@ are a possible future addition.
   - Ties in projected points go to the player whose name sorts first.
   - If no available player fits the team's roster (very rare), that pick is skipped.
 - With no timer, the commissioner can force an auto-pick for the team on the clock.
-- Draft rankings and auto-picks use **projected points** (§5.3). Season averages
-  are shown to users during the draft.
+- Draft rankings and auto-picks use **projected tournament points** (§5.3).
+  Season averages are shown to users during the draft.
 - A drafted player goes into the first empty starter slot they can fill, otherwise
   the bench. Users can rearrange their lineup afterward.
 
@@ -77,18 +77,39 @@ Set at setup. Defaults:
 ### 5.2 Seed multiplier
 - Checkbox at setup to enable or disable the seed multiplier. Default: enabled.
   - Disabled: a player's points = raw fantasy points (no seed effect).
-- Setting chosen at setup: 0.25 to 2 in steps of 0.25. Default 1.
-- A player's points for a game = raw fantasy points × team seed × setting.
+- Setting chosen at setup: 0.25 to 2 in steps of 0.25. Default 0.25.
+- A player's points for a game = raw fantasy points × multiplier, where
+  **multiplier = 1 + (team seed − 1) × setting**.
+  - A 1 seed is always ×1. Each seed line below that adds the setting.
   - Setting 1: a 16 seed with 10 raw points earns 160; a 1 seed with 30 raw
     points earns 30.
-  - Setting 0.5: a 16 seed's points are multiplied by 8.
+  - Setting 0.5: a 16 seed is ×8.5, an 8 seed ×4.5.
+  - Setting 0.25 (default): a 16 seed is ×4.75, an 8 seed ×2.75.
+  - Why this formula: a plain seed × setting scales every player equally, so the
+    setting would never change who's worth more. See
+    `docs/analysis/seed-multiplier.md`.
 - The multiplier applies to negative stats too (a 16-seed turnover at setting 1
   is -16).
 - First Four teams use the seed they were given.
 
 ### 5.3 Projected points (draft rankings and CPU decisions)
-- Projected points = regular-season average fantasy points per game × seed ×
-  setting, using the league's stat values.
+- **Projected points per game** = regular-season average fantasy points per game ×
+  the seed multiplier (§5.2), using the league's stat values.
+- **Projected tournament points** = projected points per game × the games the
+  player's team is expected to play from now on.
+  - Expected games come from each seed's chance of reaching each round, counting
+    only from the round the team plays next. A team that's still alive always
+    counts at least its next game.
+  - A team waiting on its First Four game: that game counts only if First Four
+    scoring is on (§9), plus a 50% chance of reaching the Round of 64.
+  - Eliminated players and the champion (after the title game) project to 0.
+  - The current odds are estimates from 1,000 mock tournaments. Replace them with
+    historical NCAA rates once the live data source is chosen.
+- Draft rankings, auto-picks, and CPU waiver claims use projected **tournament**
+  points. CPU lineups use projected points **per game**, since a lineup only
+  matters for the current round.
+- Why: per-game projections ignore elimination, so they overrate low seeds. See
+  `docs/analysis/seed-multiplier.md`.
 
 ### 5.4 What counts
 - Only **starters** add to a team's score.
@@ -107,8 +128,10 @@ Set at setup. Defaults:
     a roster spot mid-round.
 - Players whose game hasn't started can still be moved, added, or dropped.
 - When the round's last game ends, all players unlock.
-  - Optional league setting: keep them locked until midnight after the last game.
-  - "Midnight" is midnight **Eastern time** for every league.
+  - League setting: an **unlock delay**, the minutes to wait after the round's
+    last game ends before players unlock. 0 to 360 minutes (6 hours); default 0.
+  - The cap keeps the delay shorter than the shortest gap between rounds (about
+    12 hours, late Friday to Saturday noon), so lineups always reopen.
 
 ## 7. Waivers and free agents
 - Claims can be submitted at any time.
@@ -136,14 +159,30 @@ Set at setup. Defaults:
 
 ## 9. First Four
 - First Four players are always in the draft pool.
-- Whether First Four games count for scoring is a league setting.
+- Whether First Four games count for scoring is a league setting. **Default: off.**
   - If off, the draft can run until the Round of 64 tips off, and players on
     First Four losing teams are removed from the pool.
+  - Why off: with it on, First Four players get an extra game, and a First Four
+    16 seed gets it at the highest multiplier. That makes First Four players the
+    clear top draft targets (298 of 300 CPU first-round picks in testing). See
+    `docs/analysis/seed-multiplier.md`.
 - Players on First Four losing teams count as eliminated.
 
 ## 10. CPU teams
 - CPU teams auto-draft, auto-set lineups, and drop eliminated players.
-- They rank players by projected points (§5.3).
+- They draft and claim by projected tournament points, and set lineups by
+  projected points per game (§5.3).
+- They follow the same lock rules as everyone else, and only make moves when a
+  round unlocks (§6), in this order:
+  1. Drop eliminated players.
+  2. Submit waiver claims: 3 per open roster spot, for the available players
+     who fit the roster with the most projected tournament points, ranked best
+     first. The extras are
+     backups in case other teams take the same players; claims past a full
+     roster simply fail.
+  3. Set the lineup: fill every open starter slot first, then choose the lineup
+     with the most projected points. Eliminated players count as 0.
+- CPU teams don't make first-come-first-served pickups.
 
 ## 11. Winning and tiebreakers
 - Champion: the team with the most total points at the end of the tournament.

@@ -13,9 +13,9 @@ struct LeagueSettingsTests {
         #expect(settings.lineupMode == .strict)
         #expect(settings.statValues == .standard)
         #expect(settings.seedMultiplier == .standard)
-        #expect(settings.countsFirstFour)
+        #expect(!settings.countsFirstFour)
         #expect(settings.pickTimer == .seconds60)
-        #expect(!settings.delaysUnlockUntilMidnight)
+        #expect(settings.unlockDelayMinutes == 0)
         #expect(settings.validationErrors().isEmpty)
     }
 
@@ -81,5 +81,24 @@ struct LeagueSettingsTests {
     func pickTimerDuration() {
         #expect(PickTimer.off.duration == nil)
         #expect(PickTimer.seconds90.duration == .seconds(90))
+    }
+
+    @Test("The default seed multiplier is enabled at 0.25")
+    func defaultSeedMultiplier() {
+        #expect(SeedMultiplier.standard == SeedMultiplier(isEnabled: true, value: Decimal(string: "0.25")!))
+    }
+
+    @Test("Unlock delay can be 0 to 360 minutes", arguments: [0, 1, 360])
+    func validUnlockDelay(minutes: Int) {
+        var settings = LeagueSettings.defaults(teamCount: 8)
+        settings.unlockDelayMinutes = minutes
+        #expect(settings.validationErrors().isEmpty)
+    }
+
+    @Test("Unlock delays outside 0–360 minutes are rejected", arguments: [-1, 361])
+    func invalidUnlockDelay(minutes: Int) {
+        var settings = LeagueSettings.defaults(teamCount: 8)
+        settings.unlockDelayMinutes = minutes
+        #expect(settings.validationErrors() == [.unlockDelayOutOfRange(minutes)])
     }
 }

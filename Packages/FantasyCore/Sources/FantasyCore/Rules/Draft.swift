@@ -47,6 +47,8 @@ public struct Draft: Codable, Sendable, Hashable {
     public let settings: LeagueSettings
     public let order: [DraftSlot]
     public private(set) var picks: [DraftPick] = []
+    /// Picks skipped because no available player fit the team (RULES.md §4).
+    public private(set) var skippedSlots: [DraftSlot] = []
     public private(set) var rosters: [UUID: Roster]
 
     /// Teams must already have draft positions (see `randomDraftPositions`).
@@ -85,7 +87,14 @@ public struct Draft: Codable, Sendable, Hashable {
 
     /// The pick that's on the clock, or `nil` when the draft is over.
     public var currentSlot: DraftSlot? {
-        picks.count < order.count ? order[picks.count] : nil
+        let made = picks.count + skippedSlots.count
+        return made < order.count ? order[made] : nil
+    }
+
+    /// Skips the current pick. Only for when `autoPick` throws `.noEligiblePlayer`.
+    public mutating func skipCurrentPick() {
+        guard let slot = currentSlot else { return }
+        skippedSlots.append(slot)
     }
 
     public var isComplete: Bool { currentSlot == nil }
@@ -114,20 +123,21 @@ public struct Draft: Codable, Sendable, Hashable {
     }
 
     /// The player an auto-pick would choose for the team on the clock.
-    public func autoPickChoice(in pool: PlayerPool) -> Player? {
+    /// `schedule` decides each team's expected games left (RULES.md §5.3).
+    public func autoPickChoice(in pool: PlayerPool, schedule: TournamentSchedule) -> Player? {
         guard let slot = currentSlot else { return nil }
         let drafted = draftedPlayerIDs
         let available = pool.players.values.filter { !drafted.contains($0.id) }
         let roster = rosters[slot.teamID] ?? Roster(teamID: slot.teamID)
-        return settings.bestAvailable(Array(available), for: roster, in: pool)
+        return settings.bestAvailable(Array(available), for: roster, in: pool, schedule: schedule)
     }
 
     /// Picks the best available player for the team on the clock: used when the
     /// timer runs out, the commissioner forces a pick, or the team is CPU.
     @discardableResult
-    public mutating func autoPick(in pool: PlayerPool) throws(DraftError) -> DraftPick {
+    public mutating func autoPick(in pool: PlayerPool, schedule: TournamentSchedule) throws(DraftError) -> DraftPick {
         guard let slot = currentSlot else { throw .draftComplete }
-        guard let player = autoPickChoice(in: pool) else { throw .noEligiblePlayer }
+        guard let player = autoPickChoice(in: pool, schedule: schedule) else { throw .noEligiblePlayer }
         try pick(player.id, by: slot.teamID, in: pool, isAutoPick: true)
         return picks[picks.count - 1]
     }

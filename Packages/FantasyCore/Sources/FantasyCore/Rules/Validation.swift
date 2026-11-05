@@ -5,6 +5,7 @@ public enum LeagueSettingsError: Error, Sendable, Hashable {
     case rosterSmallerThanLineup(rosterSize: Int, starterCount: Int)
     case rosterTooLarge(rosterSize: Int, maximum: Int)
     case invalidSeedMultiplier(Decimal)
+    case unlockDelayOutOfRange(Int)
 }
 
 public enum RosterError: Error, Sendable, Hashable {
@@ -35,6 +36,9 @@ extension LeagueSettings {
         // The value only matters when the multiplier is on (RULES.md §5.2).
         if seedMultiplier.isEnabled && !SeedMultiplier.allowedValues.contains(seedMultiplier.value) {
             errors.append(.invalidSeedMultiplier(seedMultiplier.value))
+        }
+        if !Self.unlockDelayRange.contains(unlockDelayMinutes) {
+            errors.append(.unlockDelayOutOfRange(unlockDelayMinutes))
         }
         return errors
     }

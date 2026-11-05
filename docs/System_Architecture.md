@@ -67,13 +67,20 @@ fantasy-madness/
   scheduler for v1; Vapor Queues later if needed.
 
 ### 4.1 Pluggable data and time
-- **`StatsProvider`** — where game stats come from.
-  - `MockStatsProvider`: generates a 68-team field, players with season averages, and
-    box scores weighted by seed so upsets happen. Can inject stat corrections.
-  - `LiveStatsProvider`: real external source (TBD — see §8).
-- **`TournamentClock`** — what time it is.
-  - `RealClock`: wall time.
-  - `SimulatedClock`: runs a whole tournament at a chosen speed, or one game at a time.
+- **`StatsProvider`** — where game stats come from. The protocol is defined in the
+  server step, shaped around how the server polls for data.
+  - Mock: wraps `FantasyCore`'s `MockTournament`, which generates a 68-team field,
+    13 players per team with season averages, a full bracket, and box scores
+    (seed-weighted so upsets happen). Same seed → same tournament. Can inject stat
+    corrections.
+  - Live: real external source (TBD — see §9).
+- **`TournamentClock`** (in `FantasyCore`) — what time it is.
+  - `WallClock`: real time.
+  - `SimulatedClock`: runs at a chosen speed (e.g. 60 = one real minute per
+    tournament hour), pauses at speed 0, or jumps ahead with `advance(to:)`.
+- **`SimulatedLeague`** (in `FantasyCore`) — runs a whole CPU league through a
+  mock tournament in memory, checking every roster change against the rules. Used
+  by the end-to-end tests and as the model for the server's game loop.
 
 ### 4.2 API principle
 **Every action goes through REST. Websockets only push updates from server to app.**
