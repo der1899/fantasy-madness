@@ -19,11 +19,20 @@ are a possible future addition.
   - Default: 10 players — 5 starters, 5 bench.
   - Leagues with **more than 16 teams**: maximum roster size is 6. The commissioner
     may choose fewer. Default for these leagues: 5 starters, 1 bench.
+  - Minimum roster size: the number of starters (5).
+  - Leagues with 16 or fewer teams have no maximum roster size.
+  - Bench size = roster size − starters. A team can't put more players on the
+    bench than that (e.g., a 10-player roster can't have 3 starters and 7 bench).
 - Starting lineup position modes:
   - **Strict** (default): PG, SG, SF, PF, C.
   - **Simple**: G, G, F, F, C (for when the data source only provides G/F/C).
   - In strict mode, a player listed only as G can fill PG or SG; a player listed
     only as F can fill SF or PF.
+  - In simple mode, a player listed as PG or SG can fill a G slot; a player listed
+    as SF or PF can fill an F slot.
+  - A PG can't fill an SG slot (or vice versa), and an SF can't fill a PF slot
+    (or vice versa).
+- Each player has one listed position (no combo positions like G-F for now).
 - Any position can sit on the bench.
 - Teams may leave roster spots empty.
 - A player can be on only one fantasy team per league.

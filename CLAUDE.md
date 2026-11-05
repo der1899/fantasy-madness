@@ -43,11 +43,16 @@ done by a single developer using CPU teams and a simulated tournament.
 - Comment non-obvious rule logic with a reference to the section in `docs/RULES.md`
 
 ## Workflow
+- **Never commit or push code without the user reviewing it first.** Finish the
+  work, summarize the changes, and ask for review. Commit and push only after approval.
 - Keep changes scoped to what was asked; no drive-by refactors
 - For features touching more than ~2 files, propose a short plan first
 - Build order: FantasyCore → mock tournament simulation → Vapor REST →
   websockets → iOS screens
 - After edits: check diagnostics (`XcodeRefreshCodeIssuesInFile`), then
   `BuildProject`. Run tests whenever FantasyCore changes.
+- Run FantasyCore tests from `Packages/FantasyCore` with
+  `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test`
+  (the default command line tools don't include Swift Testing).
 - New scoring/tournament logic requires unit tests, including edge cases
   (upsets, play-in games, ties, eliminated players)
