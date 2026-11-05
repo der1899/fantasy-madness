@@ -48,6 +48,8 @@ public struct Game: Identifiable, Codable, Sendable, Hashable {
     public var tipOff: Date
     public var status: GameStatus
     public var winnerID: UUID?
+    /// When the game went final. A round unlocks when its last game ends (RULES.md §6).
+    public var endedAt: Date?
 
     public init(
         id: UUID = UUID(),
@@ -56,7 +58,8 @@ public struct Game: Identifiable, Codable, Sendable, Hashable {
         secondTeamID: UUID,
         tipOff: Date,
         status: GameStatus = .scheduled,
-        winnerID: UUID? = nil
+        winnerID: UUID? = nil,
+        endedAt: Date? = nil
     ) {
         self.id = id
         self.round = round
@@ -65,6 +68,11 @@ public struct Game: Identifiable, Codable, Sendable, Hashable {
         self.tipOff = tipOff
         self.status = status
         self.winnerID = winnerID
+        self.endedAt = endedAt
+    }
+
+    public func involves(_ ncaaTeamID: UUID) -> Bool {
+        firstTeamID == ncaaTeamID || secondTeamID == ncaaTeamID
     }
 }
 

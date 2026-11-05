@@ -49,9 +49,16 @@ are a possible future addition.
 - Pick timer, set at setup: 30s, 45s, **60s (default)**, 90s, 120s, or no timer.
 - When the timer runs out, the best available player at a needed position is
   auto-picked.
+  - "Needed position" means an empty starter slot the player can fill. Auto-pick
+    takes the highest-projected player who fills one; only if nobody does, it
+    takes the highest-projected player for the bench.
+  - Ties in projected points go to the player whose name sorts first.
+  - If no available player fits the team's roster (very rare), that pick is skipped.
 - With no timer, the commissioner can force an auto-pick for the team on the clock.
 - Draft rankings and auto-picks use **projected points** (§5.3). Season averages
   are shown to users during the draft.
+- A drafted player goes into the first empty starter slot they can fill, otherwise
+  the bench. Users can rearrange their lineup afterward.
 
 ## 5. Scoring
 
@@ -96,9 +103,12 @@ Set at setup. Defaults:
 - Each **round** of the tournament is one scoring period.
 - During a round, each player locks at the tip-off of their own game. From then
   until the round ends, nobody can add, drop, bench, or start them.
+  - This includes eliminated players, so a locked player can't be dropped to open
+    a roster spot mid-round.
 - Players whose game hasn't started can still be moved, added, or dropped.
 - When the round's last game ends, all players unlock.
   - Optional league setting: keep them locked until midnight after the last game.
+  - "Midnight" is midnight **Eastern time** for every league.
 
 ## 7. Waivers and free agents
 - Claims can be submitted at any time.
@@ -106,13 +116,22 @@ Set at setup. Defaults:
 - Waiver order: reverse of current standings.
   - First waiver run: reverse draft order.
   - Ties in the standings: broken by reverse draft order.
+- How the batch runs:
+  - Teams take turns in waiver order. Each turn, a team gets **at most one**
+    player, then the next team goes. Turns repeat until every claim has been tried.
+  - On its turn, a team gets its first claim that can still succeed. Claims that
+    fail (player taken, roster full, drop player gone) are skipped.
+  - A team's own claims are tried in the order the team ranked them. Unranked
+    claims go after ranked ones, oldest first.
+- An added player goes into the first empty starter slot they can fill, otherwise
+  the bench.
 - After the batch runs, any unowned player is first-come-first-served until their
   next game tips off.
 - No limit on adds and drops.
 
 ## 8. Eliminated players
 - Players on eliminated teams score nothing from then on.
-- They can be dropped at any time.
+- They can be dropped at any time they aren't locked (§6).
 - They can't be picked up.
 
 ## 9. First Four

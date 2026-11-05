@@ -1,0 +1,207 @@
+import Foundation
+import Testing
+@testable import FantasyCore
+
+/// A seeded random number generator so shuffles are repeatable in tests.
+struct SeededGenerator: RandomNumberGenerator {
+    var state: UInt64
+
+    mutating func next() -> UInt64 {
+        // SplitMix64
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
+@Suite("Draft (RULES.md §4)")
+struct DraftTests {
+    let leagueID = UUID()
+    let topSeed = NCAATeam(name: "Top", seed: 1, region: "East")
+    let lowSeed = NCAATeam(name: "Low", seed: 16, region: "East")
+    let outSeed = NCAATeam(name: "Out", seed: 8, region: "West", isEliminated: true)
+
+    func makeTeams(_ count: Int) -> [FantasyTeam] {
+        (1...count).map { FantasyTeam(leagueID: leagueID, name: "Team \($0)", ownerUserID: nil, draftPosition: $0) }
+    }
+
+    func player(_ name: String, _ position: Position, school: NCAATeam, points: Decimal) -> Player {
+        Player(name: name, ncaaTeamID: school.id, position: position, seasonAverages: SeasonAverages(points: points))
+    }
+
+    // MARK: Order
+
+    @Test("Snake order reverses every other round")
+    func snakeOrder() {
+        let teams = makeTeams(3)
+        let order = Draft.snakeOrder(teams: teams, rounds: 3)
+        let ids = teams.map(\.id)
+        #expect(order.map(\.teamID) == [ids[0], ids[1], ids[2], ids[2], ids[1], ids[0], ids[0], ids[1], ids[2]])
+        #expect(order.map(\.overall) == Array(1...9))
+        #expect(order[4].round == 2)
+        #expect(order[4].pickInRound == 2)
+    }
+
+    @Test("Each team drafts a full roster")
+    func draftLength() {
+        let settings = LeagueSettings.defaults(teamCount: 4)
+        let draft = Draft(teams: makeTeams(4), settings: settings)
+        #expect(draft.order.count == 40)
+    }
+
+    @Test("Random draft positions are 1...n and repeatable with the same seed")
+    func randomPositions() {
+        let teams = makeTeams(8)
+        var first = SeededGenerator(state: 42)
+        var second = SeededGenerator(state: 42)
+        let a = Draft.randomDraftPositions(for: teams, using: &first)
+        let b = Draft.randomDraftPositions(for: teams, using: &second)
+
+        #expect(a.map(\.draftPosition) == Array(1...8))
+        #expect(Set(a.map(\.id)) == Set(teams.map(\.id)))
+        #expect(a.map(\.id) == b.map(\.id))
+    }
+
+    // MARK: Picks
+
+    @Test("A pick goes into the first empty starter slot the player can fill")
+    func pickPlacement() throws {
+        let teams = makeTeams(2)
+        let guardPlayer = player("Guard", .guard, school: topSeed, points: 10)
+        let pool = PlayerPool(players: [guardPlayer], ncaaTeams: [topSeed])
+        var draft = Draft(teams: teams, settings: .defaults(teamCount: 2))
+
+        try draft.pick(guardPlayer.id, by: teams[0].id, in: pool)
+        #expect(draft.rosters[teams[0].id]?.entries == [RosterEntry(playerID: guardPlayer.id, slot: .starter(0))])
+        #expect(draft.currentSlot?.teamID == teams[1].id)
+    }
+
+    @Test("Invalid picks are rejected")
+    func invalidPicks() throws {
+        let teams = makeTeams(2)
+        let good = player("Good", .center, school: topSeed, points: 10)
+        let eliminated = player("Gone", .center, school: outSeed, points: 10)
+        let pool = PlayerPool(players: [good, eliminated], ncaaTeams: [topSeed, outSeed])
+        var draft = Draft(teams: teams, settings: .defaults(teamCount: 2))
+
+        #expect(throws: DraftError.notOnTheClock(teams[1].id)) {
+            try draft.pick(good.id, by: teams[1].id, in: pool)
+        }
+        let unknownID = UUID()
+        #expect(throws: DraftError.unknownPlayer(unknownID)) {
+            try draft.pick(unknownID, by: teams[0].id, in: pool)
+        }
+        #expect(throws: DraftError.playerEliminated(eliminated.id)) {
+            try draft.pick(eliminated.id, by: teams[0].id, in: pool)
+        }
+
+        try draft.pick(good.id, by: teams[0].id, in: pool)
+        #expect(throws: DraftError.playerAlreadyDrafted(good.id)) {
+            try draft.pick(good.id, by: teams[1].id, in: pool)
+        }
+    }
+
+    @Test("A pick with no roster spot is rejected")
+    func noRosterSpot() throws {
+        // 5 starters, no bench.
+        let settings = LeagueSettings(teamCount: 20, rosterSize: 5)
+        let team = makeTeams(1)[0]
+        let first = player("C1", .center, school: topSeed, points: 10)
+        let second = player("C2", .center, school: topSeed, points: 10)
+        let pool = PlayerPool(players: [first, second], ncaaTeams: [topSeed])
+        var draft = Draft(teams: [team], settings: settings)
+
+        try draft.pick(first.id, by: team.id, in: pool)
+        #expect(throws: DraftError.noRosterSpot(second.id)) {
+            try draft.pick(second.id, by: team.id, in: pool)
+        }
+    }
+
+    @Test("Picking after the draft is over is rejected")
+    func draftComplete() throws {
+        let settings = LeagueSettings(teamCount: 20, rosterSize: 5)
+        let team = makeTeams(1)[0]
+        let players = LineupMode.strict.starterPositions.map { player($0.rawValue, $0, school: topSeed, points: 1) }
+        let extra = player("Extra", .center, school: topSeed, points: 1)
+        let pool = PlayerPool(players: players + [extra], ncaaTeams: [topSeed])
+        var draft = Draft(teams: [team], settings: settings)
+
+        for p in players { try draft.pick(p.id, by: team.id, in: pool) }
+        #expect(draft.isComplete)
+        #expect(throws: DraftError.draftComplete) {
+            try draft.pick(extra.id, by: team.id, in: pool)
+        }
+    }
+
+    // MARK: Auto-pick
+
+    @Test("Auto-pick uses projected points, including the seed multiplier")
+    func autoPickUsesSeed() throws {
+        let team = makeTeams(1)[0]
+        let star = player("Star", .center, school: topSeed, points: 20)     // 20 × 1 = 20
+        let underdog = player("Underdog", .center, school: lowSeed, points: 5) // 5 × 16 = 80
+        let pool = PlayerPool(players: [star, underdog], ncaaTeams: [topSeed, lowSeed])
+        var draft = Draft(teams: [team], settings: .defaults(teamCount: 2))
+
+        let pick = try draft.autoPick(in: pool)
+        #expect(pick.playerID == underdog.id)
+        #expect(pick.isAutoPick)
+    }
+
+    @Test("Auto-pick prefers filling an empty starter slot over a better bench player")
+    func autoPickNeededPosition() throws {
+        let team = makeTeams(1)[0]
+        let firstCenter = player("C1", .center, school: topSeed, points: 50)
+        let secondCenter = player("C2", .center, school: topSeed, points: 40)
+        let pointGuard = player("PG", .pointGuard, school: topSeed, points: 5)
+        let pool = PlayerPool(players: [firstCenter, secondCenter, pointGuard], ncaaTeams: [topSeed])
+        var draft = Draft(teams: [team], settings: .defaults(teamCount: 2))
+
+        try draft.pick(firstCenter.id, by: team.id, in: pool)
+        #expect(try draft.autoPick(in: pool).playerID == pointGuard.id)
+    }
+
+    @Test("Auto-pick skips eliminated players")
+    func autoPickSkipsEliminated() throws {
+        let team = makeTeams(1)[0]
+        let eliminated = player("Gone", .center, school: outSeed, points: 99)
+        let alive = player("Alive", .center, school: topSeed, points: 1)
+        let pool = PlayerPool(players: [eliminated, alive], ncaaTeams: [topSeed, outSeed])
+        var draft = Draft(teams: [team], settings: .defaults(teamCount: 2))
+
+        #expect(try draft.autoPick(in: pool).playerID == alive.id)
+    }
+
+    @Test("Auto-pick fails when no player fits")
+    func autoPickNoPlayers() {
+        let team = makeTeams(1)[0]
+        var draft = Draft(teams: [team], settings: .defaults(teamCount: 2))
+        #expect(throws: DraftError.noEligiblePlayer) {
+            try draft.autoPick(in: PlayerPool(players: [], ncaaTeams: []))
+        }
+    }
+
+    @Test("An all-CPU draft completes with valid rosters")
+    func fullCPUDraft() throws {
+        let teams = makeTeams(4)
+        let settings = LeagueSettings.defaults(teamCount: 4)
+        let schools = [topSeed, lowSeed]
+        let players = (0..<100).map { index in
+            player("P\(index)", Position.allCases[index % 5], school: schools[index % 2], points: Decimal(index % 17))
+        }
+        let pool = PlayerPool(players: players, ncaaTeams: schools)
+        var draft = Draft(teams: teams, settings: settings)
+
+        while !draft.isComplete { try draft.autoPick(in: pool) }
+
+        #expect(draft.picks.count == 40)
+        #expect(draft.draftedPlayerIDs.count == 40)
+        for team in teams {
+            let roster = try #require(draft.rosters[team.id])
+            #expect(roster.entries.count == 10)
+            #expect(settings.validationErrors(for: roster, players: pool.players).isEmpty)
+        }
+    }
+}
