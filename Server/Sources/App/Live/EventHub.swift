@@ -1,0 +1,144 @@
+import FantasyCore
+import Fluent
+import Vapor
+
+/// Live update connections and what each one is subscribed to
+/// (docs/System_Architecture.md §4.4).
+///
+/// Everything here lives in this server's memory, so it works with one server
+/// instance; more would need a shared message service (docs/Future_Ideas.md).
+/// Delivery is best effort: nothing is stored or replayed. Each channel's
+/// sequence number counts up so the app can spot a gap and refetch over REST.
+actor EventHub {
+    private struct Connection {
+        let socket: WebSocket
+        let userID: UUID
+        var channels: Set<LiveChannel> = []
+    }
+
+    private var connections: [UUID: Connection] = [:]
+    private var sequences: [LiveChannel: Int] = [:]
+    private let encoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        return encoder
+    }()
+
+    var connectionCount: Int { connections.count }
+
+    func add(_ socket: WebSocket, userID: UUID) -> UUID {
+        let id = UUID()
+        connections[id] = Connection(socket: socket, userID: userID)
+        return id
+    }
+
+    func remove(_ id: UUID) {
+        connections[id] = nil
+    }
+
+    func userID(of id: UUID) -> UUID? {
+        connections[id]?.userID
+    }
+
+    /// Replies with `subscribed`, carrying the channel's current sequence so
+    /// the app knows where it starts.
+    func subscribe(_ id: UUID, to channel: LiveChannel) async {
+        guard connections[id] != nil else { return }
+        connections[id]?.channels.insert(channel)
+        await send(LiveMessage(channel: channel, sequence: sequences[channel] ?? 0, event: .subscribed(channel)), to: id)
+    }
+
+    func unsubscribe(_ id: UUID, from channel: LiveChannel) async {
+        connections[id]?.channels.remove(channel)
+        await send(LiveMessage(channel: channel, sequence: nil, event: .unsubscribed(channel)), to: id)
+    }
+
+    func reject(_ id: UUID, reason: String) async {
+        await send(LiveMessage(channel: nil, sequence: nil, event: .error(reason: reason)), to: id)
+    }
+
+    /// Sends `event` to every connection subscribed to `channel`.
+    func publish(_ event: LiveEvent, to channel: LiveChannel) async {
+        let sequence = (sequences[channel] ?? 0) + 1
+        sequences[channel] = sequence
+        guard let text = encode(LiveMessage(channel: channel, sequence: sequence, event: event)) else { return }
+        for connection in connections.values where connection.channels.contains(channel) {
+            try? await connection.socket.send(text)
+        }
+    }
+
+    func publish(_ events: [LiveEvent], to channel: LiveChannel) async {
+        for event in events { await publish(event, to: channel) }
+    }
+
+    private func send(_ message: LiveMessage, to id: UUID) async {
+        guard let socket = connections[id]?.socket, let text = encode(message) else { return }
+        try? await socket.send(text)
+    }
+
+    private func encode(_ message: LiveMessage) -> String? {
+        (try? encoder.encode(message)).map { String(decoding: $0, as: UTF8.self) }
+    }
+}
+
+/// `GET /ws`: the live update connection. Log in with the usual
+/// `Authorization: Bearer <token>` header; tokens in the URL aren't accepted
+/// (docs/System_Architecture.md §4.5).
+///
+/// Send `{"action": "subscribe" | "unsubscribe", "channel": "league:<id>" | "tournament"}`.
+/// League channels are members only.
+struct LiveController: RouteCollection {
+    func boot(routes: any RoutesBuilder) throws {
+        routes.webSocket("ws") { req, socket in
+            await Self.connected(req, socket)
+        }
+    }
+
+    private static func connected(_ req: Request, _ socket: WebSocket) async {
+        guard let userID = try? req.authenticatedUserID() else {
+            try? await socket.close(code: .policyViolation)
+            return
+        }
+        let app = req.application
+        let hub = app.events
+        let id = await hub.add(socket, userID: userID)
+        socket.pingInterval = .seconds(30)
+
+        let decoder = JSONDecoder()
+        socket.onText { _, text in
+            guard let request = try? decoder.decode(LiveRequest.self, from: Data(text.utf8)) else {
+                await hub.reject(id, reason: "That message isn't a subscribe or unsubscribe request.")
+                return
+            }
+            switch request.action {
+            case .unsubscribe:
+                await hub.unsubscribe(id, from: request.channel)
+            case .subscribe:
+                if case .league(let leagueID) = request.channel {
+                    let isMember = (try? await LeagueController.loadLeague(leagueID, forMember: userID, on: app.db)) != nil
+                    guard isMember else {
+                        await hub.reject(id, reason: "League not found.")
+                        return
+                    }
+                }
+                await hub.subscribe(id, to: request.channel)
+            }
+        }
+        socket.onClose.whenComplete { _ in
+            Task { await hub.remove(id) }
+        }
+    }
+}
+
+extension Application {
+    private struct EventHubKey: StorageKey {
+        typealias Value = EventHub
+    }
+
+    var events: EventHub {
+        if let existing = storage[EventHubKey.self] { return existing }
+        let hub = EventHub()
+        storage[EventHubKey.self] = hub
+        return hub
+    }
+}

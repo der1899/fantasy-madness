@@ -11,15 +11,19 @@ import Vapor
 /// background timer check can't both make the same pick. (With more than one
 /// server instance this would need database row locks; one instance is fine.)
 actor DraftService {
+    private let events: EventHub
+
+    init(events: EventHub) {
+        self.events = events
+    }
+
     // MARK: - Actions
 
     /// Commissioner only. Needs a full league, a loaded tournament, and no
     /// scoring game tipped off yet. Randomizes the draft order, then lets CPU
     /// teams pick until a person is on the clock.
-    // WEBSOCKETS: after the transaction commits, push `draftStarted` (order,
-    // first pick, deadline) to the league channel.
     func start(leagueID: UUID, userID: UUID, now: Date, on db: any Database) async throws {
-        try await db.transaction { db in
+        let outcome = try await db.transaction { db in
             let league = try await LeagueController.loadLeague(leagueID, forMember: userID, on: db)
             try LeagueController.requireCommissioner(league, userID: userID)
             try LeagueController.requireSetup(league)
@@ -51,15 +55,17 @@ actor DraftService {
             try await league.save(on: db)
 
             var context = try await DraftContext.load(league: league, data: data, on: db)
+            let firstPick = context.draft.currentSlot
             try await context.advanceAutomatically(now: now, on: db)
+            return (firstPick, context.outcome)
         }
+        await events.publish(.draftStarted(firstPick: outcome.0, deadline: nil), to: .league(leagueID))
+        await publish(outcome.1, leagueID: leagueID)
     }
 
     /// The owner of the team on the clock picks a player.
-    // WEBSOCKETS: after the transaction commits, push `pickMade` for this pick
-    // and each CPU pick it triggered (see `advanceAutomatically`).
     func pick(playerID: UUID, leagueID: UUID, userID: UUID, now: Date, on db: any Database) async throws {
-        try await db.transaction { db in
+        let outcome = try await db.transaction { db in
             var context = try await DraftContext.load(leagueID: leagueID, userID: userID, on: db)
             guard let slot = context.draft.currentSlot else { throw Self.rejected(DraftError.draftComplete) }
             guard context.league.teams.first(where: { $0.id == slot.teamID })?.$owner.id == userID else {
@@ -67,26 +73,27 @@ actor DraftService {
             }
             try await context.makePick(playerID, now: now, on: db)
             try await context.advanceAutomatically(now: now, on: db)
+            return context.outcome
         }
+        await publish(outcome, leagueID: leagueID)
     }
 
     /// Commissioner only: auto-picks for whoever is on the clock (RULES.md §4).
-    // WEBSOCKETS: push `pickMade` events, as in `pick`.
     func forceAutoPick(leagueID: UUID, userID: UUID, now: Date, on db: any Database) async throws {
-        try await db.transaction { db in
+        let outcome = try await db.transaction { db in
             var context = try await DraftContext.load(leagueID: leagueID, userID: userID, on: db)
             try LeagueController.requireCommissioner(context.league, userID: userID)
             guard context.draft.currentSlot != nil else { throw Self.rejected(DraftError.draftComplete) }
             try await context.autoPick(now: now, on: db)
             try await context.advanceAutomatically(now: now, on: db)
+            return context.outcome
         }
+        await publish(outcome, leagueID: leagueID)
     }
 
     /// Auto-picks for every league whose pick timer has run out. Called every
     /// second by `DraftTicker`, and before showing a draft so it's never stale.
     /// Returns how many picks were made.
-    // WEBSOCKETS: push `pickMade` for each expired-timer auto-pick, so people
-    // in the draft room see it without asking. This background check stays.
     @discardableResult
     func processExpiredPicks(now: Date, leagueID: UUID? = nil, on db: any Database) async throws -> Int {
         var query = League.query(on: db)
@@ -97,14 +104,18 @@ actor DraftService {
         var made = 0
         for league in try await query.all() {
             let id = try league.requireID()
-            made += try await db.transaction { db in
+            let outcome: DraftOutcome? = try await db.transaction { db in
                 // Re-read inside the transaction in case a pick just happened.
                 let league = try await LeagueController.loadLeague(id, on: db)
-                guard league.status == .drafting, let deadline = league.pickDeadline, deadline <= now else { return 0 }
+                guard league.status == .drafting, let deadline = league.pickDeadline, deadline <= now else { return nil }
                 var context = try await DraftContext.load(league: league, data: try await TournamentData.load(on: db), on: db)
                 try await context.autoPick(now: now, on: db)
                 try await context.advanceAutomatically(now: now, on: db)
-                return 1
+                return context.outcome
+            }
+            if let outcome {
+                made += 1
+                await publish(outcome, leagueID: id)
             }
         }
         return made
@@ -113,8 +124,9 @@ actor DraftService {
     /// The draft room for a member, after catching up on expired timers.
     func state(leagueID: UUID, userID: UUID, now: Date, on db: any Database) async throws -> DraftResponse {
         _ = try await LeagueController.loadLeague(leagueID, forMember: userID, on: db)
-        // WEBSOCKETS: this catch-up exists so polling never shows a stale draft.
-        // Once picks are pushed it can stay as a cheap safety net, or be removed.
+        // WEBSOCKETS: (kept on purpose) a safety net so a fresh load is never
+        // stale, even if a live update was missed. Re-evaluate later
+        // (docs/Future_Ideas.md: polling safety nets).
         try await processExpiredPicks(now: now, leagueID: leagueID, on: db)
         let league = try await LeagueController.loadLeague(leagueID, on: db)
         guard league.status != .setup else {
@@ -127,6 +139,18 @@ actor DraftService {
     }
 
     // MARK: - Helpers
+
+    /// Pushes the picks an action made, then who's on the clock or that the
+    /// draft is over. Called after the transaction commits.
+    private func publish(_ outcome: DraftOutcome, leagueID: UUID) async {
+        let channel = LiveChannel.league(leagueID)
+        await events.publish(outcome.picks.map(LiveEvent.pickMade), to: channel)
+        if outcome.isComplete {
+            await events.publish(.draftComplete, to: channel)
+        } else if let next = outcome.next {
+            await events.publish(.onTheClock(next, deadline: outcome.deadline), to: channel)
+        }
+    }
 
     static func fantasyTeam(_ team: LeagueTeam) throws -> FantasyTeam {
         FantasyTeam(
@@ -167,6 +191,13 @@ private struct DraftContext {
     var draft: Draft
     /// When each saved pick was made, by overall pick number.
     let pickedAt: [Int: Date]
+    /// Picks made through this context, for live updates.
+    private(set) var newPicks: [DraftPickResponse] = []
+
+    /// What changed, for live updates after the transaction commits.
+    var outcome: DraftOutcome {
+        DraftOutcome(picks: newPicks, next: draft.currentSlot, deadline: league.pickDeadline, isComplete: draft.isComplete)
+    }
 
     static func load(leagueID: UUID, userID: UUID, on db: any Database) async throws -> DraftContext {
         let league = try await LeagueController.loadLeague(leagueID, forMember: userID, on: db)
@@ -200,6 +231,10 @@ private struct DraftContext {
         if let entry = draft.rosters[slot.teamID]?.entries.last {
             try await RosterEntryRecord(leagueID: leagueID, teamID: slot.teamID, entry: entry).create(on: db)
         }
+        newPicks.append(DraftPickResponse(
+            slot: slot, playerID: playerID, playerName: data.pool.players[playerID]?.name,
+            isAutoPick: isAutoPick, pickedAt: now
+        ))
     }
 
     /// The best available player for the team on the clock, or a skip when
@@ -211,14 +246,12 @@ private struct DraftContext {
         } else {
             draft.skipCurrentPick()
             try await DraftPickRecord(leagueID: leagueID, slot: slot, playerID: nil, isAutoPick: true).create(on: db)
+            newPicks.append(DraftPickResponse(slot: slot, playerID: nil, playerName: nil, isAutoPick: true, pickedAt: now))
         }
     }
 
     /// CPU teams pick until a person is on the clock or the draft ends. Then
     /// sets the next deadline, or finishes the draft.
-    // WEBSOCKETS: collect the picks made here and return them, so callers can
-    // push `pickMade`, `onTheClock` (team + deadline; clients count down
-    // locally, no per-second ticks), and `draftComplete` after commit.
     mutating func advanceAutomatically(now: Date, on db: any Database) async throws {
         let cpuTeams = Set(league.teams.filter { $0.$owner.id == nil }.compactMap(\.id))
         while let slot = draft.currentSlot, cpuTeams.contains(slot.teamID) {
@@ -259,6 +292,14 @@ private struct DraftContext {
     }
 }
 
+/// What a draft action changed, published once its transaction commits.
+struct DraftOutcome: Sendable {
+    var picks: [DraftPickResponse]
+    var next: DraftSlot?
+    var deadline: Date?
+    var isComplete: Bool
+}
+
 // MARK: - App wiring
 
 extension Application {
@@ -272,7 +313,7 @@ extension Application {
 
     var drafts: DraftService {
         if let existing = storage[DraftServiceKey.self] { return existing }
-        let service = DraftService()
+        let service = DraftService(events: events)
         storage[DraftServiceKey.self] = service
         return service
     }

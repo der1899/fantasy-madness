@@ -17,6 +17,16 @@
   token lifetime and storage.
 - **Run migrations deliberately in production** instead of automatically at startup.
 
+## Live updates
+- **Re-evaluate the polling safety nets** once the app uses websockets: viewing
+  the draft catches up on expired timers, and draft actions return the whole
+  draft room. Kept for first load and reconnects; remove if they're unneeded.
+  Marked `WEBSOCKETS:` (kept on purpose) in code.
+- **Multiple server instances.** Live updates are tracked in one server's
+  memory (`EventHub`). Running several servers needs a shared message service
+  (e.g. Redis pub/sub), and the draft and roster actors would need database row
+  locks.
+
 ## Draft and rosters
 - **Commissioner roster adjustments.** Let the commissioner change rosters during
   and after the draft (fix a wrong pick, move a player between teams).

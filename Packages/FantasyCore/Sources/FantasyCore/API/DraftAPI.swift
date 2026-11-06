@@ -30,9 +30,9 @@ public struct DraftPickResponse: Codable, Sendable, Hashable {
 
 /// The draft room: order, picks so far, and who's on the clock.
 ///
-/// WEBSOCKETS: the app polls `GET /leagues/:leagueID/draft` every few seconds
-/// for now. Websockets add event types here (`pickMade`, `onTheClock`,
-/// `draftComplete`); keep this full response for the first load and reconnects.
+/// Load this with `GET /leagues/:leagueID/draft` on first view and after a
+/// reconnect, then follow live updates on the league channel (`pickMade`,
+/// `onTheClock`, `draftComplete`; see `LiveEvent`).
 public struct DraftResponse: Codable, Sendable, Hashable {
     public var status: LeagueStatus
     /// Teams in first-round order (draft position 1 first).

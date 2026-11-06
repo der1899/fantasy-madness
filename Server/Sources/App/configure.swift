@@ -54,6 +54,11 @@ public func configure(_ app: Application, simulationMode: Bool? = nil) async thr
         app.passwords.use(.bcrypt(cost: 4))
     }
 
+    // Create shared services up front so concurrent first uses can't make two.
+    _ = app.events
+    _ = app.drafts
+    _ = app.rosters
+
     try routes(app)
 
     if app.isSimulationMode {

@@ -1,8 +1,9 @@
 import FantasyCore
 import Vapor
 
-/// WEBSOCKETS: actions return the whole draft room so polling clients see CPU
-/// picks right away. Once updates are pushed, they could return just the pick.
+/// WEBSOCKETS: (kept on purpose) actions return the whole draft room, which
+/// helps on first load and after a reconnect, alongside the live updates.
+/// Re-evaluate later (docs/Future_Ideas.md: polling safety nets).
 ///
 /// Draft routes (RULES.md §4). Members only; each returns the draft room after
 /// the action, including any CPU picks it triggered.

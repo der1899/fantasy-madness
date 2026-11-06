@@ -169,11 +169,42 @@ signup, invite, a 6-team draft with people picking, moves and claims, all 7
 rounds, and final standings, checking the roster rules after every round.
 
 ### 4.4 Websocket events
-One connection per app, subscribed per league.
-- **Draft room:** pick made, on the clock, timer tick, draft complete
-- **Live scores:** game started (players lock), stat update, game final, team
-  eliminated, standings changed
-- **League events:** waivers processed, lineups unlocked
+`GET /ws`, one connection per app. Every action is still a REST call; the
+websocket only pushes updates. Types live in FantasyCore `LiveAPI.swift`.
+- **Login:** the usual `Authorization: Bearer` header on connect (§4.5).
+- **Subscribe:** send `{"action": "subscribe" | "unsubscribe", "channel": ...}`.
+  Channels are `"league:<id>"` (members only) or `"tournament"`. The reply is
+  `subscribed` with the channel's current sequence; bad requests get `error`.
+- **Messages:** `{"channel", "sequence", "type", "payload"}`. Updates are
+  small; the app fetches details over REST.
+- **Sequence numbers:** count up by one per channel. A gap means missed
+  updates: refetch over REST. On connect or reconnect, load state over REST,
+  then subscribe. Nothing is stored or replayed.
+- **League channel:** `draftStarted`, `pickMade`, `onTheClock` (with the
+  deadline; the app counts down, no per-second ticks), `draftComplete`,
+  `rosterChanged`, `waiversProcessed`, `lineupsUnlocked`, `standingsChanged`,
+  `leagueReset`
+- **Tournament channel:** `gameStarted` (players lock), `gameFinal`,
+  `teamEliminated`, `statCorrected`
+- **Hub:** the `EventHub` actor in server memory, so one server instance for
+  now (multiple servers: docs/Future_Ideas.md). Services publish after their
+  database transaction commits.
+- **Status:** draft updates are pushed (slice 4a); roster, waiver, game, and
+  standings updates come in slice 4b.
+- **Polling safety nets** (the draft state catch-up on load, draft actions
+  returning the whole draft room) are kept on purpose for now; re-evaluate
+  later (docs/Future_Ideas.md).
+
+### 4.5 Authentication notes
+Decisions to revisit before production (see also `docs/Future_Ideas.md`):
+- Username and password with bcrypt hashes; a 7-day JWT, no refresh token yet.
+- Without `JWT_SECRET`, non-production servers use a built-in development secret
+  (with a warning); production refuses to start.
+- Admin and simulation routes are open to any logged-in user in simulation mode.
+- **Websockets** log in with the same token in the `Authorization` header when
+  connecting to `GET /ws`. Tokens are never accepted in the URL, which can end up
+  in logs. A connection stays logged in until it closes, even if the token
+  expires meanwhile.
 
 ## 5. Database (SQLite now, PostgreSQL later)
 
