@@ -64,6 +64,17 @@ public final class SimulatedClock: TournamentClock {
         }
     }
 
+    /// Sets the time and speed outright, even backward. For loading a new
+    /// tournament or restoring a saved one.
+    public func reset(to date: Date, speed: Double) {
+        let wall = wallClock()
+        state.withLock { state in
+            state.anchorTime = date
+            state.anchorWall = wall
+            state.speed = max(speed, 0)
+        }
+    }
+
     private static func time(in state: State, wall: Date) -> Date {
         state.anchorTime.addingTimeInterval(wall.timeIntervalSince(state.anchorWall) * state.speed)
     }

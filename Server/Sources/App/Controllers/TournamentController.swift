@@ -5,6 +5,10 @@ import Vapor
 /// - `GET /tournament` — status of the loaded tournament
 /// - `GET /tournament/bracket` — games by round with teams, scores, and winners
 /// - `POST /admin/sim/start` — load a mock tournament (simulation mode only)
+/// - `GET /admin/sim` — simulated time, speed, and progress
+/// - `POST /admin/sim/advance` — jump forward: next event, end of round, hours, or the whole tournament
+/// - `POST /admin/sim/speed` — 0 pauses; 60 means one real minute per tournament hour
+/// - `POST /admin/sim/stat-correction` — replace a box score
 struct TournamentController: RouteCollection {
     let simulationMode: Bool
 
@@ -14,7 +18,12 @@ struct TournamentController: RouteCollection {
         tournament.get("bracket", use: bracket)
 
         if simulationMode {
-            routes.grouped("admin", "sim").post("start", use: startSimulation)
+            let sim = routes.grouped("admin", "sim")
+            sim.post("start", use: startSimulation)
+            sim.get(use: simulationStatus)
+            sim.post("advance", use: advance)
+            sim.post("speed", use: setSpeed)
+            sim.post("stat-correction", use: correctStats)
         }
     }
 
@@ -55,6 +64,29 @@ struct TournamentController: RouteCollection {
             })
         }
         return BracketResponse(rounds: rounds)
+    }
+
+    @Sendable
+    func simulationStatus(req: Request) async throws -> SimulationStatusResponse {
+        try await req.application.simulation.status(on: req.db)
+    }
+
+    @Sendable
+    func advance(req: Request) async throws -> SimulationStatusResponse {
+        try await req.application.simulation.advance(
+            req.content.decode(AdvanceSimulationRequest.self), rosters: req.application.rosters, on: req.db, logger: req.logger
+        )
+    }
+
+    @Sendable
+    func setSpeed(req: Request) async throws -> SimulationStatusResponse {
+        try await req.application.simulation.setSpeed(req.content.decode(SetSimulationSpeedRequest.self).speed, on: req.db)
+    }
+
+    @Sendable
+    func correctStats(req: Request) async throws -> HTTPStatus {
+        try await req.application.simulation.correctStats(req.content.decode(StatCorrectionRequest.self), on: req.db)
+        return .noContent
     }
 
     @Sendable

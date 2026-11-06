@@ -14,8 +14,10 @@ final class TournamentStateRecord: Model, @unchecked Sendable {
     /// The mock tournament's seed, as a string (SQLite integers are signed 64-bit).
     @OptionalField(key: "seed") var seed: String?
     /// How many simulation events have been played. With `seed`, enough to
-    /// rebuild the simulation after a restart (slice 3f).
+    /// rebuild the simulation after a restart.
     @Field(key: "events_played") var eventsPlayed: Int
+    /// The simulated clock's time when last saved. Added by `CreateGameLoopTables`.
+    @OptionalField(key: "sim_time") var simTime: Date?
     @Timestamp(key: "started_at", on: .create) var startedAt: Date?
 
     init() {}

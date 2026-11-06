@@ -28,3 +28,7 @@ extension AddPlayerRequest: @retroactive Content {}
 extension ClaimOrderRequest: @retroactive Content {}
 extension WaiverClaimResponse: @retroactive Content {}
 extension WaiversResponse: @retroactive Content {}
+extension SimulationStatusResponse: @retroactive Content {}
+extension AdvanceSimulationRequest: @retroactive Content {}
+extension SetSimulationSpeedRequest: @retroactive Content {}
+extension StatCorrectionRequest: @retroactive Content {}

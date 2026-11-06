@@ -50,6 +50,16 @@ struct TournamentClockTests {
         #expect(clock.now == start.addingTimeInterval(7200))
     }
 
+    @Test("Reset sets the time and speed outright, even backward")
+    func reset() {
+        let wall = FakeWall()
+        let clock = SimulatedClock(start: start.addingTimeInterval(9000), speed: 5, wallClock: { wall.now })
+        clock.reset(to: start, speed: 0)
+        wall.pass(100)
+        #expect(clock.now == start)
+        #expect(clock.speed == 0)
+    }
+
     @Test("Negative speeds pause the clock")
     func negativeSpeed() {
         let wall = FakeWall()

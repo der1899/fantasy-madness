@@ -104,7 +104,7 @@ REST, then resumes listening.
 | Waivers | `GET /leagues/{id}/waivers` (order, your claims, last results), `GET/POST /leagues/{id}/waiver-claims`, `DELETE …/waiver-claims/{claimID}`, `PUT …/waiver-claims/order` |
 | Players (members only) | `GET /leagues/{id}/players?position=&school=&eliminated=&search=&limit=&offset=` `available=true|false`, `GET /leagues/{id}/players/{playerID}` |
 | Tournament, standings | `GET /tournament`, `GET /tournament/bracket`, `GET /leagues/{id}/standings` |
-| Admin / simulation (`SIMULATION_MODE=true` only) | `POST /admin/sim/start {seed, force}`, `POST /admin/sim/advance`, `POST /admin/sim/speed`, `POST /admin/sim/stat-correction` |
+| Admin / simulation (`SIMULATION_MODE=true` only) | `POST /admin/sim/start {seed, force}`, `GET /admin/sim`, `POST /admin/sim/advance {mode: nextEvent \| endOfRound \| hours \| endOfTournament}`, `POST /admin/sim/speed {speed}`, `POST /admin/sim/stat-correction` |
 
 ### 4.3.1 Errors
 Every error body is an `APIErrorResponse`: `reason` (one friendly sentence),
@@ -143,6 +143,22 @@ the database also allows each player on one team per league. Locks and drop
 waits use **tournament time** (`app.tournamentClock`); draft timers use real
 time. The claims batch (`RosterService.runBatch`) runs when rounds unlock, wired
 up by the game loop in slice 3f.
+
+**The game loop** (`SimulationService`, simulation mode only) plays the mock
+tournament forward to the simulated clock, in time order:
+- saves each tip-off and final (status, box scores, eliminations), and creates
+  later-round games as winners advance;
+- records lineup snapshots at each tip-off for every drafting or active league;
+- when a round unlocks (last game plus the league's unlock delay), runs, per
+  league: CPU drops and claims, the claims batch, CPU lineups. Each league
+  records processed rounds so nothing runs twice;
+- marks leagues complete after the championship.
+
+A new simulation starts paused an hour before the first tip-off. The admin
+routes jump forward or set a speed; a once-a-second tick follows the clock when
+it's running. After a restart, the tournament is rebuilt from its seed and event
+count, with the clock paused at the saved time. Scores (and so waiver order)
+come from snapshots plus raw box scores.
 
 ### 4.4 Websocket events
 One connection per app, subscribed per league.

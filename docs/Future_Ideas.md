@@ -34,6 +34,9 @@
   progress. Only if measurements show it's needed; projections are cheap today.
 
 ## Data
+- **Live stats source for real tournaments.** The game loop runs only in
+  simulation mode. A live `StatsProvider` should drive the same steps (saving
+  games, snapshots at tip-off, unlock processing). Marked `LIVE DATA:` in code.
 - **Real NCAA survival odds.** Replace `SeedSurvival`'s mock-measured table with
   historical rates once the live data source is chosen.
 - **Switch to PostgreSQL.** Only `configure.swift` should need to change.

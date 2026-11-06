@@ -1,3 +1,4 @@
+import FantasyCore
 import Fluent
 import FluentSQLiteDriver
 import JWT
@@ -13,6 +14,15 @@ import Vapor
 public func configure(_ app: Application, simulationMode: Bool? = nil) async throws {
     app.isSimulationMode = simulationMode
         ?? (Environment.get("SIMULATION_MODE").map { $0.lowercased() == "true" } ?? (app.environment == .testing))
+    if app.isSimulationMode {
+        // Tournament time follows the simulation's clock (paused until told otherwise).
+        let clock = SimulatedClock(start: Date(), speed: 0)
+        app.simulation = SimulationService(clock: clock)
+        app.tournamentClock = clock
+    }
+    // LIVE DATA: without simulation mode, tournament time is real time and
+    // nothing plays games yet; a live stats source comes later
+    // (docs/Future_Ideas.md).
 
     // Friendly error bodies for users, full details in the log.
     app.middleware = Middlewares()
@@ -34,6 +44,7 @@ public func configure(_ app: Application, simulationMode: Bool? = nil) async thr
     app.migrations.add(CreateTournamentTables())
     app.migrations.add(CreateDraftTables())
     app.migrations.add(CreateWaiverTables())
+    app.migrations.add(CreateGameLoopTables())
     try await app.autoMigrate()
 
     try await configureTokens(app)
@@ -45,9 +56,16 @@ public func configure(_ app: Application, simulationMode: Bool? = nil) async thr
 
     try routes(app)
 
-    // Tests run pick timers by hand with `processExpiredPicks`.
+    if app.isSimulationMode {
+        try await app.simulation.restore(on: app.db, logger: app.logger)
+    }
+
+    // Tests run pick timers and the simulation by hand.
     if app.environment != .testing {
         app.lifecycle.use(DraftTicker())
+        if app.isSimulationMode {
+            app.lifecycle.use(SimulationTicker())
+        }
     }
 }
 

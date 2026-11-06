@@ -197,6 +197,79 @@ public struct PlayerDetailResponse: Codable, Sendable, Hashable {
     }
 }
 
+/// `GET /admin/sim` and the response to every simulation control.
+public struct SimulationStatusResponse: Codable, Sendable, Hashable {
+    public var seed: UInt64?
+    /// The simulated clock's current time.
+    public var simulatedTime: Date
+    /// 0 is paused; 60 means one real minute is one tournament hour.
+    public var speed: Double
+    public var eventsPlayed: Int
+    public var currentRound: TournamentRound?
+    /// When the next tip-off or final happens; `nil` once the tournament is over.
+    public var nextEventAt: Date?
+    public var isComplete: Bool
+
+    public init(
+        seed: UInt64?, simulatedTime: Date, speed: Double, eventsPlayed: Int,
+        currentRound: TournamentRound?, nextEventAt: Date?, isComplete: Bool
+    ) {
+        self.seed = seed
+        self.simulatedTime = simulatedTime
+        self.speed = speed
+        self.eventsPlayed = eventsPlayed
+        self.currentRound = currentRound
+        self.nextEventAt = nextEventAt
+        self.isComplete = isComplete
+    }
+}
+
+/// `POST /admin/sim/advance`. Jumps tournament time forward; everything in
+/// between (games, snapshots, unlock processing) happens in order.
+public struct AdvanceSimulationRequest: Codable, Sendable, Hashable {
+    public enum Mode: String, Codable, Sendable, CaseIterable {
+        /// Up to and including the next tip-off or final.
+        case nextEvent
+        /// Until the current round has finished and unlocked in every league.
+        case endOfRound
+        /// Forward by `hours`.
+        case hours
+        /// Through the championship.
+        case endOfTournament
+    }
+
+    public var mode: Mode
+    /// Used with `.hours`.
+    public var hours: Double?
+
+    public init(mode: Mode, hours: Double? = nil) {
+        self.mode = mode
+        self.hours = hours
+    }
+}
+
+/// `POST /admin/sim/speed`.
+public struct SetSimulationSpeedRequest: Codable, Sendable, Hashable {
+    public var speed: Double
+
+    public init(speed: Double) {
+        self.speed = speed
+    }
+}
+
+/// `POST /admin/sim/stat-correction`: replace a box score (RULES.md §5.4).
+public struct StatCorrectionRequest: Codable, Sendable, Hashable {
+    public var playerID: UUID
+    public var gameID: UUID
+    public var stats: StatLine
+
+    public init(playerID: UUID, gameID: UUID, stats: StatLine) {
+        self.playerID = playerID
+        self.gameID = gameID
+        self.stats = stats
+    }
+}
+
 extension APIErrorCode {
     public static let noTournament = "no_tournament"
     public static let leaguesInProgress = "leagues_in_progress"

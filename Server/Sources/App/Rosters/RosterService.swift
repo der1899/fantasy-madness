@@ -215,7 +215,7 @@ actor RosterService {
     // MARK: - The claims batch
 
     /// Runs the claims batch for a league (RULES.md §7). The game loop calls
-    /// this when a round unlocks (slice 3f). Returns every decided claim.
+    /// this when a round unlocks. Returns every decided claim.
     // WEBSOCKETS: push `waiversProcessed` with these results, and
     // `rosterChanged` for each team whose roster changed.
     @discardableResult
@@ -258,6 +258,64 @@ actor RosterService {
         }
     }
 
+    // MARK: - CPU teams at unlock time
+
+    /// CPU teams drop eliminated players who aren't locked, then submit
+    /// ranked claims for their open spots (RULES.md §10). Run before the
+    /// claims batch. Replaces any earlier pending CPU claims.
+    func cpuDropsAndClaims(leagueID: UUID, now: Date, on db: any Database) async throws {
+        try await db.transaction { db in
+            var league = try await LeagueRosters.load(league: LeagueController.loadLeague(leagueID, on: db), on: db)
+            guard league.league.status == .active else { return }
+            let cpuTeams = try league.league.teams.filter { $0.$owner.id == nil }.map { try $0.requireID() }
+            let pool = league.data.pool
+            let schedule = league.data.schedule
+
+            var changed: [UUID: Roster] = [:]
+            for teamID in cpuTeams {
+                let roster = league.rosters[teamID] ?? Roster(teamID: teamID)
+                let kept = league.settings.cpuDropEliminated(from: roster, pool: pool, schedule: schedule, at: now)
+                guard kept != roster else { continue }
+                changed[teamID] = kept
+                let keptIDs = Set(kept.entries.map(\.playerID))
+                for entry in roster.entries where !keptIDs.contains(entry.playerID) {
+                    try await TransactionRecord(leagueID: leagueID, teamID: teamID, kind: .drop, playerID: entry.playerID, viaClaim: false, at: now).create(on: db)
+                }
+            }
+            try await league.save(changed, on: db)
+
+            try await WaiverClaimRecord.query(on: db)
+                .filter(\.$team.$id ~~ cpuTeams).filter(\.$status == .pending).delete()
+            let owned = Set(league.owners.keys)
+            let available = league.data.players.filter { !owned.contains($0.id) }
+            for teamID in cpuTeams {
+                let roster = league.rosters[teamID] ?? Roster(teamID: teamID)
+                let claims = league.settings.cpuClaims(for: roster, available: available, pool: pool, schedule: schedule, submittedAt: now)
+                for claim in claims.prefix(LeagueSettings.maxPendingClaims) {
+                    let record = WaiverClaimRecord(leagueID: leagueID, teamID: teamID, addPlayerID: claim.addPlayerID, dropPlayerID: nil)
+                    record.rank = claim.rank
+                    try await record.create(on: db)
+                }
+            }
+        }
+    }
+
+    /// CPU teams set their best lineup (RULES.md §10). Run after the batch.
+    func cpuLineups(leagueID: UUID, now: Date, on db: any Database) async throws {
+        try await db.transaction { db in
+            var league = try await LeagueRosters.load(league: LeagueController.loadLeague(leagueID, on: db), on: db)
+            guard league.league.status == .active else { return }
+            var changed: [UUID: Roster] = [:]
+            for team in league.league.teams where team.$owner.id == nil {
+                let teamID = try team.requireID()
+                let roster = league.rosters[teamID] ?? Roster(teamID: teamID)
+                let lineup = league.settings.cpuLineup(for: roster, pool: league.data.pool, schedule: league.data.schedule, at: now)
+                if lineup != roster { changed[teamID] = lineup }
+            }
+            try await league.save(changed, on: db)
+        }
+    }
+
     // MARK: - Helpers
 
     private static func detail(of teamID: UUID, in league: LeagueRosters, now: Date) throws -> TeamDetailResponse {
@@ -286,10 +344,7 @@ actor RosterService {
     /// first batch.
     static func waiverOrder(_ league: LeagueRosters, on db: any Database) async throws -> [UUID] {
         let teams = try league.league.teams.map(DraftService.fantasyTeam)
-        // Scores come from lineup snapshots, which the game loop records in
-        // slice 3f. Until then every team is at zero, so ties fall back to
-        // reverse draft order.
-        let scores: [UUID: TeamScore] = [:]
+        let scores = try await LeagueScores.load(league: league.league, data: league.data, on: db)
         return Waivers.order(teams: teams, scores: scores, isFirstRun: league.league.lastWaiverRunAt == nil)
     }
 
