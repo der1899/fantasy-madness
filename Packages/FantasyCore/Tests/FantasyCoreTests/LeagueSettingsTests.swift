@@ -88,6 +88,25 @@ struct LeagueSettingsTests {
         #expect(SeedMultiplier.standard == SeedMultiplier(isEnabled: true, value: Decimal(string: "0.25")!))
     }
 
+    @Test("Drop wait period defaults to until the next batch")
+    func dropWaitDefault() {
+        #expect(LeagueSettings.defaults(teamCount: 8).dropWaitPeriod == .untilNextBatch)
+    }
+
+    @Test("Settings saved before the drop wait period existed still load, with the default")
+    func decodesOlderSettings() throws {
+        var current = LeagueSettings.defaults(teamCount: 8)
+        current.dropWaitPeriod = .hours6
+        var json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(current)) as? [String: Any])
+        #expect(json["dropWaitPeriod"] as? String == "hours6")
+        json["dropWaitPeriod"] = nil
+        let older = try JSONSerialization.data(withJSONObject: json)
+
+        let decoded = try JSONDecoder().decode(LeagueSettings.self, from: older)
+        #expect(decoded.dropWaitPeriod == .untilNextBatch)
+        #expect(decoded.teamCount == 8)
+    }
+
     @Test("Unlock delay can be 0 to 360 minutes", arguments: [0, 1, 360])
     func validUnlockDelay(minutes: Int) {
         var settings = LeagueSettings.defaults(teamCount: 8)

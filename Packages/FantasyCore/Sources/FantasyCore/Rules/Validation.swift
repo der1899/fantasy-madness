@@ -35,6 +35,19 @@ public enum RosterError: Error, Sendable, Hashable {
     case invalidStarterSlot(Int)
     case starterSlotFilledTwice(Int)
     case ineligibleForSlot(playerID: UUID, slot: Position)
+
+    /// A message for users; the server logs the raw case.
+    public var message: String {
+        switch self {
+        case .tooManyPlayers(_, let maximum): "Your roster can have at most \(maximum) players."
+        case .tooManyBench(_, let maximum): "Your bench can have at most \(maximum) players. Move someone into an open starting spot."
+        case .duplicatePlayer: "A player appears twice in your lineup."
+        case .unknownPlayer: "A player in your lineup isn't in the tournament."
+        case .invalidStarterSlot: "That starting spot doesn't exist."
+        case .starterSlotFilledTwice: "Two players are in the same starting spot."
+        case .ineligibleForSlot(_, let slot): "A player is in the \(slot.rawValue) spot but can't play \(slot.rawValue)."
+        }
+    }
 }
 
 extension LeagueSettings {

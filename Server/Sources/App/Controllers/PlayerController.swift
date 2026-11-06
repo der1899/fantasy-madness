@@ -34,16 +34,11 @@ struct PlayerController: RouteCollection {
 
     @Sendable
     func list(req: Request) async throws -> PlayerListResponse {
-        let settings = try await Self.memberSettings(req)
+        let league = try await LeagueRosters.load(leagueID: LeagueController.leagueID(req), userID: req.authenticatedUserID(), on: req.db)
         let query = try req.query.decode(ListQuery.self)
-        let data = try await TournamentData.load(on: req.db)
+        let data = league.data
         let pool = data.pool
-        let owned: Set<UUID> = query.available == nil ? [] : Set(
-            try await RosterEntryRecord.query(on: req.db)
-                .filter(\.$league.$id == LeagueController.leagueID(req))
-                .all()
-                .map(\.playerID)
-        )
+        let owned = Set(league.owners.keys)
         let search = query.search?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
 
         let matches = data.players.filter { player in
@@ -58,7 +53,7 @@ struct PlayerController: RouteCollection {
             return true
         }
 
-        let summaries = Self.summaries(for: matches, data: data, settings: settings)
+        let summaries = league.summaries(for: matches, at: req.application.tournamentClock.now)
             .sorted { ($0.projectedTournamentPoints, $1.name) > ($1.projectedTournamentPoints, $0.name) }
 
         let limit = min(max(query.limit ?? PlayerListResponse.defaultLimit, 1), PlayerListResponse.maximumLimit)
@@ -68,12 +63,13 @@ struct PlayerController: RouteCollection {
 
     @Sendable
     func show(req: Request) async throws -> PlayerDetailResponse {
-        let settings = try await Self.memberSettings(req)
-        let data = try await TournamentData.load(on: req.db)
+        let league = try await LeagueRosters.load(leagueID: LeagueController.leagueID(req), userID: req.authenticatedUserID(), on: req.db)
+        let settings = league.settings
+        let data = league.data
         guard let playerID = req.parameters.get("playerID", as: UUID.self),
               let player = data.players.first(where: { $0.id == playerID }),
               let school = data.pool.ncaaTeams[player.ncaaTeamID],
-              let summary = Self.summaries(for: [player], data: data, settings: settings).first
+              let summary = league.summaries(for: [player], at: req.application.tournamentClock.now).first
         else {
             throw Abort(.notFound, reason: "Player not found.")
         }
@@ -100,32 +96,5 @@ struct PlayerController: RouteCollection {
                 )
             }
         return PlayerDetailResponse(player: summary, gameLog: gameLog)
-    }
-
-    // MARK: - Helpers
-
-    /// The league's settings, if the user is a member (404 otherwise).
-    private static func memberSettings(_ req: Request) async throws -> LeagueSettings {
-        let league = try await LeagueController.loadLeague(
-            LeagueController.leagueID(req), forMember: req.authenticatedUserID(), on: req.db
-        )
-        return league.settings
-    }
-
-    private static func summaries(for players: [Player], data: TournamentData, settings: LeagueSettings) -> [PlayerSummary] {
-        let pool = data.pool
-        let tournamentPoints = settings.projectedRemainingPoints(for: players, pool: pool, schedule: data.schedule)
-        return players.compactMap { player in
-            guard let school = pool.ncaaTeams[player.ncaaTeamID] else { return nil }
-            return PlayerSummary(
-                id: player.id,
-                name: player.name,
-                position: player.position,
-                school: school.response,
-                seasonAverages: player.seasonAverages,
-                projectedPointsPerGame: settings.projectedPoints(for: player.seasonAverages, seed: school.seed),
-                projectedTournamentPoints: tournamentPoints[player.id] ?? 0
-            )
-        }
     }
 }

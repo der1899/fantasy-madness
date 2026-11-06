@@ -33,6 +33,7 @@ public func configure(_ app: Application, simulationMode: Bool? = nil) async thr
     app.migrations.add(CreateLeagueTeams())
     app.migrations.add(CreateTournamentTables())
     app.migrations.add(CreateDraftTables())
+    app.migrations.add(CreateWaiverTables())
     try await app.autoMigrate()
 
     try await configureTokens(app)

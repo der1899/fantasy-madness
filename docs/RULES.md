@@ -159,8 +159,23 @@ Set at setup. Defaults:
     claims go after ranked ones, oldest first.
 - An added player goes into the first empty starter slot they can fill, otherwise
   the bench.
-- After the batch runs, any unowned player is first-come-first-served until their
-  next game tips off.
+  - If the bench is full but a starting spot is open that the new player can't
+    play, a bench player who can play it moves up (the first one listed), and the
+    new player takes his bench spot. If no bench player can, the add fails.
+- Instant (first-come-first-served) pickups: any unowned player who isn't locked
+  (§6), eliminated (§8), or in a drop wait (below) can be added right away.
+  - This includes the window between the draft and the first claims batch.
+- **Drop wait period** (league setting): how long a dropped player is claim-only
+  before anyone can add him instantly. Options: instant, 1, 2, 6, 12, or 24
+  hours, or until the next batch. **Default: until the next batch.**
+  - A claims batch that runs during the wait ends it: claims on the player are
+    processed, and afterward he can be added instantly.
+- Claims can target any unowned player, including ones available instantly.
+- A team can have at most **25 pending claims**.
+- A team's pending claims are visible only to its owner. Results are visible to
+  the whole league after the batch runs.
+- Lineup changes are allowed before the tournament, until each player's first
+  game tips off (§6).
 - No limit on adds and drops.
 
 ## 8. Eliminated players

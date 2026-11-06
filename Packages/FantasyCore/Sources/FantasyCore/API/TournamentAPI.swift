@@ -111,6 +111,10 @@ public struct PlayerSummary: Codable, Sendable, Hashable {
     public var seasonAverages: SeasonAverages
     public var projectedPointsPerGame: Decimal
     public var projectedTournamentPoints: Decimal
+    /// The fantasy team in this league that has him, if any.
+    public var fantasyTeamID: UUID?
+    /// Unowned but in a drop wait: add him by waiver claim (RULES.md §7).
+    public var isClaimOnly: Bool
 
     public init(
         id: UUID,
@@ -119,7 +123,9 @@ public struct PlayerSummary: Codable, Sendable, Hashable {
         school: SchoolResponse,
         seasonAverages: SeasonAverages,
         projectedPointsPerGame: Decimal,
-        projectedTournamentPoints: Decimal
+        projectedTournamentPoints: Decimal,
+        fantasyTeamID: UUID? = nil,
+        isClaimOnly: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -128,6 +134,8 @@ public struct PlayerSummary: Codable, Sendable, Hashable {
         self.seasonAverages = seasonAverages
         self.projectedPointsPerGame = projectedPointsPerGame
         self.projectedTournamentPoints = projectedTournamentPoints
+        self.fantasyTeamID = fantasyTeamID
+        self.isClaimOnly = isClaimOnly
     }
 }
 

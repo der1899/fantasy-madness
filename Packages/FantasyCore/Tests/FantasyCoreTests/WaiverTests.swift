@@ -29,6 +29,40 @@ struct WaiverTests {
         Dictionary(uniqueKeysWithValues: teams.map { ($0.id, Roster(teamID: $0.id)) })
     }
 
+    // MARK: Drop wait period
+
+    @Test("Players who were never dropped are never claim-only")
+    func neverDropped() {
+        #expect(!settings.isClaimOnly(droppedAt: nil, lastBatchAt: nil, now: start))
+    }
+
+    @Test("Until-next-batch: claim-only until a batch runs after the drop")
+    func untilNextBatch() {
+        var s = settings
+        s.dropWaitPeriod = .untilNextBatch
+        let dropped = start
+        #expect(s.isClaimOnly(droppedAt: dropped, lastBatchAt: nil, now: dropped.addingTimeInterval(86_400 * 3)))
+        #expect(s.isClaimOnly(droppedAt: dropped, lastBatchAt: dropped.addingTimeInterval(-60), now: dropped.addingTimeInterval(60)))
+        #expect(!s.isClaimOnly(droppedAt: dropped, lastBatchAt: dropped.addingTimeInterval(60), now: dropped.addingTimeInterval(120)))
+    }
+
+    @Test("Timed waits end after the period, or earlier if a batch runs", arguments: [DropWaitPeriod.hours1, .hours2, .hours6, .hours12, .hours24])
+    func timedWait(period: DropWaitPeriod) throws {
+        var s = settings
+        s.dropWaitPeriod = period
+        let wait = try #require(period.duration)
+        #expect(s.isClaimOnly(droppedAt: start, lastBatchAt: nil, now: start.addingTimeInterval(wait - 1)))
+        #expect(!s.isClaimOnly(droppedAt: start, lastBatchAt: nil, now: start.addingTimeInterval(wait)))
+        #expect(!s.isClaimOnly(droppedAt: start, lastBatchAt: start.addingTimeInterval(1), now: start.addingTimeInterval(2)))
+    }
+
+    @Test("Instant: dropped players can be added right away")
+    func instantWait() {
+        var s = settings
+        s.dropWaitPeriod = .instant
+        #expect(!s.isClaimOnly(droppedAt: start, lastBatchAt: nil, now: start))
+    }
+
     // MARK: Order
 
     @Test("The first run uses reverse draft order")
@@ -146,6 +180,44 @@ struct WaiverTests {
         let ids = result.rosters[team.id]?.entries.map(\.playerID) ?? []
         #expect(ids.contains(target.id))
         #expect(!ids.contains(rostered[1].id))
+    }
+
+    @Test("Dropping a starter for a player who can't play his spot moves a bench player up")
+    func benchPlayerMovesUp() throws {
+        let team = makeTeams(1)[0]
+        // A full 10-player roster: 5 starters, 5 on the bench, with a PG on the bench.
+        let starters: [Player] = LineupMode.strict.starterPositions.map { Player(name: $0.rawValue, ncaaTeamID: school.id, position: $0) }
+        let benchGuard = Player(name: "Bench PG", ncaaTeamID: school.id, position: .pointGuard)
+        let bench = [benchGuard] + (0..<4).map { Player(name: "Bench C\($0)", ncaaTeamID: school.id, position: .center) }
+        let newCenter = freeAgent("New C")
+        let pool = PlayerPool(players: starters + bench + [newCenter], ncaaTeams: [school])
+        var entries = starters.enumerated().map { RosterEntry(playerID: $1.id, slot: .starter($0)) }
+        entries += bench.map { RosterEntry(playerID: $0.id, slot: .bench) }
+        var rosters = [team.id: Roster(teamID: team.id, entries: entries)]
+
+        // Drop the starting PG and add a center.
+        try Waivers.add(newCenter.id, dropping: starters[0].id, to: team.id, rosters: &rosters, pool: pool, settings: settings)
+
+        let roster = try #require(rosters[team.id])
+        #expect(roster.entries.first { $0.playerID == benchGuard.id }?.slot == .starter(0))
+        #expect(roster.entries.first { $0.playerID == newCenter.id }?.slot == .bench)
+        #expect(settings.validationErrors(for: roster, players: pool.players).isEmpty)
+    }
+
+    @Test("With nobody on the bench who can fill the open spot, the add still fails")
+    func noBenchPlayerCanMoveUp() {
+        let team = makeTeams(1)[0]
+        let starters: [Player] = LineupMode.strict.starterPositions.map { Player(name: $0.rawValue, ncaaTeamID: school.id, position: $0) }
+        let bench = (0..<5).map { Player(name: "Bench C\($0)", ncaaTeamID: school.id, position: .center) }
+        let newCenter = freeAgent("New C")
+        let pool = PlayerPool(players: starters + bench + [newCenter], ncaaTeams: [school])
+        var entries = starters.enumerated().map { RosterEntry(playerID: $1.id, slot: .starter($0)) }
+        entries += bench.map { RosterEntry(playerID: $0.id, slot: .bench) }
+        var rosters = [team.id: Roster(teamID: team.id, entries: entries)]
+
+        #expect(throws: WaiverFailure.noRosterSpot) {
+            try Waivers.add(newCenter.id, dropping: starters[0].id, to: team.id, rosters: &rosters, pool: pool, settings: settings)
+        }
     }
 
     @Test("A claim fails if its drop player is no longer on the roster")

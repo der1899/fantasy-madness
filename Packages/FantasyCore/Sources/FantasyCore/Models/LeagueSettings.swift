@@ -41,6 +41,32 @@ public enum PickTimer: Int, Codable, Sendable, CaseIterable {
     }
 }
 
+/// How long a dropped player is claim-only before anyone can add him
+/// instantly (RULES.md §7).
+public enum DropWaitPeriod: String, Codable, Sendable, CaseIterable {
+    case instant
+    case hours1
+    case hours2
+    case hours6
+    case hours12
+    case hours24
+    /// Claim-only until the next claims batch runs.
+    case untilNextBatch
+
+    /// The wait in seconds; `nil` for `untilNextBatch`.
+    public var duration: TimeInterval? {
+        switch self {
+        case .instant: 0
+        case .hours1: 3600
+        case .hours2: 2 * 3600
+        case .hours6: 6 * 3600
+        case .hours12: 12 * 3600
+        case .hours24: 24 * 3600
+        case .untilNextBatch: nil
+        }
+    }
+}
+
 /// Everything the commissioner chooses at setup. Locks when the draft starts.
 public struct LeagueSettings: Codable, Sendable, Hashable {
     public var teamCount: Int
@@ -54,6 +80,8 @@ public struct LeagueSettings: Codable, Sendable, Hashable {
     /// Minutes to wait after a round's last game ends before players unlock
     /// (RULES.md §6). 0 unlocks right away.
     public var unlockDelayMinutes: Int
+    /// How long dropped players are claim-only (RULES.md §7).
+    public var dropWaitPeriod: DropWaitPeriod
 
     public init(
         teamCount: Int,
@@ -63,7 +91,8 @@ public struct LeagueSettings: Codable, Sendable, Hashable {
         seedMultiplier: SeedMultiplier = .standard,
         countsFirstFour: Bool = false,
         pickTimer: PickTimer = .seconds60,
-        unlockDelayMinutes: Int = 0
+        unlockDelayMinutes: Int = 0,
+        dropWaitPeriod: DropWaitPeriod = .untilNextBatch
     ) {
         self.teamCount = teamCount
         self.rosterSize = rosterSize
@@ -73,6 +102,37 @@ public struct LeagueSettings: Codable, Sendable, Hashable {
         self.countsFirstFour = countsFirstFour
         self.pickTimer = pickTimer
         self.unlockDelayMinutes = unlockDelayMinutes
+        self.dropWaitPeriod = dropWaitPeriod
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case teamCount, rosterSize, lineupMode, statValues, seedMultiplier
+        case countsFirstFour, pickTimer, unlockDelayMinutes, dropWaitPeriod
+    }
+
+    /// Settings saved before a field existed decode with that field's default,
+    /// so older leagues keep loading.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        teamCount = try container.decode(Int.self, forKey: .teamCount)
+        rosterSize = try container.decode(Int.self, forKey: .rosterSize)
+        lineupMode = try container.decode(LineupMode.self, forKey: .lineupMode)
+        statValues = try container.decode(StatValues.self, forKey: .statValues)
+        seedMultiplier = try container.decode(SeedMultiplier.self, forKey: .seedMultiplier)
+        countsFirstFour = try container.decode(Bool.self, forKey: .countsFirstFour)
+        pickTimer = try container.decode(PickTimer.self, forKey: .pickTimer)
+        unlockDelayMinutes = try container.decode(Int.self, forKey: .unlockDelayMinutes)
+        dropWaitPeriod = try container.decodeIfPresent(DropWaitPeriod.self, forKey: .dropWaitPeriod) ?? .untilNextBatch
+    }
+
+    /// Whether a free agent can only be added by waiver claim right now
+    /// (RULES.md §7). Only dropped players wait. Any claims batch after the
+    /// drop ends the wait early.
+    public func isClaimOnly(droppedAt: Date?, lastBatchAt: Date?, now: Date) -> Bool {
+        guard let droppedAt else { return false }
+        if let lastBatchAt, lastBatchAt >= droppedAt { return false }
+        guard let wait = dropWaitPeriod.duration else { return true }
+        return now < droppedAt.addingTimeInterval(wait)
     }
 
     public static let teamCountRange = 2...64
@@ -84,6 +144,8 @@ public struct LeagueSettings: Codable, Sendable, Hashable {
     public static let largeLeagueThreshold = 16
     public static let largeLeagueMaxRosterSize = 6
     public static let defaultRosterSize = 10
+    /// Most pending waiver claims a team can have at once.
+    public static let maxPendingClaims = 25
 
     /// Default settings for a league of the given size (RULES.md §2).
     public static func defaults(teamCount: Int) -> LeagueSettings {

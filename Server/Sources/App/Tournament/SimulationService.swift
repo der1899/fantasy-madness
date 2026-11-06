@@ -51,17 +51,20 @@ actor SimulationService {
         return try await TournamentData.load(on: db)
     }
 
-    /// Puts leagues back to setup: clears draft picks, rosters, and draft
-    /// order. Later slices add waivers to clear here as well.
+    /// Puts leagues back to setup: clears draft picks, rosters, waiver claims,
+    /// transactions, and draft order.
     private static func resetToSetup(_ leagues: [League], on db: any Database) async throws {
         for league in leagues {
             league.status = .setup
             league.pickDeadline = nil
+            league.lastWaiverRunAt = nil
             try await league.save(on: db)
         }
         let leagueIDs = try leagues.map { try $0.requireID() }
         try await DraftPickRecord.query(on: db).filter(\.$league.$id ~~ leagueIDs).delete()
         try await RosterEntryRecord.query(on: db).filter(\.$league.$id ~~ leagueIDs).delete()
+        try await WaiverClaimRecord.query(on: db).filter(\.$league.$id ~~ leagueIDs).delete()
+        try await TransactionRecord.query(on: db).filter(\.$league.$id ~~ leagueIDs).delete()
         try await LeagueTeam.query(on: db)
             .filter(\.$league.$id ~~ leagueIDs)
             .set(\.$draftPosition, to: nil)
@@ -76,6 +79,18 @@ extension Application {
 
     private struct SimulationModeKey: StorageKey {
         typealias Value = Bool
+    }
+
+    private struct TournamentClockKey: StorageKey {
+        typealias Value = any TournamentClock
+    }
+
+    /// Tournament time: decides player locks and drop waits (RULES.md §6, §7).
+    /// Real time for now; slice 3f switches it to a `SimulatedClock` in
+    /// simulation mode. Tests set it directly.
+    var tournamentClock: any TournamentClock {
+        get { storage[TournamentClockKey.self] ?? WallClock() }
+        set { storage[TournamentClockKey.self] = newValue }
     }
 
     var simulation: SimulationService {

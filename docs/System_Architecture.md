@@ -100,8 +100,8 @@ REST, then resumes listening.
 | Leagues (members only) | `GET /leagues`, `POST /leagues`, `GET /leagues/{id}`, `PATCH /leagues/{id}/settings`, `POST /leagues/{id}/cpu-teams`, `POST /leagues/{id}/invite-code` |
 | Invites | `GET /invites/{code}` (preview), `POST /invites/{code}/join` |
 | Draft (members only) | `GET /leagues/{id}/draft`, `POST /leagues/{id}/draft/start` (commissioner), `POST /leagues/{id}/draft/picks` (owner on the clock), `POST /leagues/{id}/draft/force-autopick` (commissioner) |
-| Rosters | `GET /teams/{id}`, `PUT /teams/{id}/lineup`, `POST /teams/{id}/drop`, `POST /teams/{id}/add` |
-| Waivers | `GET /leagues/{id}/waiver-claims`, `POST /leagues/{id}/waiver-claims`, `DELETE /leagues/{id}/waiver-claims/{claimId}` |
+| Rosters (members view; owner changes) | `GET /leagues/{id}/teams/{teamID}`, `PUT …/lineup`, `POST …/drop`, `POST …/add` (instant pickup) |
+| Waivers | `GET /leagues/{id}/waivers` (order, your claims, last results), `GET/POST /leagues/{id}/waiver-claims`, `DELETE …/waiver-claims/{claimID}`, `PUT …/waiver-claims/order` |
 | Players (members only) | `GET /leagues/{id}/players?position=&school=&eliminated=&search=&limit=&offset=` `available=true|false`, `GET /leagues/{id}/players/{playerID}` |
 | Tournament, standings | `GET /tournament`, `GET /tournament/bracket`, `GET /leagues/{id}/standings` |
 | Admin / simulation (`SIMULATION_MODE=true` only) | `POST /admin/sim/start {seed, force}`, `POST /admin/sim/advance`, `POST /admin/sim/speed`, `POST /admin/sim/stat-correction` |
@@ -136,6 +136,13 @@ teams pick immediately. Until websockets (step 4), the app polls `GET /draft`.
 will need to push an update, is marked `WEBSOCKETS:` in the code. Run
 `grep -rn "WEBSOCKETS:" Server/Sources Packages/FantasyCore/Sources` at the start
 of step 4 and work through each one.
+
+Rosters are checked with FantasyCore on every change: roster rules, locks,
+eliminations, and drop waits. One `RosterService` actor handles roster changes;
+the database also allows each player on one team per league. Locks and drop
+waits use **tournament time** (`app.tournamentClock`); draft timers use real
+time. The claims batch (`RosterService.runBatch`) runs when rounds unlock, wired
+up by the game loop in slice 3f.
 
 ### 4.4 Websocket events
 One connection per app, subscribed per league.

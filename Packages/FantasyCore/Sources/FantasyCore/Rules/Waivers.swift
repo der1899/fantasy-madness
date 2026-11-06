@@ -28,7 +28,7 @@ public struct WaiverClaim: Identifiable, Codable, Sendable, Hashable {
     }
 
     /// The order a team's own claims are tried in.
-    static func teamOrder(_ lhs: WaiverClaim, _ rhs: WaiverClaim) -> Bool {
+    public static func teamOrder(_ lhs: WaiverClaim, _ rhs: WaiverClaim) -> Bool {
         let left = (lhs.rank ?? .max, lhs.submittedAt, lhs.id.uuidString)
         let right = (rhs.rank ?? .max, rhs.submittedAt, rhs.id.uuidString)
         return left < right
@@ -141,9 +141,7 @@ public enum Waivers {
             }
             roster.entries.remove(at: index)
         }
-        guard let slot = settings.placement(for: player, in: roster) else { throw .noRosterSpot }
-
-        roster.entries.append(RosterEntry(playerID: playerID, slot: slot))
-        rosters[teamID] = roster
+        guard let updated = settings.adding(player, to: roster, pool: pool) else { throw .noRosterSpot }
+        rosters[teamID] = updated
     }
 }

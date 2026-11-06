@@ -11,5 +11,7 @@ func routes(_ app: Application) throws {
     try authenticated.register(collection: InviteController())
     try authenticated.register(collection: PlayerController())
     try authenticated.register(collection: DraftController())
+    try authenticated.register(collection: TeamController())
+    try authenticated.register(collection: WaiverController())
     try authenticated.register(collection: TournamentController(simulationMode: app.isSimulationMode))
 }

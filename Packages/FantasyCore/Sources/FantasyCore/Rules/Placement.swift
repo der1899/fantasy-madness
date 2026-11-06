@@ -19,6 +19,35 @@ extension LeagueSettings {
         return benchCount < benchSize ? .bench : nil
     }
 
+    /// The roster with `player` added (RULES.md §7): in the first empty starter
+    /// slot he can fill, otherwise on the bench.
+    ///
+    /// If the bench is full but a starting spot is open that he can't play, a
+    /// bench player who can play it moves up (the first one listed), and the
+    /// new player takes his bench spot. `nil` if there's still no room.
+    public func adding(_ player: Player, to roster: Roster, pool: PlayerPool) -> Roster? {
+        var roster = roster
+        if let slot = placement(for: player, in: roster) {
+            roster.entries.append(RosterEntry(playerID: player.id, slot: slot))
+            return roster
+        }
+        guard roster.entries.count < rosterSize else { return nil }
+
+        let filledSlots = Set(roster.entries.compactMap { entry -> Int? in
+            if case .starter(let index) = entry.slot { return index }
+            return nil
+        })
+        for (index, slot) in lineupMode.starterPositions.enumerated() where !filledSlots.contains(index) {
+            guard let benchIndex = roster.entries.firstIndex(where: { entry in
+                !entry.slot.isStarter && (pool.players[entry.playerID]?.position.canFill(slot) ?? false)
+            }) else { continue }
+            roster.entries[benchIndex].slot = .starter(index)
+            roster.entries.append(RosterEntry(playerID: player.id, slot: .bench))
+            return roster
+        }
+        return nil
+    }
+
     /// The available player with the most projected points for the rest of the
     /// tournament (RULES.md §5.3), preferring players who fill an empty starter
     /// slot. Used for draft auto-picks (RULES.md §4).

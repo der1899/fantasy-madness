@@ -17,6 +17,9 @@ final class League: Model, @unchecked Sendable {
     /// When the team on the clock gets an auto-pick. `nil` outside the draft or
     /// with no pick timer. Added by `CreateDraftTables`.
     @OptionalField(key: "pick_deadline") var pickDeadline: Date?
+    /// When the last claims batch ran; `nil` before the first one
+    /// (RULES.md §7). Added by `CreateWaiverTables`.
+    @OptionalField(key: "last_waiver_run_at") var lastWaiverRunAt: Date?
     @Children(for: \.$league) var teams: [LeagueTeam]
     @Timestamp(key: "created_at", on: .create) var createdAt: Date?
 

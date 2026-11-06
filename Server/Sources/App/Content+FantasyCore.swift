@@ -21,3 +21,10 @@ extension PlayerListResponse: @retroactive Content {}
 extension PlayerDetailResponse: @retroactive Content {}
 extension MakePickRequest: @retroactive Content {}
 extension DraftResponse: @retroactive Content {}
+extension TeamDetailResponse: @retroactive Content {}
+extension LineupRequest: @retroactive Content {}
+extension DropPlayerRequest: @retroactive Content {}
+extension AddPlayerRequest: @retroactive Content {}
+extension ClaimOrderRequest: @retroactive Content {}
+extension WaiverClaimResponse: @retroactive Content {}
+extension WaiversResponse: @retroactive Content {}
