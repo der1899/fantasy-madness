@@ -23,6 +23,9 @@ struct PlayerController: RouteCollection {
         var school: UUID?
         /// `false` hides eliminated players; `true` shows only them.
         var eliminated: Bool?
+        /// `true` shows only players not on a team in this league; `false`
+        /// shows only players who are.
+        var available: Bool?
         /// Case-insensitive match on the player's or school's name.
         var search: String?
         var limit: Int?
@@ -35,6 +38,12 @@ struct PlayerController: RouteCollection {
         let query = try req.query.decode(ListQuery.self)
         let data = try await TournamentData.load(on: req.db)
         let pool = data.pool
+        let owned: Set<UUID> = query.available == nil ? [] : Set(
+            try await RosterEntryRecord.query(on: req.db)
+                .filter(\.$league.$id == LeagueController.leagueID(req))
+                .all()
+                .map(\.playerID)
+        )
         let search = query.search?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
 
         let matches = data.players.filter { player in
@@ -42,6 +51,7 @@ struct PlayerController: RouteCollection {
             if let position = query.position, !player.position.canFill(position) { return false }
             if let id = query.school, school.id != id { return false }
             if let eliminated = query.eliminated, school.isEliminated != eliminated { return false }
+            if let available = query.available, owned.contains(player.id) == available { return false }
             if !search.isEmpty, !player.name.lowercased().contains(search), !school.name.lowercased().contains(search) {
                 return false
             }

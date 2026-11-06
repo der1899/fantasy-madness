@@ -122,6 +122,35 @@ public struct Draft: Codable, Sendable, Hashable {
         picks.append(DraftPick(slot: slot, playerID: playerID, isAutoPick: isAutoPick))
     }
 
+    /// One saved step of a draft, in order.
+    public enum Event: Codable, Sendable, Hashable {
+        case pick(playerID: UUID, isAutoPick: Bool)
+        case skip
+    }
+
+    /// Rebuilds a draft from saved events, e.g. after loading from a database.
+    ///
+    /// Events are trusted: they were validated when made. They aren't checked
+    /// again, because things change after a pick. A player drafted before his
+    /// First Four game may be eliminated by now (RULES.md §4). Players missing
+    /// from `pool` go on the bench; events past the end of the draft are ignored.
+    public init(teams: [FantasyTeam], settings: LeagueSettings, replaying events: [Event], pool: PlayerPool) {
+        self.init(teams: teams, settings: settings)
+        for event in events {
+            guard let slot = currentSlot else { return }
+            switch event {
+            case .skip:
+                skippedSlots.append(slot)
+            case .pick(let playerID, let isAutoPick):
+                var roster = rosters[slot.teamID] ?? Roster(teamID: slot.teamID)
+                let rosterSlot = pool.players[playerID].flatMap { settings.placement(for: $0, in: roster) } ?? .bench
+                roster.entries.append(RosterEntry(playerID: playerID, slot: rosterSlot))
+                rosters[slot.teamID] = roster
+                picks.append(DraftPick(slot: slot, playerID: playerID, isAutoPick: isAutoPick))
+            }
+        }
+    }
+
     /// The player an auto-pick would choose for the team on the clock.
     /// `schedule` decides each team's expected games left (RULES.md §5.3).
     public func autoPickChoice(in pool: PlayerPool, schedule: TournamentSchedule) -> Player? {

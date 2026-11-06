@@ -31,6 +31,7 @@ actor SimulationService {
                 }
                 try await Self.resetToSetup(started, on: db)
                 logger.notice("Simulation restart reset \(started.count) league(s) to setup.")
+                // WEBSOCKETS: push `leagueReset` to each reset league's channel.
             }
 
             try await PlayerGameStatsRecord.query(on: db).delete()
@@ -50,14 +51,17 @@ actor SimulationService {
         return try await TournamentData.load(on: db)
     }
 
-    /// Puts leagues back to setup. Later slices add the draft, rosters, and
-    /// waivers to clear here as well.
+    /// Puts leagues back to setup: clears draft picks, rosters, and draft
+    /// order. Later slices add waivers to clear here as well.
     private static func resetToSetup(_ leagues: [League], on db: any Database) async throws {
         for league in leagues {
             league.status = .setup
+            league.pickDeadline = nil
             try await league.save(on: db)
         }
         let leagueIDs = try leagues.map { try $0.requireID() }
+        try await DraftPickRecord.query(on: db).filter(\.$league.$id ~~ leagueIDs).delete()
+        try await RosterEntryRecord.query(on: db).filter(\.$league.$id ~~ leagueIDs).delete()
         try await LeagueTeam.query(on: db)
             .filter(\.$league.$id ~~ leagueIDs)
             .set(\.$draftPosition, to: nil)

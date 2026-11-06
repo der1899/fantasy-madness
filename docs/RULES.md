@@ -43,9 +43,20 @@ are a possible future addition.
 
 ## 4. Draft
 - Format: snake draft. Draft order is random.
-- Timing: after Selection Sunday. The draft must finish before the first game
+- Timing: after Selection Sunday. The draft must **start** before the first game
   that counts for scoring (the first First Four game, or the first Round of 64
   game if First Four scoring is off — see §9).
+  - A draft that has already started finishes as normal, even after games tip off.
+  - Players can be drafted even if their game has started (an exception to the
+    §6 lock rule). A game that tipped off before the pick doesn't count for the
+    drafting team; later games do.
+- The league must be full to start the draft. The commissioner can fill open
+  spots with CPU teams.
+- Each pick's timer starts when the previous pick is made. CPU teams pick
+  immediately.
+- Only a team's owner picks for that team. The commissioner can force an
+  auto-pick for the team on the clock, but can't choose the player.
+- When the last pick is made, rosters are final and the league is active.
 - Pick timer, set at setup: 30s, 45s, **60s (default)**, 90s, 120s, or no timer.
 - When the timer runs out, the best available player at a needed position is
   auto-picked.

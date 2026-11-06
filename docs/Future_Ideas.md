@@ -17,6 +17,12 @@
   token lifetime and storage.
 - **Run migrations deliberately in production** instead of automatically at startup.
 
+## Draft and rosters
+- **Commissioner roster adjustments.** Let the commissioner change rosters during
+  and after the draft (fix a wrong pick, move a player between teams).
+- **Pause the draft.** Let the commissioner pause and resume the draft, stopping
+  the pick timer.
+
 ## Invites
 - **Tappable invite links.** `fantasymadness://invite/CODE` or a web link that
   opens the app, carrying the same invite code. Decide with the iOS app.

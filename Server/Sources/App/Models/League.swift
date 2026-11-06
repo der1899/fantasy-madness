@@ -14,6 +14,9 @@ final class League: Model, @unchecked Sendable {
     @Field(key: "settings") var settings: LeagueSettings
     /// Lets non-members preview and join. Unique; the commissioner can replace it.
     @Field(key: "invite_code") var inviteCode: String
+    /// When the team on the clock gets an auto-pick. `nil` outside the draft or
+    /// with no pick timer. Added by `CreateDraftTables`.
+    @OptionalField(key: "pick_deadline") var pickDeadline: Date?
     @Children(for: \.$league) var teams: [LeagueTeam]
     @Timestamp(key: "created_at", on: .create) var createdAt: Date?
 

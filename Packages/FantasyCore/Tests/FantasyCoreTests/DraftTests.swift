@@ -176,6 +176,45 @@ struct DraftTests {
         }
     }
 
+    @Test("Replaying saved events rebuilds the same draft")
+    func replay() throws {
+        let teams = makeTeams(3)
+        let settings = LeagueSettings.defaults(teamCount: 3)
+        let schools = [topSeed, lowSeed]
+        let players = (0..<40).map { player("P\($0)", Position.allCases[$0 % 5], school: schools[$0 % 2], points: Decimal($0)) }
+        let pool = PlayerPool(players: players, ncaaTeams: schools)
+
+        var draft = Draft(teams: teams, settings: settings)
+        var events: [Draft.Event] = []
+        try draft.pick(players[0].id, by: teams[0].id, in: pool)
+        events.append(.pick(playerID: players[0].id, isAutoPick: false))
+        draft.skipCurrentPick()
+        events.append(.skip)
+        for _ in 0..<5 {
+            let pick = try draft.autoPick(in: pool, schedule: noGames)
+            events.append(.pick(playerID: pick.playerID, isAutoPick: true))
+        }
+
+        let rebuilt = Draft(teams: teams, settings: settings, replaying: events, pool: pool)
+        #expect(rebuilt.picks == draft.picks)
+        #expect(rebuilt.skippedSlots == draft.skippedSlots)
+        #expect(rebuilt.rosters == draft.rosters)
+        #expect(rebuilt.currentSlot == draft.currentSlot)
+    }
+
+    @Test("Replaying keeps picks whose team has since been eliminated (RULES.md §4)")
+    func replayAfterElimination() {
+        let team = makeTeams(1)[0]
+        var school = lowSeed
+        let pick = player("Drafted early", .center, school: school, points: 10)
+        school.isEliminated = true
+        let pool = PlayerPool(players: [pick], ncaaTeams: [school])
+
+        let rebuilt = Draft(teams: [team], settings: .defaults(teamCount: 2), replaying: [.pick(playerID: pick.id, isAutoPick: false)], pool: pool)
+        #expect(rebuilt.picks.map(\.playerID) == [pick.id])
+        #expect(rebuilt.rosters[team.id]?.entries == [RosterEntry(playerID: pick.id, slot: .starter(4))])
+    }
+
     @Test("A skipped pick moves the draft to the next team")
     func skipPick() {
         let teams = makeTeams(2)

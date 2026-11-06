@@ -19,3 +19,5 @@ extension TournamentResponse: @retroactive Content {}
 extension BracketResponse: @retroactive Content {}
 extension PlayerListResponse: @retroactive Content {}
 extension PlayerDetailResponse: @retroactive Content {}
+extension MakePickRequest: @retroactive Content {}
+extension DraftResponse: @retroactive Content {}

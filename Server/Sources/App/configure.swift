@@ -32,6 +32,7 @@ public func configure(_ app: Application, simulationMode: Bool? = nil) async thr
     app.migrations.add(CreateLeagues())
     app.migrations.add(CreateLeagueTeams())
     app.migrations.add(CreateTournamentTables())
+    app.migrations.add(CreateDraftTables())
     try await app.autoMigrate()
 
     try await configureTokens(app)
@@ -42,6 +43,11 @@ public func configure(_ app: Application, simulationMode: Bool? = nil) async thr
     }
 
     try routes(app)
+
+    // Tests run pick timers by hand with `processExpiredPicks`.
+    if app.environment != .testing {
+        app.lifecycle.use(DraftTicker())
+    }
 }
 
 private func configureTokens(_ app: Application) async throws {

@@ -99,10 +99,10 @@ REST, then resumes listening.
 | Auth | `POST /auth/signup`, `POST /auth/login`, `GET /me` (`POST /auth/refresh` deferred) |
 | Leagues (members only) | `GET /leagues`, `POST /leagues`, `GET /leagues/{id}`, `PATCH /leagues/{id}/settings`, `POST /leagues/{id}/cpu-teams`, `POST /leagues/{id}/invite-code` |
 | Invites | `GET /invites/{code}` (preview), `POST /invites/{code}/join` |
-| Draft | `GET /leagues/{id}/draft`, `POST /leagues/{id}/draft/start`, `POST /leagues/{id}/draft/picks`, `POST /leagues/{id}/draft/force-autopick` |
+| Draft (members only) | `GET /leagues/{id}/draft`, `POST /leagues/{id}/draft/start` (commissioner), `POST /leagues/{id}/draft/picks` (owner on the clock), `POST /leagues/{id}/draft/force-autopick` (commissioner) |
 | Rosters | `GET /teams/{id}`, `PUT /teams/{id}/lineup`, `POST /teams/{id}/drop`, `POST /teams/{id}/add` |
 | Waivers | `GET /leagues/{id}/waiver-claims`, `POST /leagues/{id}/waiver-claims`, `DELETE /leagues/{id}/waiver-claims/{claimId}` |
-| Players (members only) | `GET /leagues/{id}/players?position=&school=&eliminated=&search=&limit=&offset=` (`available=` comes with rosters), `GET /leagues/{id}/players/{playerID}` |
+| Players (members only) | `GET /leagues/{id}/players?position=&school=&eliminated=&search=&limit=&offset=` `available=true|false`, `GET /leagues/{id}/players/{playerID}` |
 | Tournament, standings | `GET /tournament`, `GET /tournament/bracket`, `GET /leagues/{id}/standings` |
 | Admin / simulation (`SIMULATION_MODE=true` only) | `POST /admin/sim/start {seed, force}`, `POST /admin/sim/advance`, `POST /admin/sim/speed`, `POST /admin/sim/stat-correction` |
 
@@ -124,6 +124,18 @@ the schedule, using the league's settings; nothing per league is stored
 Starting a simulation replaces the tournament. It's refused while any league is
 drafting or later, unless the request sends `"force": true`, which resets those
 leagues to setup.
+
+The draft is saved as one row per pick. Each action rebuilds FantasyCore's
+`Draft` from those rows, so the tested rules decide whose turn it is and what's
+legal. One `DraftService` actor handles every draft change (fine for a single
+server instance; more would need database row locks). A background check runs
+every second for expired pick timers; viewing the draft also catches up. CPU
+teams pick immediately. Until websockets (step 4), the app polls `GET /draft`.
+
+**Websockets cleanup checklist.** Every place that works around polling, or
+will need to push an update, is marked `WEBSOCKETS:` in the code. Run
+`grep -rn "WEBSOCKETS:" Server/Sources Packages/FantasyCore/Sources` at the start
+of step 4 and work through each one.
 
 ### 4.4 Websocket events
 One connection per app, subscribed per league.
