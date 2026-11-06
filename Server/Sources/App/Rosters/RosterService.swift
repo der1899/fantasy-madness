@@ -14,7 +14,11 @@ actor RosterService {
     /// Any member can view any team in the league.
     func team(_ teamID: UUID, leagueID: UUID, userID: UUID, now: Date, on db: any Database) async throws -> TeamDetailResponse {
         let league = try await LeagueRosters.load(leagueID: leagueID, userID: userID, on: db)
-        return try Self.detail(of: teamID, in: league, now: now)
+        var detail = try Self.detail(of: teamID, in: league, now: now)
+        detail.contributions = LeagueStandings.contributions(
+            of: teamID, in: league, snapshots: try await LeagueStandings.snapshots(for: league, on: db)
+        )
+        return detail
     }
 
     // MARK: - Lineups, adds, and drops

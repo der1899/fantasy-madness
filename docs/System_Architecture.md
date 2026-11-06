@@ -103,7 +103,7 @@ REST, then resumes listening.
 | Rosters (members view; owner changes) | `GET /leagues/{id}/teams/{teamID}`, `PUT …/lineup`, `POST …/drop`, `POST …/add` (instant pickup) |
 | Waivers | `GET /leagues/{id}/waivers` (order, your claims, last results), `GET/POST /leagues/{id}/waiver-claims`, `DELETE …/waiver-claims/{claimID}`, `PUT …/waiver-claims/order` |
 | Players (members only) | `GET /leagues/{id}/players?position=&school=&eliminated=&search=&limit=&offset=` `available=true|false`, `GET /leagues/{id}/players/{playerID}` |
-| Tournament, standings | `GET /tournament`, `GET /tournament/bracket`, `GET /leagues/{id}/standings` |
+| Tournament, standings | `GET /tournament`, `GET /tournament/bracket`, `GET /leagues/{id}/standings` (rank, starter and bench points, points by round, players alive, projected points remaining from starters, champions once complete) |
 | Admin / simulation (`SIMULATION_MODE=true` only) | `POST /admin/sim/start {seed, force}`, `GET /admin/sim`, `POST /admin/sim/advance {mode: nextEvent \| endOfRound \| hours \| endOfTournament}`, `POST /admin/sim/speed {speed}`, `POST /admin/sim/stat-correction` |
 
 ### 4.3.1 Errors
@@ -159,6 +159,14 @@ routes jump forward or set a speed; a once-a-second tick follows the clock when
 it's running. After a restart, the tournament is rebuilt from its seed and event
 count, with the clock paused at the saved time. Scores (and so waiver order)
 come from snapshots plus raw box scores.
+
+**Standings** come from the same snapshot-and-box-score totals as waiver order
+(`LeagueStandings`), so the two never disagree. The team page also lists each
+player's points for that team, including players since dropped.
+
+**End-to-end test.** `EndToEndTests` runs a whole league using only API calls:
+signup, invite, a 6-team draft with people picking, moves and claims, all 7
+rounds, and final standings, checking the roster rules after every round.
 
 ### 4.4 Websocket events
 One connection per app, subscribed per league.

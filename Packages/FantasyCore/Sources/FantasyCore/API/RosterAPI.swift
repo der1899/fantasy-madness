@@ -25,12 +25,19 @@ public struct TeamDetailResponse: Codable, Sendable, Hashable {
     public var starterPositions: [Position]
     public var players: [RosterPlayer]
     public var openSpots: Int
+    /// Points each player has earned for this team, most first, including
+    /// players since dropped.
+    public var contributions: [PlayerContribution]
 
-    public init(team: TeamResponse, starterPositions: [Position], players: [RosterPlayer], openSpots: Int) {
+    public init(
+        team: TeamResponse, starterPositions: [Position], players: [RosterPlayer], openSpots: Int,
+        contributions: [PlayerContribution] = []
+    ) {
         self.team = team
         self.starterPositions = starterPositions
         self.players = players
         self.openSpots = openSpots
+        self.contributions = contributions
     }
 }
 
