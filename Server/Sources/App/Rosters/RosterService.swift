@@ -8,7 +8,16 @@ import Vapor
 /// eliminations, and drop waits. This actor handles every roster change in
 /// the server; the database also allows each player on only one team per
 /// league, which guards against two adds racing.
+///
+/// Roster changes are pushed to the league channel after they're saved
+/// (docs/System_Architecture.md §4.4).
 actor RosterService {
+    private let events: EventHub
+
+    init(events: EventHub) {
+        self.events = events
+    }
+
     // MARK: - Viewing
 
     /// Any member can view any team in the league.
@@ -25,8 +34,6 @@ actor RosterService {
 
     /// Moves players between starter slots and the bench. The request must
     /// list exactly the players on the roster.
-    // WEBSOCKETS: push `rosterChanged` for this team after each change in
-    // this section, so other members' views update.
     func setLineup(_ request: LineupRequest, teamID: UUID, leagueID: UUID, userID: UUID, now: Date, on db: any Database) async throws -> TeamDetailResponse {
         try await db.transaction { db in
             var league = try await LeagueRosters.load(leagueID: leagueID, userID: userID, on: db)
@@ -50,6 +57,7 @@ actor RosterService {
             try Self.requireUnlocked(from: current, to: proposed, in: league, now: now)
             try await league.save([teamID: proposed], on: db)
         }
+        await publishRosterChanges([teamID], leagueID: leagueID)
         return try await team(teamID, leagueID: leagueID, userID: userID, now: now, on: db)
     }
 
@@ -72,6 +80,7 @@ actor RosterService {
             try await league.save([teamID: roster], on: db)
             try await TransactionRecord(leagueID: leagueID, teamID: teamID, kind: .drop, playerID: playerID, viaClaim: false, at: now).create(on: db)
         }
+        await publishRosterChanges([teamID], leagueID: leagueID)
         return try await team(teamID, leagueID: leagueID, userID: userID, now: now, on: db)
     }
 
@@ -112,6 +121,7 @@ actor RosterService {
             }
             try await TransactionRecord(leagueID: leagueID, teamID: teamID, kind: .add, playerID: player.id, viaClaim: false, at: now).create(on: db)
         }
+        await publishRosterChanges([teamID], leagueID: leagueID)
         return try await team(teamID, leagueID: leagueID, userID: userID, now: now, on: db)
     }
 
@@ -219,14 +229,13 @@ actor RosterService {
     // MARK: - The claims batch
 
     /// Runs the claims batch for a league (RULES.md §7). The game loop calls
-    /// this when a round unlocks. Returns every decided claim.
-    // WEBSOCKETS: push `waiversProcessed` with these results, and
-    // `rosterChanged` for each team whose roster changed.
+    /// this when a round unlocks. Returns every decided claim, and pushes
+    /// `waiversProcessed` then `rosterChanged` for each team that changed.
     @discardableResult
     func runBatch(leagueID: UUID, now: Date, on db: any Database) async throws -> [WaiverClaimResponse] {
-        try await db.transaction { db in
+        let batch: (claims: [WaiverClaimResponse], changed: [UUID])? = try await db.transaction { db in
             var league = try await LeagueRosters.load(league: LeagueController.loadLeague(leagueID, on: db), on: db)
-            guard league.league.status == .active else { return [] }
+            guard league.league.status == .active else { return nil }
 
             let records = try await WaiverClaimRecord.query(on: db)
                 .filter(\.$league.$id == leagueID).filter(\.$status == .pending).all()
@@ -258,8 +267,15 @@ actor RosterService {
             try await league.league.save(on: db)
 
             let names = Self.names(league)
-            return try records.map { try $0.response(names: names) }
+            return (try records.map { try $0.response(names: names) }, Array(changed.keys))
         }
+        guard let batch else { return [] }
+        await events.publish(.waiversProcessed(
+            awarded: batch.claims.count(where: { $0.status == .awarded }),
+            failed: batch.claims.count(where: { $0.status == .failed })
+        ), to: .league(leagueID))
+        await publishRosterChanges(batch.changed, leagueID: leagueID)
+        return batch.claims
     }
 
     // MARK: - CPU teams at unlock time
@@ -268,9 +284,9 @@ actor RosterService {
     /// ranked claims for their open spots (RULES.md §10). Run before the
     /// claims batch. Replaces any earlier pending CPU claims.
     func cpuDropsAndClaims(leagueID: UUID, now: Date, on db: any Database) async throws {
-        try await db.transaction { db in
+        let changedTeams: [UUID] = try await db.transaction { db in
             var league = try await LeagueRosters.load(league: LeagueController.loadLeague(leagueID, on: db), on: db)
-            guard league.league.status == .active else { return }
+            guard league.league.status == .active else { return [] }
             let cpuTeams = try league.league.teams.filter { $0.$owner.id == nil }.map { try $0.requireID() }
             let pool = league.data.pool
             let schedule = league.data.schedule
@@ -301,14 +317,16 @@ actor RosterService {
                     try await record.create(on: db)
                 }
             }
+            return Array(changed.keys)
         }
+        await publishRosterChanges(changedTeams, leagueID: leagueID)
     }
 
     /// CPU teams set their best lineup (RULES.md §10). Run after the batch.
     func cpuLineups(leagueID: UUID, now: Date, on db: any Database) async throws {
-        try await db.transaction { db in
+        let changedTeams: [UUID] = try await db.transaction { db in
             var league = try await LeagueRosters.load(league: LeagueController.loadLeague(leagueID, on: db), on: db)
-            guard league.league.status == .active else { return }
+            guard league.league.status == .active else { return [] }
             var changed: [UUID: Roster] = [:]
             for team in league.league.teams where team.$owner.id == nil {
                 let teamID = try team.requireID()
@@ -317,10 +335,18 @@ actor RosterService {
                 if lineup != roster { changed[teamID] = lineup }
             }
             try await league.save(changed, on: db)
+            return Array(changed.keys)
         }
+        await publishRosterChanges(changedTeams, leagueID: leagueID)
     }
 
     // MARK: - Helpers
+
+    /// `rosterChanged` for each team, in a stable order. Call after the change
+    /// is saved, so the app's refetch sees it.
+    private func publishRosterChanges(_ teamIDs: [UUID], leagueID: UUID) async {
+        await events.publish(teamIDs.sorted { $0.uuidString < $1.uuidString }.map { .rosterChanged(teamID: $0) }, to: .league(leagueID))
+    }
 
     private static func detail(of teamID: UUID, in league: LeagueRosters, now: Date) throws -> TeamDetailResponse {
         let team = try league.team(teamID)
@@ -415,7 +441,7 @@ extension Application {
 
     var rosters: RosterService {
         if let existing = storage[RosterServiceKey.self] { return existing }
-        let service = RosterService()
+        let service = RosterService(events: events)
         storage[RosterServiceKey.self] = service
         return service
     }

@@ -139,6 +139,22 @@ struct LiveTests {
         }
     }
 
+    @Test("Requests sent right after connecting are handled, in the order sent")
+    func requestOrder() async throws {
+        try await withLiveServer { app, port in
+            let auth = try await app.signup("fan")
+            for _ in 0..<5 {
+                let client = try await LiveClient.connect(port: port, token: auth.token, on: app)
+                try await client.subscribe(.tournament)
+                try await client.send(LiveRequest(action: .unsubscribe, channel: .tournament))
+                try await client.subscribe(.tournament)
+                let replies = try await client.wait { $0.count == 3 }
+                #expect(replies.map(\.event) == [.subscribed(.tournament), .unsubscribed(.tournament), .subscribed(.tournament)])
+                try await client.close()
+            }
+        }
+    }
+
     @Test("League channels are members only, and bad requests get an error")
     func leagueMembersOnly() async throws {
         try await withLiveServer { app, port in

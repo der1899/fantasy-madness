@@ -14,6 +14,9 @@ import Vapor
 ///   and claims, the claims batch, then CPU lineups (RULES.md §6, §7, §10),
 /// - marks leagues complete after the championship.
 ///
+/// Each step pushes live updates after it's saved (docs/System_Architecture.md
+/// §4.4). Jumping time ahead sends every update along the way, in order.
+///
 /// After a restart, `restore` rebuilds the tournament from the saved seed and
 /// event count: the mock always plays out the same way from the same seed.
 ///
@@ -21,13 +24,15 @@ import Vapor
 /// (docs/Future_Ideas.md). Until then the loop runs only in simulation mode.
 actor SimulationService {
     let clock: SimulatedClock
+    private let events: EventHub
     private(set) var tournament: MockTournament?
     /// Set while the loop is playing events, so overlapping calls (the
     /// once-a-second tick and an admin request) don't interleave.
     private var isRunning = false
 
-    init(clock: SimulatedClock) {
+    init(clock: SimulatedClock, events: EventHub) {
         self.clock = clock
+        self.events = events
     }
 
     // MARK: - Loading
@@ -42,7 +47,7 @@ actor SimulationService {
         let mock = MockTournament(seed: seed)
         let startTime = (mock.firstTipOff ?? Date()).addingTimeInterval(-3600)
 
-        try await db.transaction { db in
+        let resetLeagues: [UUID] = try await db.transaction { db in
             let started = try await League.query(on: db).filter(\.$status != .setup).all()
             if !started.isEmpty {
                 guard force else {
@@ -54,7 +59,6 @@ actor SimulationService {
                 }
                 try await Self.resetToSetup(started, on: db)
                 logger.notice("Simulation restart reset \(started.count) league(s) to setup.")
-                // WEBSOCKETS: push `leagueReset` to each reset league's channel.
             }
 
             try await PlayerGameStatsRecord.query(on: db).delete()
@@ -69,6 +73,10 @@ actor SimulationService {
             try await mock.ncaaTeams.map(NCAATeamRecord.init).create(on: db)
             try await mock.players.map(PlayerRecord.init).create(on: db)
             try await mock.games.map(GameRecord.init).create(on: db)
+            return try started.map { try $0.requireID() }
+        }
+        for leagueID in resetLeagues {
+            await events.publish(.leagueReset, to: .league(leagueID))
         }
 
         tournament = mock
@@ -164,8 +172,9 @@ actor SimulationService {
     }
 
     /// Replaces a box score (RULES.md §5.4). Points are always computed from
-    /// raw stats, so every score updates.
-    // WEBSOCKETS: push `statCorrected` to every league with this player.
+    /// raw stats, so every score updates. Pushes `statCorrected` to the
+    /// tournament, and `standingsChanged` to leagues that had the player in a
+    /// lineup for that game.
     func correctStats(_ request: StatCorrectionRequest, on db: any Database) async throws {
         var mock = try requireTournament()
         guard let record = try await PlayerGameStatsRecord.query(on: db)
@@ -179,6 +188,16 @@ actor SimulationService {
         try await record.save(on: db)
         mock.correctStats(PlayerGameStats(playerID: request.playerID, gameID: request.gameID, stats: request.stats))
         tournament = mock
+
+        await events.publish(.statCorrected(playerID: request.playerID, gameID: request.gameID), to: .tournament)
+        let leagueIDs = Set(try await LineupSnapshotRecord.query(on: db)
+            .filter(\.$playerID == request.playerID)
+            .filter(\.$gameID == request.gameID)
+            .all()
+            .map(\.$league.id))
+        for leagueID in leagueIDs.sorted(by: { $0.uuidString < $1.uuidString }) {
+            await events.publish(.standingsChanged, to: .league(leagueID))
+        }
     }
 
     // MARK: - The loop
@@ -195,7 +214,8 @@ actor SimulationService {
                 try await processUnlock(unlock, rosters: rosters, on: db, logger: logger)
             } else if nextEvent != nil, let event = mock.advanceToNextEvent() {
                 tournament = mock
-                try await save(event, mock: mock, on: db)
+                let leagueIDs = try await save(event, mock: mock, on: db)
+                await publish(event, mock: mock, leagueIDs: leagueIDs)
             } else {
                 break
             }
@@ -204,13 +224,13 @@ actor SimulationService {
         try await saveTime(on: db)
     }
 
-    /// Saves one tip-off or final.
-    // WEBSOCKETS: push `gameStarted` (players lock) on tip-off, and
-    // `gameFinal`, `teamEliminated`, and `standingsChanged` on a final.
-    private func save(_ event: SimulationEvent, mock: MockTournament, on db: any Database) async throws {
+    /// Saves one tip-off or final. After a final, returns the leagues whose
+    /// standings changed.
+    private func save(_ event: SimulationEvent, mock: MockTournament, on db: any Database) async throws -> [UUID] {
         try await db.transaction { db in
             let game = event.game
-            guard let record = try await GameRecord.find(game.id, on: db) else { return }
+            guard let record = try await GameRecord.find(game.id, on: db) else { return [] }
+            var leagueIDs: [UUID] = []
 
             switch event {
             case .tipOff:
@@ -222,8 +242,11 @@ actor SimulationService {
                 record.update(from: game)
                 try await record.save(on: db)
                 try await mock.stats.filter { $0.gameID == game.id }.map(PlayerGameStatsRecord.init).create(on: db)
-                let loser = game.winnerID == game.firstTeamID ? game.secondTeamID : game.firstTeamID
-                try await NCAATeamRecord.query(on: db).filter(\.$id == loser).set(\.$isEliminated, to: true).update()
+                if let loser = game.loserID {
+                    try await NCAATeamRecord.query(on: db).filter(\.$id == loser).set(\.$isEliminated, to: true).update()
+                }
+                // Before the championship marks them complete.
+                leagueIDs = try await League.query(on: db).filter(\.$status ~~ [.drafting, .active]).all().map { try $0.requireID() }
                 if game.round == .championship {
                     try await League.query(on: db).filter(\.$status ~~ [.drafting, .active]).set(\.$status, to: .complete).update()
                 }
@@ -239,6 +262,37 @@ actor SimulationService {
                 state.eventsPlayed += 1
                 state.simTime = event.date
                 try await state.save(on: db)
+            }
+            return leagueIDs
+        }
+    }
+
+    /// Pushes a saved tip-off (players lock) or final. A final sends the
+    /// game, the eliminated school, then `standingsChanged` to `leagueIDs`.
+    /// After the championship, that last `standingsChanged` is how leagues
+    /// hear they're complete (docs/Future_Ideas.md: `leagueComplete`).
+    private func publish(_ event: SimulationEvent, mock: MockTournament, leagueIDs: [UUID]) async {
+        let game = event.game
+        switch event {
+        case .tipOff:
+            await events.publish(.gameStarted(gameID: game.id, round: game.round, schoolIDs: [game.firstTeamID, game.secondTeamID]), to: .tournament)
+        case .final:
+            let eliminated = Set(mock.games.filter { $0.status == .final }.compactMap(\.loserID))
+            var schools: [UUID: SchoolResponse] = [:]
+            for team in mock.ncaaTeams where game.involves(team.id) {
+                var school = team.response
+                school.isEliminated = eliminated.contains(team.id)
+                schools[team.id] = school
+            }
+            let points = BracketGame.teamPoints(stats: mock.stats.filter { $0.gameID == game.id }, players: mock.players)
+            if let bracketGame = BracketGame(game, schools: schools, points: points) {
+                await events.publish(.gameFinal(bracketGame), to: .tournament)
+            }
+            if let loser = game.loserID.flatMap({ schools[$0] }) {
+                await events.publish(.teamEliminated(loser), to: .tournament)
+            }
+            for leagueID in leagueIDs {
+                await events.publish(.standingsChanged, to: .league(leagueID))
             }
         }
     }
@@ -299,7 +353,7 @@ actor SimulationService {
         try await rosters.cpuLineups(leagueID: unlock.leagueID, now: unlock.time, on: db)
         try await RoundUnlockRecord(leagueID: unlock.leagueID, round: unlock.round, at: unlock.time).create(on: db)
         logger.info("Processed \(unlock.round.rawValue) unlock for league \(unlock.leagueID).")
-        // WEBSOCKETS: push `lineupsUnlocked` to the league channel.
+        await events.publish(.lineupsUnlocked(unlock.round), to: .league(unlock.leagueID))
     }
 
     /// When `round` unlocks in the active league with the longest delay.
@@ -352,6 +406,14 @@ actor SimulationService {
     }
 }
 
+extension Game {
+    /// The school that lost, once the game has a winner.
+    var loserID: UUID? {
+        guard let winnerID else { return nil }
+        return winnerID == firstTeamID ? secondTeamID : firstTeamID
+    }
+}
+
 extension SimulationEvent {
     var date: Date {
         switch self {
@@ -385,7 +447,7 @@ extension Application {
     var simulation: SimulationService {
         get {
             if let existing = storage[SimulationServiceKey.self] { return existing }
-            let service = SimulationService(clock: SimulatedClock(start: Date(), speed: 0))
+            let service = SimulationService(clock: SimulatedClock(start: Date(), speed: 0), events: events)
             storage[SimulationServiceKey.self] = service
             return service
         }

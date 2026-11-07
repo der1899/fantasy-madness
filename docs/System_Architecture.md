@@ -130,12 +130,12 @@ The draft is saved as one row per pick. Each action rebuilds FantasyCore's
 legal. One `DraftService` actor handles every draft change (fine for a single
 server instance; more would need database row locks). A background check runs
 every second for expired pick timers; viewing the draft also catches up. CPU
-teams pick immediately. Until websockets (step 4), the app polls `GET /draft`.
+teams pick immediately. The app loads `GET /draft` once, then follows live
+updates (§4.4).
 
-**Websockets cleanup checklist.** Every place that works around polling, or
-will need to push an update, is marked `WEBSOCKETS:` in the code. Run
-`grep -rn "WEBSOCKETS:" Server/Sources Packages/FantasyCore/Sources` at the start
-of step 4 and work through each one.
+**Websockets checklist.** Done in step 4. The only `WEBSOCKETS:` markers left
+are "(kept on purpose)" polling safety nets to re-evaluate later
+(docs/Future_Ideas.md).
 
 Rosters are checked with FantasyCore on every change: roster rules, locks,
 eliminations, and drop waits. One `RosterService` actor handles roster changes;
@@ -180,17 +180,33 @@ websocket only pushes updates. Types live in FantasyCore `LiveAPI.swift`.
 - **Sequence numbers:** count up by one per channel. A gap means missed
   updates: refetch over REST. On connect or reconnect, load state over REST,
   then subscribe. Nothing is stored or replayed.
-- **League channel:** `draftStarted`, `pickMade`, `onTheClock` (with the
-  deadline; the app counts down, no per-second ticks), `draftComplete`,
-  `rosterChanged`, `waiversProcessed`, `lineupsUnlocked`, `standingsChanged`,
-  `leagueReset`
-- **Tournament channel:** `gameStarted` (players lock), `gameFinal`,
-  `teamEliminated`, `statCorrected`
+- **League channel:**
+  - draft: `draftStarted`, `pickMade` (each pick, CPU picks included),
+    `onTheClock` (with the deadline; the app counts down, no per-second
+    ticks), `draftComplete`
+  - `rosterChanged(teamID)` after a lineup change, drop, add, or claims batch,
+    and for CPU drops and lineups at unlock time
+  - unlock processing (RULES.md §10): CPU `rosterChanged`, `waiversProcessed`
+    (awarded and failed counts), batch `rosterChanged`, CPU lineup
+    `rosterChanged`, then `lineupsUnlocked(round)`
+  - `standingsChanged` after each final (every drafting or active league)
+    and after a stat correction (leagues that had the player in a lineup for
+    that game). After the championship it's also how leagues hear they're
+    complete; there's no separate event.
+  - `leagueReset` when a forced simulation restart puts the league back to
+    setup
+- **Tournament channel:** `gameStarted(gameID, round, schoolIDs)` at tip-off
+  (those schools' players lock), then at the final `gameFinal(BracketGame)` and
+  `teamEliminated(school)`; `statCorrected(playerID, gameID)`
+- **Not pushed:** waiver claims (submit, cancel, reorder). They're private to
+  the team and change nothing until the batch runs.
+- **Bursts:** jumping simulation time ahead sends every update along the way,
+  in order (docs/Future_Ideas.md: watch burst size).
+- **Connections:** each connection's requests are handled one at a time, in
+  the order sent.
 - **Hub:** the `EventHub` actor in server memory, so one server instance for
   now (multiple servers: docs/Future_Ideas.md). Services publish after their
   database transaction commits.
-- **Status:** draft updates are pushed (slice 4a); roster, waiver, game, and
-  standings updates come in slice 4b.
 - **Polling safety nets** (the draft state catch-up on load, draft actions
   returning the whole draft room) are kept on purpose for now; re-evaluate
   later (docs/Future_Ideas.md).

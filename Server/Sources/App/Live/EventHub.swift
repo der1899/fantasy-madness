@@ -89,43 +89,55 @@ actor EventHub {
 /// League channels are members only.
 struct LiveController: RouteCollection {
     func boot(routes: any RoutesBuilder) throws {
+        // The non-async handler runs during the upgrade, before any message
+        // is read, so the app's first subscribe can't arrive before
+        // `onText` is set.
         routes.webSocket("ws") { req, socket in
-            await Self.connected(req, socket)
+            Self.connected(req, socket)
         }
     }
 
-    private static func connected(_ req: Request, _ socket: WebSocket) async {
+    private static func connected(_ req: Request, _ socket: WebSocket) {
         guard let userID = try? req.authenticatedUserID() else {
-            try? await socket.close(code: .policyViolation)
+            socket.close(code: .policyViolation, promise: nil)
             return
         }
-        let app = req.application
-        let hub = app.events
-        let id = await hub.add(socket, userID: userID)
         socket.pingInterval = .seconds(30)
 
-        let decoder = JSONDecoder()
-        socket.onText { _, text in
-            guard let request = try? decoder.decode(LiveRequest.self, from: Data(text.utf8)) else {
-                await hub.reject(id, reason: "That message isn't a subscribe or unsubscribe request.")
-                return
+        // One task handles this connection's messages in the order they
+        // arrived, then removes the connection once it closes.
+        let (requests, continuation) = AsyncStream.makeStream(of: String.self)
+        socket.onText { _, text in continuation.yield(text) }
+        socket.onClose.whenComplete { _ in continuation.finish() }
+
+        let app = req.application
+        Task {
+            let hub = app.events
+            let id = await hub.add(socket, userID: userID)
+            for await text in requests {
+                await handle(text, connection: id, userID: userID, hub: hub, db: app.db)
             }
-            switch request.action {
-            case .unsubscribe:
-                await hub.unsubscribe(id, from: request.channel)
-            case .subscribe:
-                if case .league(let leagueID) = request.channel {
-                    let isMember = (try? await LeagueController.loadLeague(leagueID, forMember: userID, on: app.db)) != nil
-                    guard isMember else {
-                        await hub.reject(id, reason: "League not found.")
-                        return
-                    }
-                }
-                await hub.subscribe(id, to: request.channel)
-            }
+            await hub.remove(id)
         }
-        socket.onClose.whenComplete { _ in
-            Task { await hub.remove(id) }
+    }
+
+    private static func handle(_ text: String, connection id: UUID, userID: UUID, hub: EventHub, db: any Database) async {
+        guard let request = try? JSONDecoder().decode(LiveRequest.self, from: Data(text.utf8)) else {
+            await hub.reject(id, reason: "That message isn't a subscribe or unsubscribe request.")
+            return
+        }
+        switch request.action {
+        case .unsubscribe:
+            await hub.unsubscribe(id, from: request.channel)
+        case .subscribe:
+            if case .league(let leagueID) = request.channel {
+                let isMember = (try? await LeagueController.loadLeague(leagueID, forMember: userID, on: db)) != nil
+                guard isMember else {
+                    await hub.reject(id, reason: "League not found.")
+                    return
+                }
+            }
+            await hub.subscribe(id, to: request.channel)
         }
     }
 }

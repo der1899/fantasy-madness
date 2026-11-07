@@ -35,32 +35,14 @@ struct TournamentController: RouteCollection {
     @Sendable
     func bracket(req: Request) async throws -> BracketResponse {
         let data = try await TournamentData.load(on: req.db)
-        let schools = Dictionary(uniqueKeysWithValues: data.teams.map { ($0.id, $0) })
-        let schoolOfPlayer = Dictionary(uniqueKeysWithValues: data.players.map { ($0.id, $0.ncaaTeamID) })
-
-        // Team score = the team's box score points added up.
-        var points: [UUID: [UUID: Int]] = [:]  // game → school → points
-        for line in data.stats {
-            guard let school = schoolOfPlayer[line.playerID] else { continue }
-            points[line.gameID, default: [:]][school, default: 0] += line.stats.points
-        }
+        let schools = Dictionary(uniqueKeysWithValues: data.teams.map { ($0.id, $0.response) })
+        let points = BracketGame.teamPoints(stats: data.stats, players: data.players)
 
         let rounds = TournamentRound.allCases.compactMap { round -> BracketResponse.Round? in
             let games = data.games.filter { $0.round == round }.sorted { $0.tipOff < $1.tipOff }
             guard !games.isEmpty else { return nil }
-            return BracketResponse.Round(round: round, games: games.compactMap { game in
-                guard let first = schools[game.firstTeamID], let second = schools[game.secondTeamID] else { return nil }
-                let started = game.status != .scheduled
-                return BracketGame(
-                    id: game.id,
-                    round: game.round,
-                    tipOff: game.tipOff,
-                    status: game.status,
-                    teams: [first, second].map { school in
-                        BracketTeam(school: school.response, score: started ? points[game.id]?[school.id] ?? 0 : nil)
-                    },
-                    winnerID: game.winnerID
-                )
+            return BracketResponse.Round(round: round, games: games.compactMap {
+                BracketGame($0, schools: schools, points: points)
             })
         }
         return BracketResponse(rounds: rounds)

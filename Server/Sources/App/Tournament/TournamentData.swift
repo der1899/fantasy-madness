@@ -59,3 +59,32 @@ extension NCAATeam {
         SchoolResponse(id: id, name: name, seed: seed, region: region, isEliminated: isEliminated)
     }
 }
+
+extension BracketGame {
+    /// A game as the bracket shows it. `nil` if a school is missing.
+    init?(_ game: Game, schools: [UUID: SchoolResponse], points: [UUID: [UUID: Int]]) {
+        guard let first = schools[game.firstTeamID], let second = schools[game.secondTeamID] else { return nil }
+        let started = game.status != .scheduled
+        self.init(
+            id: game.id,
+            round: game.round,
+            tipOff: game.tipOff,
+            status: game.status,
+            teams: [first, second].map { school in
+                BracketTeam(school: school, score: started ? points[game.id]?[school.id] ?? 0 : nil)
+            },
+            winnerID: game.winnerID
+        )
+    }
+
+    /// Team scores by game, then school: the team's box score points added up.
+    static func teamPoints(stats: [PlayerGameStats], players: [Player]) -> [UUID: [UUID: Int]] {
+        let schoolOfPlayer = Dictionary(uniqueKeysWithValues: players.map { ($0.id, $0.ncaaTeamID) })
+        var points: [UUID: [UUID: Int]] = [:]
+        for line in stats {
+            guard let school = schoolOfPlayer[line.playerID] else { continue }
+            points[line.gameID, default: [:]][school, default: 0] += line.stats.points
+        }
+        return points
+    }
+}

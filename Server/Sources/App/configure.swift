@@ -17,7 +17,7 @@ public func configure(_ app: Application, simulationMode: Bool? = nil) async thr
     if app.isSimulationMode {
         // Tournament time follows the simulation's clock (paused until told otherwise).
         let clock = SimulatedClock(start: Date(), speed: 0)
-        app.simulation = SimulationService(clock: clock)
+        app.simulation = SimulationService(clock: clock, events: app.events)
         app.tournamentClock = clock
     }
     // LIVE DATA: without simulation mode, tournament time is real time and

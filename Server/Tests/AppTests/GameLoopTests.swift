@@ -265,7 +265,7 @@ struct GameLoopTests {
 
             // A fresh service, as after a server restart.
             let clock = SimulatedClock(start: Date(), speed: 0)
-            let restored = SimulationService(clock: clock)
+            let restored = SimulationService(clock: clock, events: app.events)
             try await restored.restore(on: app.db, logger: app.logger)
             let rebuilt = try #require(await restored.tournament)
 

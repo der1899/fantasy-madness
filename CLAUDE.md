@@ -56,7 +56,9 @@ done by a single developer using CPU teams and a simulated tournament.
   (the default command line tools don't include Swift Testing).
 - Run server tests the same way from `Server/`. Run the server locally with
   `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift run App serve`.
-- Mark anything that exists only because the app polls, or that will need to push
-  an update, with a `// WEBSOCKETS:` comment saying what changes in step 4.
+- Live updates: when new server code changes something the app shows, publish
+  a `LiveEvent` through `app.events` after the database transaction commits
+  (docs/System_Architecture.md §4.4). `// WEBSOCKETS: (kept on purpose)`
+  marks the polling safety nets to re-evaluate later.
 - New scoring/tournament logic requires unit tests, including edge cases
   (upsets, play-in games, ties, eliminated players)

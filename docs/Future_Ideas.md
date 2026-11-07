@@ -22,6 +22,12 @@
   the draft catches up on expired timers, and draft actions return the whole
   draft room. Kept for first load and reconnects; remove if they're unneeded.
   Marked `WEBSOCKETS:` (kept on purpose) in code.
+- **`leagueComplete` event.** After the championship, leagues hear about it
+  only through `standingsChanged`. A dedicated event could trigger cleanup or
+  other end-of-tournament actions (final results screen, archiving).
+- **Watch live update bursts.** Advancing the simulation sends every update
+  along the way, which can be hundreds at once. If that causes trouble (slow
+  apps, dropped connections), batch them or send one "refetch" update instead.
 - **Multiple server instances.** Live updates are tracked in one server's
   memory (`EventHub`). Running several servers needs a shared message service
   (e.g. Redis pub/sub), and the draft and roster actors would need database row
