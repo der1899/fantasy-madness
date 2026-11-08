@@ -94,6 +94,7 @@ struct BracketView: View {
 
 struct BracketGameRow: View {
     let game: BracketGame
+    @ScaledMetric(relativeTo: .caption) private var seedWidth = 20.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -109,7 +110,7 @@ struct BracketGameRow: View {
                     Text("\(team.school.seed)")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
-                        .frame(width: 20, alignment: .trailing)
+                        .frame(minWidth: seedWidth, alignment: .trailing)
                     Text(team.school.name)
                         .fontWeight(game.winnerID == team.school.id ? .bold : .regular)
                         .foregroundStyle(game.winnerID != nil && game.winnerID != team.school.id ? .secondary : .primary)

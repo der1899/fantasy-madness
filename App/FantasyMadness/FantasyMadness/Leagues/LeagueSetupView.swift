@@ -109,12 +109,14 @@ struct TeamRow: View {
     let team: TeamResponse
     var isMine = false
     var isCommissioner = false
+    @ScaledMetric private var iconWidth = 24.0
 
     var body: some View {
         HStack {
             Image(systemName: team.isCPU ? "cpu" : "person.fill")
                 .foregroundStyle(.secondary)
-                .frame(width: 24)
+                .frame(minWidth: iconWidth)
+                .accessibilityHidden(true)
             Text(team.name)
             Spacer()
             if isMine { Text("You").foregroundStyle(.secondary) }
@@ -123,6 +125,7 @@ struct TeamRow: View {
                     .accessibilityLabel("Commissioner")
             }
         }
+        .accessibilityElement(children: .combine)
     }
 }
 

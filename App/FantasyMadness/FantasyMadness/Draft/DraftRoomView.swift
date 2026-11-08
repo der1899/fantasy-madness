@@ -214,6 +214,7 @@ struct DraftPlayerRow: View {
             .accessibilityHint("Shows player details")
             if canPick {
                 Button("Draft", action: onPick)
+                    .accessibilityLabel("Draft \(player.name)")
                     .buttonStyle(.glassProminent)
                     .accessibilityIdentifier("draft-\(player.name)")
             }
@@ -287,6 +288,7 @@ struct DraftPickRow: View {
                     content
                     Spacer()
                     Image(systemName: "info.circle").foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
                 }
                 .contentShape(.rect)
             }

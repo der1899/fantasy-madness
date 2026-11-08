@@ -75,6 +75,7 @@ final class WaiversModel {
 
 struct WaiversView: View {
     @State var model: WaiversModel
+    @ScaledMetric(relativeTo: .headline) private var rankWidth = 24.0
 
     var body: some View {
         List {
@@ -111,7 +112,7 @@ struct WaiversView: View {
                     Text("\(index + 1)")
                         .font(.headline.monospacedDigit())
                         .foregroundStyle(.secondary)
-                        .frame(width: 24)
+                        .frame(minWidth: rankWidth)
                     ClaimDescription(claim: claim)
                 }
             }
@@ -177,9 +178,11 @@ struct ClaimDescription: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Label(claim.addPlayer.name, systemImage: "plus.circle.fill")
+                .accessibilityLabel("Add \(claim.addPlayer.name)")
                 .foregroundStyle(.primary)
             if let drop = claim.dropPlayer {
                 Label(drop.name, systemImage: "minus.circle.fill")
+                    .accessibilityLabel("Drop \(drop.name)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

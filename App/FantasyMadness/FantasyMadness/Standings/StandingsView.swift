@@ -105,12 +105,13 @@ struct StandingsView: View {
 struct StandingRowView: View {
     let row: StandingRow
     let isMine: Bool
+    @ScaledMetric(relativeTo: .title3) private var rankWidth = 32.0
 
     var body: some View {
         HStack(spacing: 12) {
             Text("\(row.rank)")
                 .font(.title3.weight(.bold).monospacedDigit())
-                .frame(width: 32)
+                .frame(minWidth: rankWidth)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     Text(row.team.name).font(.body.weight(isMine ? .bold : .regular))

@@ -40,8 +40,7 @@ struct AuthView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .accessibilityIdentifier("username")
-                    SecureField("Password", text: $password)
-                        .textContentType(mode == .signIn ? .password : .newPassword)
+                    passwordField
                         .accessibilityIdentifier("password")
                 } footer: {
                     if mode == .signUp {
@@ -87,6 +86,21 @@ struct AuthView: View {
                 NavigationStack { ServerSettingsView() }
             }
             .onChange(of: mode) { problems = [] }
+        }
+    }
+
+    /// UI tests get a plain field so iOS doesn't treat this as a login form:
+    /// its "Use Strong Password?" and "Save Password?" sheets take over the
+    /// keyboard and the next tap. Debug builds only (`LaunchOptions`).
+    @ViewBuilder
+    private var passwordField: some View {
+        if LaunchOptions.isUITesting {
+            TextField("Password", text: $password)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        } else {
+            SecureField("Password", text: $password)
+                .textContentType(mode == .signIn ? .password : .newPassword)
         }
     }
 

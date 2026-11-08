@@ -18,11 +18,18 @@ struct FantasyMadnessApp: App {
     /// pick a server with `-serverURL <address>`, which UserDefaults applies
     /// for that launch only.
     private static func makeSession() -> Session {
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-uiTestingInMemoryLogin") {
-            return Session(tokens: InMemoryTokenStore())
-        }
-        #endif
-        return Session()
+        LaunchOptions.isUITesting ? Session(tokens: InMemoryTokenStore()) : Session()
     }
+}
+
+/// How the app was launched.
+enum LaunchOptions {
+    /// Launched by the UI tests (`-uiTestingInMemoryLogin`). Debug builds only.
+    static let isUITesting: Bool = {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-uiTestingInMemoryLogin")
+        #else
+        false
+        #endif
+    }()
 }

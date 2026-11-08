@@ -103,9 +103,23 @@ fantasy-madness/
   (confirmed), clock speed, loading a tournament (a forced restart asks first),
   and correcting a box score (pick a player, then a game, then edit). Leagues
   reload after each step.
-- **UI testing:** Debug builds accept `-uiTestingInMemoryLogin` (sign-in kept
-  in memory, never the Keychain) and `-serverURL <address>` (for that launch
-  only), so tests never disturb the saved login or server address.
+- **UI testing:** XCUIAutomation flows (`FantasyMadnessUITests`) run against a
+  real server: `Server/scripts/ui-test-server.sh` starts one on port 8081 with
+  its own database (`Server/ui-tests.sqlite`), apart from the everyday server
+  on 8080. Without it running, the UI tests skip. Each test signs up its own
+  user. Two flows: accounts (sign-up checks, wrong password, sign out) and a
+  full season (create, load a tournament, fill with CPU teams, draft, add with
+  a drop, play the First Four, bracket, play to a champion).
+  Debug builds launched with `-uiTestingInMemoryLogin` keep the sign-in in
+  memory (never the Keychain), keep the league selection in their own
+  UserDefaults suite, and show a plain password field: iOS's "Use Strong
+  Password?" and "Save Password?" sheets otherwise take over the keyboard and
+  the next tap. `-serverURL <address>` sets the server for that launch only.
+  So tests never disturb the saved login, server address, or league.
+- **Accessibility:** buttons in lists name their player ("Add Landon Hill"),
+  rows that belong together read as one line (teams, standings, bracket games,
+  the on-the-clock card), decorative icons are hidden, and badge and rank
+  widths scale with Dynamic Type.
 - **League settings:** one form for creating and editing, checked live with
   FantasyCore's `validationErrors()` (the server's messages). The commissioner
   edits until the draft starts; everyone else sees them read-only. The roster
@@ -347,7 +361,7 @@ Decisions to revisit before production (see also `docs/Future_Ideas.md`):
 2. Mock tournament simulation (`MockStatsProvider`, `SimulatedClock`)
 3. Vapor server — REST
 4. Websockets
-5. iOS screens
+5. iOS screens — done (slices 5a–5f)
 
 ## 9. Open questions
 - External stats data source: paid NCAA basketball API vs. unofficial endpoints.

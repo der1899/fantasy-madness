@@ -67,6 +67,12 @@ done by a single developer using CPU teams and a simulated tournament.
   `xcodebuild test -project FantasyMadness.xcodeproj -scheme FantasyMadness
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath ../.derived`
   (`App/.derived/` is git-ignored; never build into folders outside the repo).
+- UI tests need their own server: start `Server/scripts/ui-test-server.sh`
+  (port 8081, `Server/ui-tests.sqlite`; `--fresh` resets it), then run
+  `xcodebuild test ... -only-testing:FantasyMadnessUITests`. Without it the UI
+  tests skip. Lists create rows only on screen: scroll to anything that may be
+  below the fold. Trust real screenshots over XCTest's failure UI hierarchy
+  snapshot, which can be stale.
 - **Never touch the user's own server or database during checks.** The user may
   be running `App serve` on port 8080 with `fantasy-madness.sqlite`. Throwaway
   check servers use their own `DATABASE_PATH` and port 8081, and before sending

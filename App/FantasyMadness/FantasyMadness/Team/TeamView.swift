@@ -204,6 +204,7 @@ struct SlotRow: View {
     let position: Position?
     let player: RosterPlayer?
     var isEditing = false
+    @ScaledMetric(relativeTo: .caption) private var badgeWidth = 32.0
 
     var body: some View {
         if let player, !isEditing {
@@ -218,7 +219,7 @@ struct SlotRow: View {
             if let position {
                 Text(position.rawValue)
                     .font(.caption.weight(.bold))
-                    .frame(width: 32)
+                    .frame(minWidth: badgeWidth)
                     .padding(.vertical, 4)
                     .background(.tint.opacity(0.15), in: .capsule)
             }

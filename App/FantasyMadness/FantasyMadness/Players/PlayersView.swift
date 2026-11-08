@@ -153,9 +153,11 @@ struct PlayerListRow: View {
             switch pickup {
             case .add, .addWithDrop:
                 Button("Add", action: onPickup).buttonStyle(.glassProminent).disabled(isWorking)
+                    .accessibilityLabel("Add \(player.name)")
                     .accessibilityIdentifier("add-\(player.name)")
             case .claim:
                 Button("Claim", action: onPickup).buttonStyle(.glass).disabled(isWorking)
+                    .accessibilityLabel("Claim \(player.name)")
             case .unavailable:
                 EmptyView()
             }

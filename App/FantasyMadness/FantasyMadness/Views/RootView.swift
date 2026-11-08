@@ -56,7 +56,9 @@ struct SignedInView: View {
                 }
         } else {
             Color.clear.onAppear {
-                leagues = LeagueStore(session: session)
+                // UI tests remember their league selection separately from the user's.
+                leagues = LeagueStore(session: session,
+                                      defaults: LaunchOptions.isUITesting ? UserDefaults(suiteName: "ui-testing") ?? .standard : .standard)
                 live = LiveConnection(session: session)
             }
         }

@@ -34,9 +34,12 @@ struct LeagueSwitcher: ToolbarContent {
     }
 }
 
-/// Shown when the user isn't in any league yet.
+/// Shown when the user isn't in any league yet. The account menu keeps
+/// sign-out and the server address reachable without a league's More tab.
 struct NoLeaguesView: View {
     @Environment(LeagueStore.self) private var leagues
+    @Environment(Session.self) private var session
+    @State private var showingServerSettings = false
 
     var body: some View {
         NavigationStack {
@@ -52,10 +55,27 @@ struct NoLeaguesView: View {
                     .buttonStyle(.glass)
             }
             .navigationTitle("Fantasy Madness")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Text("Signed in as \(session.user?.username ?? "")")
+                        Button("Server Address", systemImage: "server.rack") { showingServerSettings = true }
+                        Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { session.signOut() }
+                    } label: {
+                        Label("Account", systemImage: "person.crop.circle")
+                    }
+                    .accessibilityIdentifier("accountMenu")
+                }
+            }
+            .sheet(isPresented: $showingServerSettings) {
+                NavigationStack { ServerSettingsView() }
+            }
         }
     }
 }
 
 #Preview("No leagues") {
-    NoLeaguesView().environment(LeagueStore.preview([]))
+    NoLeaguesView()
+        .environment(LeagueStore.preview([]))
+        .environment(Session.preview())
 }
