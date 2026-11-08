@@ -39,6 +39,16 @@
 - **Pause the draft.** Let the commissioner pause and resume the draft, stopping
   the pick timer.
 
+## App
+- **SwiftData read cache.** Cache the player pool, leagues, rosters, and
+  standings for faster launches and offline viewing (docs/System_Architecture.md
+  §3, local storage). Deferred until the screens work end to end.
+- **Run on a physical iPhone.** Needs the Mac's LAN address in the server
+  setting (the Debug ATS exception already allows local addresses) and the
+  server listening on `0.0.0.0`. A free Personal Team works, with 7-day
+  provisioning.
+- **iPad layout.** The app is iPhone only for now.
+
 ## Invites
 - **Tappable invite links.** `fantasymadness://invite/CODE` or a web link that
   opens the app, carrying the same invite code. Decide with the iOS app.

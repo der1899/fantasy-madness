@@ -37,6 +37,22 @@ fantasy-madness/
 - Swift Testing (`import Testing`) for unit tests, XCUIAutomation for UI tests
 - No third-party dependencies
 
+### Structure (`App/FantasyMadness/`)
+- **`APIClient`:** typed REST calls (`Endpoint<Response>`) using FantasyCore's
+  request and response types. Turns failures into `APIClientError` with a
+  message ready to show (the server's `reason` plus `details`).
+- **`Session` (`@Observable`):** sign-in state, the login token (Keychain), and
+  the server address (UserDefaults; default `http://localhost:8080`). At launch
+  it checks a saved token with `GET /me`. A 401 anywhere while signed in signs
+  out with a notice; any other launch failure keeps the token and offers Retry.
+- **Navigation:** after sign-in, a tab bar scoped to the selected league: My
+  Team, Players, Draft (standings once drafted), Bracket, and More (account,
+  server address; waivers, league settings, and simulation controls later). A
+  league switcher joins the toolbar in slice 5b.
+- **Local server:** Debug builds allow plain http to local addresses
+  (`NSAllowsLocalNetworking`, `Config/Debug-Info.plist`); Release builds keep
+  full App Transport Security. Simulator only for now.
+
 ### Pages
 - Login / Sign up
 - Leagues list (create or join a league)
@@ -56,7 +72,7 @@ fantasy-madness/
 | --- | --- |
 | Auth token | Keychain (never the password; never UserDefaults) |
 | App preferences | `@AppStorage` (sync to server later if needed) |
-| Player pool, last-known leagues, rosters, standings | SwiftData read cache |
+| Player pool, last-known leagues, rosters, standings | Fetched over REST on launch for now; a SwiftData read cache is deferred (docs/Future_Ideas.md) |
 | Anything the user changes (lineups, claims) | Not cached as truth — send to server, update from response |
 
 ## 4. Backend / server

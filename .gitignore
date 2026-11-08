@@ -71,3 +71,9 @@ fastlane/test_output
 .env
 .env.*
 !.env.example
+
+# App: command-line build output (xcodebuild -derivedDataPath)
+App/.derived/
+
+# macOS Finder metadata
+.DS_Store

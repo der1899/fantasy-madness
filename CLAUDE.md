@@ -22,8 +22,14 @@ done by a single developer using CPU teams and a simulated tournament.
   maps to a tested function here.
   - Foundation only — must build on Linux. No SwiftUI, SwiftData, UIKit, or Combine.
 - `Server/` — Vapor server. Authoritative for scores, locks, waivers, and the draft.
-- `App/` — iOS app (SwiftUI). Displays server state and uses FantasyCore for
-  instant previews only; never the source of truth.
+- `App/FantasyMadness/` — iOS app (SwiftUI). Displays server state and uses
+  FantasyCore for instant previews only; never the source of truth.
+  - `FantasyMadness.xcodeproj` (targets: `FantasyMadness`, `FantasyMadnessUnitTests`,
+    `FantasyMadnessUITests`). Source folders are synchronized: new files in a
+    target's folder join that target automatically.
+  - The app target defaults to `@MainActor` isolation; mark networking and
+    other background types `nonisolated`.
+  - `Config/Debug-Info.plist` allows plain http to the local server in Debug only.
 - `docs/` — rules, architecture, decision history (`QandA.md`).
 
 ## Tech stack
@@ -56,6 +62,11 @@ done by a single developer using CPU teams and a simulated tournament.
   (the default command line tools don't include Swift Testing).
 - Run server tests the same way from `Server/`. Run the server locally with
   `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift run App serve`.
+- The Xcode tools in this assistant see only the folder workspace, not the app
+  project, so build and test the app from `App/FantasyMadness` with
+  `xcodebuild test -project FantasyMadness.xcodeproj -scheme FantasyMadness
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath ../.derived`
+  (`App/.derived/` is git-ignored; never build into folders outside the repo).
 - Live updates: when new server code changes something the app shows, publish
   a `LiveEvent` through `app.events` after the database transaction commits
   (docs/System_Architecture.md §4.4). `// WEBSOCKETS: (kept on purpose)`
