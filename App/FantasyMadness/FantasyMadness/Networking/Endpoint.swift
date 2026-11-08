@@ -149,3 +149,48 @@ extension Endpoint where Response == TournamentResponse {
         try Self(.post, "admin/sim/start", body: request)
     }
 }
+
+// MARK: - Teams (any member views; the owner changes)
+
+extension Endpoint where Response == TeamDetailResponse {
+    static func team(_ teamID: UUID, league id: UUID) -> Self { Self(.get, "leagues/\(id)/teams/\(teamID)") }
+
+    /// Moves players between starter slots and the bench (RULES.md §2, §6).
+    static func setLineup(_ request: LineupRequest, team teamID: UUID, league id: UUID) throws(APIClientError) -> Self {
+        try Self(.put, "leagues/\(id)/teams/\(teamID)/lineup", body: request)
+    }
+
+    static func drop(_ playerID: UUID, team teamID: UUID, league id: UUID) throws(APIClientError) -> Self {
+        try Self(.post, "leagues/\(id)/teams/\(teamID)/drop", body: DropPlayerRequest(playerID: playerID))
+    }
+
+    /// An instant pickup, optionally dropping someone (RULES.md §7).
+    static func add(_ request: AddPlayerRequest, team teamID: UUID, league id: UUID) throws(APIClientError) -> Self {
+        try Self(.post, "leagues/\(id)/teams/\(teamID)/add", body: request)
+    }
+}
+
+// MARK: - Waivers
+
+extension Endpoint where Response == WaiversResponse {
+    /// The waiver order, the user's pending claims, and the last batch's results.
+    static func waivers(league id: UUID) -> Self { Self(.get, "leagues/\(id)/waivers") }
+}
+
+extension Endpoint where Response == WaiverClaimResponse {
+    /// For the user's own team.
+    static func submitClaim(_ request: AddPlayerRequest, league id: UUID) throws(APIClientError) -> Self {
+        try Self(.post, "leagues/\(id)/waiver-claims", body: request)
+    }
+}
+
+extension Endpoint where Response == [WaiverClaimResponse] {
+    /// Every pending claim, best first.
+    static func reorderClaims(_ claimIDs: [UUID], league id: UUID) throws(APIClientError) -> Self {
+        try Self(.put, "leagues/\(id)/waiver-claims/order", body: ClaimOrderRequest(claimIDs: claimIDs))
+    }
+}
+
+extension Endpoint where Response == NoContent {
+    static func cancelClaim(_ claimID: UUID, league id: UUID) -> Self { Self(.delete, "leagues/\(id)/waiver-claims/\(claimID)") }
+}

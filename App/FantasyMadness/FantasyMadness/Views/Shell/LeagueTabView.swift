@@ -47,12 +47,12 @@ struct LeagueTabView: View {
         TabView(selection: $selection) {
             Tab("My Team", systemImage: "person.crop.square", value: .team) {
                 LeagueTab(title: "My Team") {
-                    ComingSoonView(systemImage: "person.crop.square", description: "Your lineup and bench, once the draft is done.")
+                    TeamScreen(league: league)
                 }
             }
             Tab("Players", systemImage: "person.3", value: .players) {
                 LeagueTab(title: "Players") {
-                    ComingSoonView(systemImage: "person.3", description: "Search players, see projections, and pick up free agents.")
+                    PlayersScreen(league: league)
                 }
             }
             Tab(draftTabTitle(league), systemImage: league.status == .setup || league.status == .drafting ? "list.number" : "chart.bar",

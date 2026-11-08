@@ -71,6 +71,26 @@ fantasy-madness/
   picks. The commissioner can force an auto-pick. A refused pick reloads and
   shows the server's reason. `draftComplete` reloads the league, so the tab
   becomes Standings.
+- **My Team:** starters by slot and the bench, with locks, eliminated schools,
+  and points by player (including players since dropped). The owner edits the
+  lineup in place: each slot is a menu of unlocked players who can play it;
+  moving someone into a filled slot swaps the two if the other can play the
+  old spot, otherwise benches him (`LineupDraft`). FantasyCore's roster rules
+  check the edit before Save. Drop by swiping (unlocked players only).
+- **Players:** every player under the league's settings, best projected first,
+  paged 50 at a time. Free agents / all / on rosters, position, search, and
+  hide eliminated. Free agents show Add (straight into an open spot, or pick
+  someone to drop when the roster is full; bench first in the picker) or Claim
+  for players in a drop wait (RULES.md §7). Rows open player detail: owner,
+  details, and the tournament game log with fantasy points.
+- **Waivers (More):** the user's pending claims (drag to reorder, swipe to
+  cancel), the waiver order, and the last batch's results.
+- **Live updates:** My Team reloads on its own `rosterChanged`, unlocks, and
+  standings; Players on any roster change, waiver batch, or unlock; Waivers
+  on each batch.
+- **UI testing:** Debug builds accept `-uiTestingInMemoryLogin` (sign-in kept
+  in memory, never the Keychain) and `-serverURL <address>` (for that launch
+  only), so tests never disturb the saved login or server address.
 - **League settings:** one form for creating and editing, checked live with
   FantasyCore's `validationErrors()` (the server's messages). The commissioner
   edits until the draft starts; everyone else sees them read-only. The roster

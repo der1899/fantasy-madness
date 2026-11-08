@@ -67,6 +67,11 @@ done by a single developer using CPU teams and a simulated tournament.
   `xcodebuild test -project FantasyMadness.xcodeproj -scheme FantasyMadness
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath ../.derived`
   (`App/.derived/` is git-ignored; never build into folders outside the repo).
+- **Never touch the user's own server or database during checks.** The user may
+  be running `App serve` on port 8080 with `fantasy-madness.sqlite`. Throwaway
+  check servers use their own `DATABASE_PATH` and port 8081, and before sending
+  any request, confirm with `lsof -nP -iTCP:<port> -sTCP:LISTEN` that the
+  listener is the process you just started. If the port is taken, stop and ask.
 - Live updates: when new server code changes something the app shows, publish
   a `LiveEvent` through `app.events` after the database transaction commits
   (docs/System_Architecture.md §4.4). `// WEBSOCKETS: (kept on purpose)`

@@ -49,6 +49,16 @@ final class Session {
         APIClient(baseURL: serverURL, token: token, urlSession: urlSession)
     }
 
+    /// `api.send`, signing out if the login has expired (`handle(_:)`).
+    func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIClientError) -> Response {
+        do {
+            return try await api.send(endpoint)
+        } catch {
+            handle(error)
+            throw error
+        }
+    }
+
     var user: UserResponse? {
         if case .signedIn(let user) = state { return user }
         return nil

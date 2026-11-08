@@ -1,8 +1,7 @@
 import FantasyCore
 import SwiftUI
 
-/// League settings, testing tools, and account settings. Waivers join this
-/// list in slice 5d.
+/// Waivers, league settings, testing tools, and account settings.
 struct MoreView: View {
     let league: LeagueResponse
     @Environment(Session.self) private var session
@@ -13,6 +12,9 @@ struct MoreView: View {
         NavigationStack {
             List {
                 Section(league.name) {
+                    if league.status == .active || league.status == .complete {
+                        NavigationLink("Waivers") { WaiversScreen(league: league) }
+                    }
                     NavigationLink {
                         LeagueSettingsView(league: league)
                     } label: {
@@ -54,4 +56,5 @@ struct MoreView: View {
     MoreView(league: SampleData.league)
         .environment(Session.preview())
         .environment(LeagueStore.preview())
+        .environment(LiveConnection(session: .preview()))
 }

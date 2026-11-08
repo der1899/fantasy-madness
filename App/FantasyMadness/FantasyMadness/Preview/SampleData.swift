@@ -2,8 +2,9 @@
 import FantasyCore
 import Foundation
 
-/// Fixed sample values for `#Preview`s.
-enum SampleData {
+/// Fixed sample values for `#Preview`s and tests. Plain values, so usable
+/// from any isolation.
+nonisolated enum SampleData {
     static let user = UserResponse(id: UUID(), username: "eddie")
 
     /// A league in setup: the preview user is commissioner, with one friend
@@ -72,6 +73,29 @@ enum SampleData {
             school: SchoolResponse(id: UUID(), name: school, seed: seed, region: "East", isEliminated: false),
             seasonAverages: SeasonAverages(points: points, rebounds: 5.2, assists: 3.1, steals: 1.1, blocks: 0.6, turnovers: 2.0),
             projectedPointsPerGame: projected / 4, projectedTournamentPoints: projected
+        )
+    }
+
+    /// A full roster: five starters (one locked) and five on the bench.
+    static func team(id: UUID) -> TeamDetailResponse {
+        let positions: [Position] = [.pointGuard, .shootingGuard, .smallForward, .powerForward, .center]
+        let names = ["Jalen Carter", "Chris Delgado", "Andre Whitfield", "Sam Okafor", "Tyrese Moody",
+                     "Miles Lewis", "Owen Henderson", "Cameron Jordan", "Lamar Mitchell", "Devin Reed"]
+        let benchPositions: [Position] = [.pointGuard, .powerForward, .center, .smallForward, .shootingGuard]
+        var players: [RosterPlayer] = []
+        for (index, name) in names.enumerated() {
+            let position = index < 5 ? positions[index] : benchPositions[index - 5]
+            let summary = player(name, position, school: ["Oak Harbor Tech", "Silver Lake College", "Sunset Bay State"][index % 3],
+                                 seed: index + 1, points: Decimal(20 - index), projected: Decimal(120 - index * 7))
+            players.append(RosterPlayer(player: summary, starterIndex: index < 5 ? index : nil, isLocked: index == 1))
+        }
+        let contributions = players.prefix(5).enumerated().map { index, player in
+            PlayerContribution(player: PlayerReference(id: player.player.id, name: player.player.name),
+                               starterPoints: Decimal(30 - index * 4), benchPoints: 0, isOnRoster: true)
+        }
+        return TeamDetailResponse(
+            team: TeamResponse(id: id, name: "Eddie's Dunkers", ownerUserID: user.id, draftPosition: 3),
+            starterPositions: positions, players: players, openSpots: 0, contributions: contributions
         )
     }
 
