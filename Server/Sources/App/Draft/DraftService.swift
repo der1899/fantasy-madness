@@ -231,8 +231,9 @@ private struct DraftContext {
         if let entry = draft.rosters[slot.teamID]?.entries.last {
             try await RosterEntryRecord(leagueID: leagueID, teamID: slot.teamID, entry: entry).create(on: db)
         }
+        let player = data.pool.players[playerID]
         newPicks.append(DraftPickResponse(
-            slot: slot, playerID: playerID, playerName: data.pool.players[playerID]?.name,
+            slot: slot, playerID: playerID, playerName: player?.name, position: player?.position,
             isAutoPick: isAutoPick, pickedAt: now
         ))
     }
@@ -268,10 +269,11 @@ private struct DraftContext {
     }
 
     func response() throws -> DraftResponse {
-        let names = Dictionary(uniqueKeysWithValues: data.players.map { ($0.id, $0.name) })
+        let players = data.pool.players
         var picks = draft.picks.map { pick in
             DraftPickResponse(
-                slot: pick.slot, playerID: pick.playerID, playerName: names[pick.playerID],
+                slot: pick.slot, playerID: pick.playerID, playerName: players[pick.playerID]?.name,
+                position: players[pick.playerID]?.position,
                 isAutoPick: pick.isAutoPick, pickedAt: pickedAt[pick.slot.overall]
             )
         }

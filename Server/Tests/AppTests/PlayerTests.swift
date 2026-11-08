@@ -103,14 +103,16 @@ struct PlayerTests {
         try await withTestApp { app in
             let (auth, league) = try await setUp(app)
             let mock = MockTournament(seed: 7)
-            let school = try #require(mock.ncaaTeams.first { $0.name == "East 1" })
+            let school = try #require(mock.ncaaTeams.first { $0.region == "East" && $0.seed == 1 })
 
             let bySchool = try await list(app, league, as: auth, query: "?school=\(school.id)")
             #expect(bySchool.total == 13)
             #expect(bySchool.players.allSatisfy { $0.school.id == school.id })
 
-            let bySearch = try await list(app, league, as: auth, query: "?search=east%201%20%233")
-            #expect(bySearch.players.map(\.name) == ["East 1 #3"])
+            let wanted = try #require(mock.players.filter { $0.ncaaTeamID == school.id }.dropFirst(2).first)
+            let search = try #require(wanted.name.lowercased().addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed))
+            let bySearch = try await list(app, league, as: auth, query: "?search=\(search)")
+            #expect(bySearch.players.map(\.name) == [wanted.name])
 
             let played = try await app.playFirstGame()
             let loser = played.winnerID == played.firstTeamID ? played.secondTeamID : played.firstTeamID

@@ -16,13 +16,16 @@ public struct DraftPickResponse: Codable, Sendable, Hashable {
     /// `nil` when the pick was skipped because no player fit (RULES.md §4).
     public var playerID: UUID?
     public var playerName: String?
+    /// The drafted player's listed position; `nil` for a skipped pick.
+    public var position: Position?
     public var isAutoPick: Bool
     public var pickedAt: Date?
 
-    public init(slot: DraftSlot, playerID: UUID?, playerName: String?, isAutoPick: Bool, pickedAt: Date?) {
+    public init(slot: DraftSlot, playerID: UUID?, playerName: String?, position: Position? = nil, isAutoPick: Bool, pickedAt: Date?) {
         self.slot = slot
         self.playerID = playerID
         self.playerName = playerName
+        self.position = position
         self.isAutoPick = isAutoPick
         self.pickedAt = pickedAt
     }

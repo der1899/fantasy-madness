@@ -23,6 +23,24 @@ struct MockTournamentTests {
         }
     }
 
+    @Test("Schools have made-up names, unique in the tournament and the same for the same seed")
+    func schoolNames() {
+        let names = MockTournament(seed: 7).ncaaTeams.map(\.name)
+        #expect(Set(names).count == 68)
+        // Not the old "East 1" style.
+        #expect(names.allSatisfy { name in !name.contains(where: \.isNumber) && !MockTournament.regions.contains { name.hasPrefix("\($0) ") } })
+        #expect(MockTournament(seed: 7).ncaaTeams.map(\.name) == names)
+    }
+
+    @Test("Players have made-up human names, unique in the tournament and the same for the same seed")
+    func playerNames() {
+        let names = MockTournament(seed: 7).players.map(\.name)
+        #expect(Set(names).count == names.count)
+        #expect(names.allSatisfy { $0.split(separator: " ").count == 2 && !$0.contains(where: \.isNumber) })
+        #expect(MockTournament(seed: 7).players.map(\.name) == names)
+        #expect(MockTournament(seed: 8).players.map(\.name) != names)
+    }
+
     @Test("Before any games, only the First Four and the known Round of 64 games exist")
     func initialGames() {
         let tournament = MockTournament(seed: 1)

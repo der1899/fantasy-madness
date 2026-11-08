@@ -37,13 +37,28 @@ struct RootView: View {
 /// account never sees another's leagues.
 struct SignedInView: View {
     @Environment(Session.self) private var session
+    @Environment(\.scenePhase) private var scenePhase
     @State private var leagues: LeagueStore?
+    @State private var live: LiveConnection?
 
     var body: some View {
-        if let leagues {
-            LeagueTabView().environment(leagues)
+        if let leagues, let live {
+            LeagueTabView()
+                .environment(leagues)
+                .environment(live)
+                // No live connection in the background; reconnecting resyncs.
+                .onChange(of: scenePhase) {
+                    switch scenePhase {
+                    case .background: live.pause()
+                    case .active: live.resume()
+                    default: break
+                    }
+                }
         } else {
-            Color.clear.onAppear { leagues = LeagueStore(session: session) }
+            Color.clear.onAppear {
+                leagues = LeagueStore(session: session)
+                live = LiveConnection(session: session)
+            }
         }
     }
 }

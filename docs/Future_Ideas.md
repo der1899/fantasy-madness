@@ -28,6 +28,10 @@
 - **Watch live update bursts.** Advancing the simulation sends every update
   along the way, which can be hundreds at once. If that causes trouble (slow
   apps, dropped connections), batch them or send one "refetch" update instead.
+- **Server clock offset for the draft countdown.** The app counts down to the
+  pick deadline with the device's clock. Fine on the simulator; on real phones
+  a skewed clock would show the wrong time left. The server could send its
+  current time so the app can correct for the difference.
 - **Multiple server instances.** Live updates are tracked in one server's
   memory (`EventHub`). Running several servers needs a shared message service
   (e.g. Redis pub/sub), and the draft and roster actors would need database row
@@ -42,7 +46,6 @@
 
 ## Design Improvements
 - The description for how the multiplier works in the League Setup is too confusing/needs clarifying
-- The league selector should have the title of the current League inside the button that gets clicked on the main screen
 ## App
 - **SwiftData read cache.** Cache the player pool, leagues, rosters, and
   standings for faster launches and offline viewing (docs/System_Architecture.md

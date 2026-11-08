@@ -55,6 +55,22 @@ fantasy-madness/
   account, server address; waivers later). Every tab's toolbar has the league
   switcher, which also opens Create League and Join with Code. With no
   leagues, a welcome screen offers the same two.
+- **`LiveConnection` (`@Observable`):** the one websocket per signed-in user
+  (§4.4). Screens call `updates(for: channel)` and iterate it while on screen.
+  It opens on the first listener, subscribes to every channel being followed,
+  reconnects with backoff (1 s up to 30 s), closes when nobody listens, and
+  pauses in the background. `LiveSequenceTracker` turns sequence numbers into
+  "apply this" or "resync": every (re)subscribe and every gap tells screens to
+  reload over REST. The socket sits behind `LiveTransport` so tests can fake
+  the server.
+- **Draft room (Draft tab while drafting):** who's on the clock with a
+  countdown to the deadline (counted on the device; no per-second updates),
+  the best available players (search, position filter, season averages,
+  projected points) with Draft buttons on the user's turn, the board (up next
+  from FantasyCore's `Draft.snakeOrder`, then every pick), and the user's
+  picks. The commissioner can force an auto-pick. A refused pick reloads and
+  shows the server's reason. `draftComplete` reloads the league, so the tab
+  becomes Standings.
 - **League settings:** one form for creating and editing, checked live with
   FantasyCore's `validationErrors()` (the server's messages). The commissioner
   edits until the draft starts; everyone else sees them read-only. The roster

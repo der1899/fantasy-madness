@@ -91,8 +91,55 @@ extension Endpoint where Response == InvitePreviewResponse {
 // MARK: - Draft
 
 extension Endpoint where Response == DraftResponse {
+    /// The draft room: order, picks so far, and who's on the clock.
+    static func draft(league id: UUID) -> Self { Self(.get, "leagues/\(id)/draft") }
+
     /// Commissioner only, once every spot is filled and a tournament is loaded.
     static func startDraft(league id: UUID) -> Self { Self(.post, "leagues/\(id)/draft/start") }
+
+    /// The team on the clock's owner only (RULES.md §4).
+    static func makePick(_ playerID: UUID, league id: UUID) throws(APIClientError) -> Self {
+        try Self(.post, "leagues/\(id)/draft/picks", body: MakePickRequest(playerID: playerID))
+    }
+
+    /// Commissioner only: auto-picks for the team on the clock (RULES.md §4).
+    static func forceAutoPick(league id: UUID) -> Self { Self(.post, "leagues/\(id)/draft/force-autopick") }
+}
+
+// MARK: - Players
+
+/// Filters for `GET /leagues/:leagueID/players`. Results come best projected
+/// tournament points first.
+nonisolated struct PlayerQuery: Equatable, Sendable {
+    var position: Position?
+    var search = ""
+    /// `true`: only players no fantasy team has.
+    var available: Bool?
+    /// `false` hides eliminated players.
+    var eliminated: Bool?
+    var limit = PlayerListResponse.defaultLimit
+    var offset = 0
+
+    var queryItems: [URLQueryItem] {
+        var items = [URLQueryItem(name: "limit", value: String(limit)), URLQueryItem(name: "offset", value: String(offset))]
+        if let position { items.append(URLQueryItem(name: "position", value: position.rawValue)) }
+        let trimmed = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { items.append(URLQueryItem(name: "search", value: trimmed)) }
+        if let available { items.append(URLQueryItem(name: "available", value: String(available))) }
+        if let eliminated { items.append(URLQueryItem(name: "eliminated", value: String(eliminated))) }
+        return items
+    }
+}
+
+extension Endpoint where Response == PlayerDetailResponse {
+    /// One player under the league's settings, with his tournament game log.
+    static func player(_ playerID: UUID, league id: UUID) -> Self { Self(.get, "leagues/\(id)/players/\(playerID)") }
+}
+
+extension Endpoint where Response == PlayerListResponse {
+    static func players(league id: UUID, _ query: PlayerQuery) -> Self {
+        Self(.get, "leagues/\(id)/players", query: query.queryItems)
+    }
 }
 
 // MARK: - Simulation (server in simulation mode only)

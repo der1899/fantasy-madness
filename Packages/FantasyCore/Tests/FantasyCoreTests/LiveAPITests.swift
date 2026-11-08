@@ -44,7 +44,7 @@ struct LiveAPITests {
     func draftEvents() throws {
         let slot = DraftSlot(round: 1, pickInRound: 2, overall: 2, teamID: teamID)
         let deadline = Date(timeIntervalSince1970: 1_800_000_000)
-        let pick = DraftPickResponse(slot: slot, playerID: UUID(), playerName: "East 1 #1", isAutoPick: false, pickedAt: deadline)
+        let pick = DraftPickResponse(slot: slot, playerID: UUID(), playerName: "Jalen Carter", position: .pointGuard, isAutoPick: false, pickedAt: deadline)
         for event in [LiveEvent.pickMade(pick), .onTheClock(slot, deadline: deadline), .draftStarted(firstPick: slot, deadline: nil), .rosterChanged(teamID: teamID)] {
             let message = LiveMessage(channel: .league(leagueID), sequence: 1, event: event)
             #expect(try roundTrip(message) == message)

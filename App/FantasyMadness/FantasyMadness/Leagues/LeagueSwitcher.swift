@@ -19,8 +19,15 @@ struct LeagueSwitcher: ToolbarContent {
                 Button("Create League", systemImage: "plus") { leagues.sheet = .create }
                 Button("Join with Code", systemImage: "ticket") { leagues.sheet = .join }
             } label: {
-                Label(leagues.selected?.name ?? "Leagues", systemImage: "chevron.up.chevron.down")
-                    .labelStyle(.titleAndIcon)
+                // Text, not a Label: toolbars show a Label as its icon only.
+                HStack(spacing: 4) {
+                    Text(leagues.selected?.name ?? "Leagues")
+                        .font(.headline)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.down")
+                        .font(.caption.weight(.semibold))
+                }
+                .accessibilityLabel("League: \(leagues.selected?.name ?? "none"). Switch league")
             }
             .accessibilityIdentifier("leagueSwitcher")
         }

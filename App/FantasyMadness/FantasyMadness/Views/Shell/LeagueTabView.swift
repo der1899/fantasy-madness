@@ -62,7 +62,7 @@ struct LeagueTabView: View {
                     case .setup:
                         LeagueSetupView(league: league)
                     case .drafting:
-                        ComingSoonView(systemImage: "list.number", description: "The draft has started. The live draft room arrives in the next update.")
+                        DraftRoomScreen(league: league)
                     case .active, .complete:
                         ComingSoonView(systemImage: "chart.bar", description: "League standings with live scores.")
                     }
@@ -114,10 +114,12 @@ struct ComingSoonView: View {
     LeagueTabView()
         .environment(Session.preview())
         .environment(LeagueStore.preview())
+        .environment(LiveConnection(session: .preview()))
 }
 
 #Preview("No leagues") {
     LeagueTabView()
         .environment(Session.preview())
         .environment(LeagueStore.preview([]))
+        .environment(LiveConnection(session: .preview()))
 }

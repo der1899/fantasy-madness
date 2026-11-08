@@ -33,6 +33,48 @@ enum SampleData {
         canJoin: true
     )
 
+    /// The sample league mid-draft; the preview user picks third.
+    static let draftingLeague: LeagueResponse = {
+        var drafting = SampleData.league
+        drafting.status = .drafting
+        let positions = [3, 1, 2, 4]
+        for index in drafting.teams.indices { drafting.teams[index].draftPosition = positions[index] }
+        return drafting
+    }()
+
+    /// Two picks made, with the preview user on the clock.
+    static let draft: DraftResponse = {
+        let teams = draftingLeague.teams.sorted { ($0.draftPosition ?? 0) < ($1.draftPosition ?? 0) }
+        let picks = [
+            DraftPickResponse(slot: DraftSlot(round: 1, pickInRound: 1, overall: 1, teamID: teams[0].id),
+                              playerID: UUID(), playerName: "Marcus Hill", position: .pointGuard, isAutoPick: false, pickedAt: Date()),
+            DraftPickResponse(slot: DraftSlot(round: 1, pickInRound: 2, overall: 2, teamID: teams[1].id),
+                              playerID: UUID(), playerName: "Devin Brooks", position: .center, isAutoPick: true, pickedAt: Date()),
+        ]
+        return DraftResponse(
+            status: .drafting, teams: teams, rounds: draftingLeague.settings.rosterSize, picks: picks,
+            currentPick: DraftSlot(round: 1, pickInRound: 3, overall: 3, teamID: teams[2].id),
+            pickDeadline: Date().addingTimeInterval(42), isComplete: false
+        )
+    }()
+
+    static let players: [PlayerSummary] = [
+        player("Jalen Carter", .pointGuard, school: "Duke", seed: 1, points: 18.4, projected: 96.2),
+        player("Tyrese Moody", .center, school: "Gonzaga", seed: 3, points: 15.1, projected: 88.7),
+        player("Andre Whitfield", .smallForward, school: "Oral Roberts", seed: 15, points: 21.9, projected: 74.5),
+        player("Chris Delgado", .shootingGuard, school: "Houston", seed: 2, points: 13.2, projected: 70.1),
+        player("Sam Okafor", .powerForward, school: "Saint Peter's", seed: 15, points: 16.8, projected: 61.3),
+    ]
+
+    static func player(_ name: String, _ position: Position, school: String, seed: Int, points: Decimal, projected: Decimal) -> PlayerSummary {
+        PlayerSummary(
+            id: UUID(), name: name, position: position,
+            school: SchoolResponse(id: UUID(), name: school, seed: seed, region: "East", isEliminated: false),
+            seasonAverages: SeasonAverages(points: points, rebounds: 5.2, assists: 3.1, steals: 1.1, blocks: 0.6, turnovers: 2.0),
+            projectedPointsPerGame: projected / 4, projectedTournamentPoints: projected
+        )
+    }
+
     static let tournament = TournamentResponse(
         seed: 7, currentRound: .firstFour, isComplete: false,
         firstTipOff: Date(timeIntervalSince1970: 1_805_752_800), teamCount: 68, playerCount: 816

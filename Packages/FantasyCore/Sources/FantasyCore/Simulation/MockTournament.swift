@@ -41,6 +41,10 @@ public struct MockTournament: Sendable {
 
     private let year: Int
     private var generator: SeededGenerator
+    /// Separate from `generator`, so names never change the teams, stats, or
+    /// results a seed produces.
+    private var nameGenerator: SeededGenerator
+    private var usedNames: Set<String> = []
     /// Hidden team quality. Higher usually wins.
     private var strength: [UUID: Double] = [:]
     /// Season averages in tenths, in `StatLine` field order, for generating box scores.
@@ -62,6 +66,7 @@ public struct MockTournament: Sendable {
     public init(seed: UInt64, year: Int = 2027) {
         self.year = year
         self.generator = SeededGenerator(seed: seed)
+        self.nameGenerator = SeededGenerator(seed: seed ^ 0x4E41_4D45_5321)
         buildField()
     }
 
@@ -153,9 +158,9 @@ public struct MockTournament: Sendable {
             var teamsBySeed: [Int: UUID] = [:]
 
             for seed in 1...16 {
-                teamsBySeed[seed] = addTeam(name: "\(region) \(seed)", seed: seed, region: region)
+                teamsBySeed[seed] = addTeam(name: nextSchoolName(), seed: seed, region: region)
             }
-            let playIn = addTeam(name: "\(region) \(playInSeed)b", seed: playInSeed, region: region)
+            let playIn = addTeam(name: nextSchoolName(), seed: playInSeed, region: region)
 
             // First Four: the two play-in teams meet; the winner fills the
             // lower-seed side of a Round of 64 game.
@@ -193,7 +198,7 @@ public struct MockTournament: Sendable {
             ]
             let player = Player(
                 id: nextUUID(),
-                name: "\(name) #\(number + 1)",
+                name: nextPlayerName(),
                 ncaaTeamID: team.id,
                 position: position,
                 seasonAverages: SeasonAverages(
@@ -210,6 +215,56 @@ public struct MockTournament: Sendable {
         }
         return team.id
     }
+
+    /// A made-up person's name, unique within the tournament.
+    private mutating func nextPlayerName() -> String {
+        while true {
+            let first = Self.firstNames.randomElement(using: &nameGenerator) ?? "Alex"
+            let last = Self.lastNames.randomElement(using: &nameGenerator) ?? "Smith"
+            let name = "\(first) \(last)"
+            if usedNames.insert(name).inserted { return name }
+        }
+    }
+
+    /// A made-up school's name, unique within the tournament.
+    private mutating func nextSchoolName() -> String {
+        while true {
+            let place = Self.schoolPlaces.randomElement(using: &nameGenerator) ?? "Cedar Ridge"
+            let kind = Self.schoolKinds.randomElement(using: &nameGenerator) ?? "State"
+            let name = kind.hasSuffix(" of") ? "\(kind) \(place)" : "\(place) \(kind)"
+            if usedNames.insert(name).inserted { return name }
+        }
+    }
+
+    // 40 × 6 = 240 combinations for 68 schools.
+    private static let schoolPlaces = [
+        "Ashford", "Bayview", "Blue Ridge", "Briarwood", "Cedar Ridge", "Clearwater", "Copper Valley", "Eastbrook",
+        "Elm Grove", "Fairhaven", "Fox Hollow", "Glenmont", "Granite Falls", "Harbor City", "Highland Park", "Ironwood",
+        "Juniper Hills", "Kingsport", "Lakeshore", "Lone Pine", "Maple Grove", "Meadowbrook", "Millbrook", "North Haven",
+        "Oak Harbor", "Pine Valley", "Prairie View", "Redstone", "Riverbend", "Rockport", "Sandstone", "Silver Lake",
+        "Stonebridge", "Summit City", "Sunset Bay", "Thornbury", "Timberline", "Westfield", "Willow Creek", "Wyndham",
+    ]
+
+    private static let schoolKinds = ["State", "Tech", "University", "College", "A&M", "University of"]
+
+    // 60 × 60 = 3,600 combinations for 884 players.
+    private static let firstNames = [
+        "Aaron", "Adrian", "Andre", "Austin", "Brandon", "Bryce", "Caleb", "Cameron", "Carter", "Chris",
+        "Cole", "Corey", "Darius", "David", "Derek", "Devin", "Dylan", "Elijah", "Eric", "Ethan",
+        "Gavin", "Grant", "Isaiah", "Jackson", "Jalen", "Jamal", "Jason", "Jaylen", "Jordan", "Josh",
+        "Julian", "Justin", "Kai", "Keegan", "Kevin", "Kyle", "Lamar", "Landon", "Logan", "Malik",
+        "Marcus", "Mason", "Miles", "Nate", "Nick", "Noah", "Omar", "Owen", "Quinn", "Reggie",
+        "Ryan", "Sam", "Terrence", "Tommy", "Trey", "Tyler", "Tyrese", "Victor", "Xavier", "Zach",
+    ]
+
+    private static let lastNames = [
+        "Adams", "Allen", "Bailey", "Baker", "Bennett", "Brooks", "Brown", "Campbell", "Carter", "Coleman",
+        "Collins", "Cooper", "Davis", "Diaz", "Edwards", "Ellis", "Evans", "Fisher", "Foster", "Garcia",
+        "Graham", "Green", "Griffin", "Hall", "Harris", "Hayes", "Henderson", "Hill", "Howard", "Hughes",
+        "Jackson", "James", "Jenkins", "Johnson", "Jordan", "Kelly", "King", "Lewis", "Martin", "Mitchell",
+        "Moore", "Morgan", "Murphy", "Nelson", "Okafor", "Parker", "Perry", "Powell", "Reed", "Rivera",
+        "Robinson", "Russell", "Sanders", "Scott", "Simmons", "Stewart", "Thomas", "Turner", "Walker", "Washington",
+    ]
 
     /// A UUID from the seeded generator, so IDs repeat with the seed too.
     private mutating func nextUUID() -> UUID {

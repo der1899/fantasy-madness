@@ -197,7 +197,8 @@ struct LiveTests {
                 return nil
             }
             #expect(picks.map(\.slot) == draft.picks.map(\.slot))
-            #expect(picks.allSatisfy { $0.isAutoPick && $0.playerName != nil })
+            #expect(picks.allSatisfy { $0.isAutoPick && $0.playerName != nil && $0.position != nil })
+            #expect(draft.picks.allSatisfy { $0.position != nil })
             guard case .onTheClock(let slot, let deadline) = updates.last?.event else {
                 Issue.record("Expected onTheClock last")
                 return
@@ -233,6 +234,7 @@ struct LiveTests {
                 return
             }
             #expect(mine.playerID == player.id)
+            #expect(mine.position == player.position)
             #expect(!mine.isAutoPick)
             #expect(mine.slot == before.currentPick)
             try await client.close()
