@@ -1,56 +1,123 @@
+import FantasyCore
 import SwiftUI
 
 /// The signed-in app: tabs scoped to the selected league
-/// (docs/System_Architecture.md §3, pages).
-///
-/// Leagues arrive in slice 5b; until then each league tab explains what
-/// it will show.
+/// (docs/System_Architecture.md §3, navigation). With no leagues yet, a
+/// welcome screen offers create and join instead.
 struct LeagueTabView: View {
     enum TabID: Hashable {
         case team, players, draft, bracket, more
     }
 
+    @Environment(LeagueStore.self) private var leagues
     @State private var selection = TabID.team
 
     var body: some View {
+        @Bindable var leagues = leagues
+        Group {
+            if !leagues.hasLoaded {
+                ProgressView("Loading leagues…")
+            } else if let error = leagues.loadError, leagues.leagues.isEmpty {
+                ContentUnavailableView {
+                    Label("Couldn't Load Leagues", systemImage: "wifi.exclamationmark")
+                } description: {
+                    Text(error)
+                } actions: {
+                    Button("Try Again") { Task { await leagues.load() } }
+                        .buttonStyle(.glassProminent)
+                }
+            } else if let league = leagues.selected {
+                tabs(for: league)
+            } else {
+                NoLeaguesView()
+            }
+        }
+        .task { await leagues.load() }
+        .sheet(item: $leagues.sheet) { sheet in
+            NavigationStack {
+                switch sheet {
+                case .create: CreateLeagueView()
+                case .join: JoinLeagueView()
+                }
+            }
+        }
+    }
+
+    private func tabs(for league: LeagueResponse) -> some View {
         TabView(selection: $selection) {
             Tab("My Team", systemImage: "person.crop.square", value: .team) {
-                LeaguePlaceholderView(title: "My Team", systemImage: "person.crop.square",
-                                      description: "Your lineup and bench, once you've joined a league and drafted.")
+                LeagueTab(title: "My Team") {
+                    ComingSoonView(systemImage: "person.crop.square", description: "Your lineup and bench, once the draft is done.")
+                }
             }
             Tab("Players", systemImage: "person.3", value: .players) {
-                LeaguePlaceholderView(title: "Players", systemImage: "person.3",
-                                      description: "Search players, see projections, and pick up free agents.")
+                LeagueTab(title: "Players") {
+                    ComingSoonView(systemImage: "person.3", description: "Search players, see projections, and pick up free agents.")
+                }
             }
-            Tab("Draft", systemImage: "list.number", value: .draft) {
-                LeaguePlaceholderView(title: "Draft", systemImage: "list.number",
-                                      description: "The live draft room, then league standings once the draft is done.")
+            Tab(draftTabTitle(league), systemImage: league.status == .setup || league.status == .drafting ? "list.number" : "chart.bar",
+                value: .draft) {
+                LeagueTab(title: draftTabTitle(league)) {
+                    switch league.status {
+                    case .setup:
+                        LeagueSetupView(league: league)
+                    case .drafting:
+                        ComingSoonView(systemImage: "list.number", description: "The draft has started. The live draft room arrives in the next update.")
+                    case .active, .complete:
+                        ComingSoonView(systemImage: "chart.bar", description: "League standings with live scores.")
+                    }
+                }
             }
             Tab("Bracket", systemImage: "trophy", value: .bracket) {
-                LeaguePlaceholderView(title: "Bracket", systemImage: "trophy",
-                                      description: "The tournament bracket with live scores.")
+                LeagueTab(title: "Bracket") {
+                    ComingSoonView(systemImage: "trophy", description: "The tournament bracket with live scores.")
+                }
             }
             Tab("More", systemImage: "ellipsis", value: .more) {
-                MoreView()
+                MoreView(league: league)
             }
+        }
+        // Each league starts on its own team.
+        .id(league.id)
+    }
+
+    private func draftTabTitle(_ league: LeagueResponse) -> String {
+        league.status == .setup || league.status == .drafting ? "Draft" : "Standings"
+    }
+}
+
+/// One league tab: its own navigation stack with the league switcher.
+struct LeagueTab<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        NavigationStack {
+            content
+                .navigationTitle(title)
+                .toolbar { LeagueSwitcher() }
         }
     }
 }
 
-/// A league tab with nothing to show yet.
-struct LeaguePlaceholderView: View {
-    let title: String
+/// A league tab whose screen arrives in a later slice.
+struct ComingSoonView: View {
     let systemImage: String
     let description: String
 
     var body: some View {
-        NavigationStack {
-            ContentUnavailableView(title, systemImage: systemImage, description: Text(description))
-                .navigationTitle(title)
-        }
+        ContentUnavailableView("Coming Soon", systemImage: systemImage, description: Text(description))
     }
 }
 
-#Preview {
-    LeagueTabView().environment(Session.preview())
+#Preview("League in setup") {
+    LeagueTabView()
+        .environment(Session.preview())
+        .environment(LeagueStore.preview())
+}
+
+#Preview("No leagues") {
+    LeagueTabView()
+        .environment(Session.preview())
+        .environment(LeagueStore.preview([]))
 }

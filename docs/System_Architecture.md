@@ -45,10 +45,24 @@ fantasy-madness/
   the server address (UserDefaults; default `http://localhost:8080`). At launch
   it checks a saved token with `GET /me`. A 401 anywhere while signed in signs
   out with a notice; any other launch failure keeps the token and offers Retry.
+- **`LeagueStore` (`@Observable`):** the user's leagues and the selected one
+  (remembered between launches). Create, join by invite code, settings,
+  CPU teams, new invite code, and start draft all go to the server and replace
+  the league with its answer. Made fresh at each sign-in.
 - **Navigation:** after sign-in, a tab bar scoped to the selected league: My
-  Team, Players, Draft (standings once drafted), Bracket, and More (account,
-  server address; waivers, league settings, and simulation controls later). A
-  league switcher joins the toolbar in slice 5b.
+  Team, Players, Draft (league setup before the draft, the draft room during
+  it, standings after), Bracket, and More (league settings, simulation,
+  account, server address; waivers later). Every tab's toolbar has the league
+  switcher, which also opens Create League and Join with Code. With no
+  leagues, a welcome screen offers the same two.
+- **League settings:** one form for creating and editing, checked live with
+  FantasyCore's `validationErrors()` (the server's messages). The commissioner
+  edits until the draft starts; everyone else sees them read-only. The roster
+  stepper stops at 20 for leagues of 16 teams or fewer: RULES.md §2 sets no
+  maximum there, so this is only a UI limit.
+- **Simulation (testing):** More › Simulation shows the loaded tournament and
+  loads a new one (optional seed; a forced restart asks first). Starting a
+  draft with no tournament offers a shortcut there. Advancing time comes later.
 - **Local server:** Debug builds allow plain http to local addresses
   (`NSAllowsLocalNetworking`, `Config/Debug-Info.plist`); Release builds keep
   full App Transport Security. Simulator only for now.

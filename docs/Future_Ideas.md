@@ -36,9 +36,13 @@
 ## Draft and rosters
 - **Commissioner roster adjustments.** Let the commissioner change rosters during
   and after the draft (fix a wrong pick, move a player between teams).
+- **Commissioner draft order adjustments.** Let the commissioner manually set draft order before the draft.
 - **Pause the draft.** Let the commissioner pause and resume the draft, stopping
   the pick timer.
 
+## Design Improvements
+- The description for how the multiplier works in the League Setup is too confusing/needs clarifying
+- The league selector should have the title of the current League inside the button that gets clicked on the main screen
 ## App
 - **SwiftData read cache.** Cache the player pool, leagues, rosters, and
   standings for faster launches and offline viewing (docs/System_Architecture.md
@@ -52,6 +56,7 @@
 ## Invites
 - **Tappable invite links.** `fantasymadness://invite/CODE` or a web link that
   opens the app, carrying the same invite code. Decide with the iOS app.
+- Ability for commissioner to remove CPU and Player teams to allow a new person to join
 
 ## Performance
 - **Projection cache by scoring format.** Only stat values, the seed multiplier
@@ -70,3 +75,5 @@
 ## Rules
 - **Seed multiplier on/off for negative stats** (`RULES.md` §13).
 - **Regular-season leagues** (`RULES.md` §12).
+
+

@@ -98,6 +98,11 @@ private extension Data {
 
 /// JSON the real server would send.
 enum ServerJSON {
+    /// Any FantasyCore response type, encoded the way the server does.
+    static func encode(_ value: some Encodable) -> String {
+        (try? JSONCoding.encoder.encode(value)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+    }
+
     static let userID = UUID()
 
     static func auth(token: String = "token-123", username: String = "eddie") -> String {

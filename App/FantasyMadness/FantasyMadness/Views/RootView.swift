@@ -24,7 +24,7 @@ struct RootView: View {
             case .signedOut:
                 AuthView()
             case .signedIn:
-                LeagueTabView()
+                SignedInView()
             }
         }
         .sheet(isPresented: $showingServerSettings) {
@@ -33,8 +33,19 @@ struct RootView: View {
     }
 }
 
-#Preview("Signed in") {
-    RootView().environment(Session.preview())
+/// Holds the signed-in user's leagues. Made fresh at each sign-in, so one
+/// account never sees another's leagues.
+struct SignedInView: View {
+    @Environment(Session.self) private var session
+    @State private var leagues: LeagueStore?
+
+    var body: some View {
+        if let leagues {
+            LeagueTabView().environment(leagues)
+        } else {
+            Color.clear.onAppear { leagues = LeagueStore(session: session) }
+        }
+    }
 }
 
 #Preview("Signed out") {

@@ -1,9 +1,10 @@
 import FantasyCore
 import SwiftUI
 
-/// Account and app settings. Waivers, league settings, and simulation
-/// controls join this list in later slices.
+/// League settings, testing tools, and account settings. Waivers join this
+/// list in slice 5d.
 struct MoreView: View {
+    let league: LeagueResponse
     @Environment(Session.self) private var session
     @State private var showingServerSettings = false
     @State private var confirmingSignOut = false
@@ -11,6 +12,19 @@ struct MoreView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section(league.name) {
+                    NavigationLink {
+                        LeagueSettingsView(league: league)
+                    } label: {
+                        LabeledContent("League Settings", value: league.settings.summary)
+                    }
+                    if let team = league.teams.first(where: { $0.ownerUserID != nil && $0.ownerUserID == session.user?.id }) {
+                        LabeledContent("Your team", value: team.name)
+                    }
+                }
+                Section("Testing") {
+                    NavigationLink("Simulation") { SimulationView() }
+                }
                 Section("Account") {
                     LabeledContent("Username", value: session.user?.username ?? "")
                     Button("Sign Out", role: .destructive) { confirmingSignOut = true }
@@ -28,6 +42,7 @@ struct MoreView: View {
                 }
             }
             .navigationTitle("More")
+            .toolbar { LeagueSwitcher() }
             .sheet(isPresented: $showingServerSettings) {
                 NavigationStack { ServerSettingsView() }
             }
@@ -36,5 +51,7 @@ struct MoreView: View {
 }
 
 #Preview {
-    MoreView().environment(Session.preview())
+    MoreView(league: SampleData.league)
+        .environment(Session.preview())
+        .environment(LeagueStore.preview())
 }
