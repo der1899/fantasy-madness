@@ -194,3 +194,38 @@ extension Endpoint where Response == [WaiverClaimResponse] {
 extension Endpoint where Response == NoContent {
     static func cancelClaim(_ claimID: UUID, league id: UUID) -> Self { Self(.delete, "leagues/\(id)/waiver-claims/\(claimID)") }
 }
+
+// MARK: - Standings and bracket
+
+extension Endpoint where Response == StandingsResponse {
+    /// Best first (RULES.md §11).
+    static func standings(league id: UUID) -> Self { Self(.get, "leagues/\(id)/standings") }
+}
+
+extension Endpoint where Response == BracketResponse {
+    /// Every game so far, by round. The same for every league.
+    static var bracket: Self { Self(.get, "tournament/bracket") }
+}
+
+// MARK: - Simulation controls (server in simulation mode only)
+
+extension Endpoint where Response == SimulationStatusResponse {
+    static var simulationStatus: Self { Self(.get, "admin/sim") }
+
+    /// Jumps tournament time forward; everything in between happens in order.
+    static func advanceSimulation(_ request: AdvanceSimulationRequest) throws(APIClientError) -> Self {
+        try Self(.post, "admin/sim/advance", body: request)
+    }
+
+    /// 0 pauses; 60 makes one real minute one tournament hour.
+    static func setSimulationSpeed(_ speed: Double) throws(APIClientError) -> Self {
+        try Self(.post, "admin/sim/speed", body: SetSimulationSpeedRequest(speed: speed))
+    }
+}
+
+extension Endpoint where Response == NoContent {
+    /// Replaces a box score; every score updates (RULES.md §5.4).
+    static func correctStats(_ request: StatCorrectionRequest) throws(APIClientError) -> Self {
+        try Self(.post, "admin/sim/stat-correction", body: request)
+    }
+}

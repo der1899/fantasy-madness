@@ -88,6 +88,21 @@ fantasy-madness/
 - **Live updates:** My Team reloads on its own `rosterChanged`, unlocks, and
   standings; Players on any roster change, waiver batch, or unlock; Waivers
   on each batch.
+- **Standings (Draft tab once drafted):** rank, starter points, bench points
+  (the tiebreaker), players alive, and projected points left, with the user's
+  team marked and a champion banner (or co-champions for a tie) at the end.
+  Tapping a team shows its points by round and its roster. Reloads on
+  `standingsChanged`, roster changes, and unlocks; when the league's status
+  changes (complete), the league reloads too.
+- **Bracket tab:** games by round (a menu picks the round; it follows the
+  current round unless the user picks another), with seeds, scores, Live and
+  Final, and winners in bold. Reloads on tournament channel updates.
+- **Simulation (testing, More › Simulation):** tournament status (time,
+  next event, events played), Next Tip-off or Final, End of This Round (also
+  waits out unlock delays), forward by hours, Through the Championship
+  (confirmed), clock speed, loading a tournament (a forced restart asks first),
+  and correcting a box score (pick a player, then a game, then edit). Leagues
+  reload after each step.
 - **UI testing:** Debug builds accept `-uiTestingInMemoryLogin` (sign-in kept
   in memory, never the Keychain) and `-serverURL <address>` (for that launch
   only), so tests never disturb the saved login or server address.
@@ -96,9 +111,8 @@ fantasy-madness/
   edits until the draft starts; everyone else sees them read-only. The roster
   stepper stops at 20 for leagues of 16 teams or fewer: RULES.md §2 sets no
   maximum there, so this is only a UI limit.
-- **Simulation (testing):** More › Simulation shows the loaded tournament and
-  loads a new one (optional seed; a forced restart asks first). Starting a
-  draft with no tournament offers a shortcut there. Advancing time comes later.
+- **Simulation shortcut:** starting a draft with no tournament offers a
+  shortcut to More › Simulation.
 - **Local server:** Debug builds allow plain http to local addresses
   (`NSAllowsLocalNetworking`, `Config/Debug-Info.plist`); Release builds keep
   full App Transport Security. Simulator only for now.

@@ -5,12 +5,24 @@ import SwiftUI
 /// lineup and drops players here (RULES.md §2, §6, §7).
 struct TeamView: View {
     @State var model: TeamModel
+    /// From the standings: this team's points in each scoring round so far.
+    var rounds: [RoundPoints] = []
     @State private var confirmingDrop: PlayerSummary?
 
     var body: some View {
         List {
             if let team = model.team {
                 header(team)
+                if !rounds.isEmpty, model.draft == nil {
+                    Section("Points by Round") {
+                        ForEach(rounds, id: \.round) { round in
+                            LabeledContent(round.round.label) {
+                                Text("\(round.starterPoints.formatted(.number.precision(.fractionLength(1)))) · bench \(round.benchPoints.formatted(.number.precision(.fractionLength(1))))")
+                                    .monospacedDigit()
+                            }
+                        }
+                    }
+                }
                 if let draft = model.draft {
                     editingSections(draft)
                 } else {

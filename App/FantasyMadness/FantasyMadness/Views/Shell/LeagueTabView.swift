@@ -64,13 +64,13 @@ struct LeagueTabView: View {
                     case .drafting:
                         DraftRoomScreen(league: league)
                     case .active, .complete:
-                        ComingSoonView(systemImage: "chart.bar", description: "League standings with live scores.")
+                        StandingsScreen(league: league)
                     }
                 }
             }
             Tab("Bracket", systemImage: "trophy", value: .bracket) {
                 LeagueTab(title: "Bracket") {
-                    ComingSoonView(systemImage: "trophy", description: "The tournament bracket with live scores.")
+                    BracketScreen()
                 }
             }
             Tab("More", systemImage: "ellipsis", value: .more) {
@@ -97,16 +97,6 @@ struct LeagueTab<Content: View>: View {
                 .navigationTitle(title)
                 .toolbar { LeagueSwitcher() }
         }
-    }
-}
-
-/// A league tab whose screen arrives in a later slice.
-struct ComingSoonView: View {
-    let systemImage: String
-    let description: String
-
-    var body: some View {
-        ContentUnavailableView("Coming Soon", systemImage: systemImage, description: Text(description))
     }
 }
 
