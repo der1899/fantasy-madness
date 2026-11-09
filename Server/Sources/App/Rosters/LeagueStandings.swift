@@ -91,6 +91,46 @@ enum LeagueStandings {
     }
 }
 
+extension LeagueStandings {
+    /// `teamID`'s lineup and points for each scoring round so far (RULES.md §5.4).
+    static func rounds(of teamID: UUID, in league: LeagueRosters, snapshots: [LineupSnapshot]) -> TeamRoundsResponse {
+        let data = league.data
+        let settings = league.settings
+        let scoring = ScoringData(ncaaTeams: data.teams, players: data.players, games: data.games, stats: data.stats, snapshots: snapshots)
+        let onRoster = Set((league.rosters[teamID]?.entries ?? []).map(\.playerID))
+        let slots = settings.lineupMode.starterPositions
+
+        return TeamRoundsResponse(rounds: settings.roundLineups(for: teamID, scoring).map { lineup in
+            let players = lineup.entries.compactMap { entry -> RoundLineupPlayer? in
+                guard let player = data.pool.players[entry.playerID], let school = data.pool.ncaaTeams[player.ncaaTeamID] else { return nil }
+                return RoundLineupPlayer(
+                    player: PlayerReference(id: player.id, name: player.name), position: player.position, school: school.response,
+                    isStarter: entry.isStarter, points: entry.points, isOnRoster: onRoster.contains(player.id)
+                )
+            }
+            // Starters, then the bench; each in lineup order (PG first), then by name.
+            func order(_ player: RoundLineupPlayer) -> Int { slots.firstIndex(where: player.position.canFill) ?? slots.count }
+            let sorted = players.sorted {
+                ($0.isStarter ? 0 : 1, order($0), $0.player.name) < ($1.isStarter ? 0 : 1, order($1), $1.player.name)
+            }
+            return TeamRoundResponse(round: lineup.round, starterPoints: lineup.score.starterPoints,
+                                     benchPoints: lineup.score.benchPoints, players: sorted)
+        })
+    }
+
+    /// What `playerID` has scored for each team in the league, most first.
+    static func pointsByTeam(for playerID: UUID, in league: LeagueRosters, snapshots: [LineupSnapshot]) throws -> [PlayerTeamPoints] {
+        try league.league.teams.compactMap { team -> PlayerTeamPoints? in
+            let teamID = try team.requireID()
+            guard let contribution = contributions(of: teamID, in: league, snapshots: snapshots).first(where: { $0.player.id == playerID })
+            else { return nil }
+            return PlayerTeamPoints(teamID: teamID, teamName: team.name,
+                                    starterPoints: contribution.starterPoints, benchPoints: contribution.benchPoints)
+        }
+        .sorted { ($0.starterPoints + $0.benchPoints, $1.teamName) > ($1.starterPoints + $1.benchPoints, $0.teamName) }
+    }
+}
+
 /// `GET /leagues/:leagueID/standings`. Members only.
 struct StandingsController: RouteCollection {
     func boot(routes: any RoutesBuilder) throws {

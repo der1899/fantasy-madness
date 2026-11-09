@@ -5,8 +5,6 @@ import SwiftUI
 /// by tapping their position badges and drops players here (RULES.md §2, §6, §7).
 struct TeamView: View {
     @State var model: TeamModel
-    /// From the standings: this team's points in each scoring round so far.
-    var rounds: [RoundPoints] = []
     /// The title until the team loads; then it's "Team – 123.4 Points".
     var fallbackTitle = "My Team"
     @State private var confirmingDrop: PlayerSummary?
@@ -17,19 +15,9 @@ struct TeamView: View {
                 if team.openSpots > 0 || model.problem != nil {
                     header(team)
                 }
-                if !rounds.isEmpty {
-                    Section("Points by Round") {
-                        ForEach(rounds, id: \.round) { round in
-                            LabeledContent(round.round.label) {
-                                Text("\(round.starterPoints.formatted(.number.precision(.fractionLength(1)))) · bench \(round.benchPoints.formatted(.number.precision(.fractionLength(1))))")
-                                    .monospacedDigit()
-                            }
-                        }
-                    }
-                }
                 rosterSections(team)
-                if !team.contributions.isEmpty {
-                    contributions(team)
+                if !model.rounds.isEmpty {
+                    pointsByRound
                 }
             } else if let problem = model.problem {
                 Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
@@ -134,23 +122,23 @@ struct TeamView: View {
         Task { await model.apply(move) }
     }
 
-    private func contributions(_ team: TeamDetailResponse) -> some View {
+    /// Each round's starter and bench points; a round opens its lineup.
+    private var pointsByRound: some View {
         Section {
-            ForEach(team.contributions, id: \.player.id) { contribution in
-                LabeledContent {
-                    Text(contribution.starterPoints.formatted(.number.precision(.fractionLength(1))))
-                        .monospacedDigit()
+            ForEach(model.rounds, id: \.round) { round in
+                NavigationLink {
+                    RoundLineupView(round: round)
                 } label: {
-                    Text(contribution.player.name)
-                    if !contribution.isOnRoster {
-                        Text("Dropped").font(.caption).foregroundStyle(.secondary)
+                    LabeledContent(round.round.label) {
+                        Text("\(round.starterPoints.formatted(.number.precision(.fractionLength(1)))) · bench \(round.benchPoints.formatted(.number.precision(.fractionLength(1))))")
+                            .monospacedDigit()
                     }
                 }
             }
         } header: {
-            Text("Points by Player")
+            Text("Points by Round")
         } footer: {
-            Text("Points scored while starting for this team (RULES.md §5.4).")
+            Text("Only starters score; bench points break ties. Tap a round to see its lineup.")
         }
     }
 

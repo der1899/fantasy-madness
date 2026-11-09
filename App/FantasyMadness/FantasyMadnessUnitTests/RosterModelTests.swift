@@ -41,13 +41,35 @@ struct RosterModelTests {
 
     // MARK: Team
 
+    /// The team for its own route, and its rounds for `/rounds`.
+    nonisolated func teamOrRounds(_ request: URLRequest, _ team: TeamDetailResponse, rounds: [TeamRoundResponse] = []) -> StubServer.Reply {
+        request.url?.path().hasSuffix("/rounds") == true
+            ? .json(200, ServerJSON.encode(TeamRoundsResponse(rounds: rounds)))
+            : .json(200, ServerJSON.encode(team))
+    }
+
+    @Test("Loading a team also loads its points and lineup by round")
+    func teamRounds() async throws {
+        let fixture = Fixture()
+        let server = StubServer()
+        let (session, live, leagues) = try await environment(fixture, server)
+        let team = fixture.team()
+        let rounds = SampleData.rounds(for: team)
+        server.reply { request in teamOrRounds(request, team, rounds: rounds) }
+        let model = TeamModel(league: fixture.league, teamID: fixture.mine.id, session: session, live: live, leagues: leagues)
+        await model.reload()
+        #expect(model.rounds == rounds)
+        #expect(model.problem == nil)
+        #expect(server.received.contains { $0.url?.path() == "/leagues/\(fixture.league.id)/teams/\(fixture.mine.id)/rounds" })
+    }
+
     @Test("Only the owner of an active league moves players; a move saves right away")
     func teamEditing() async throws {
         let fixture = Fixture()
         let server = StubServer()
         let (session, live, leagues) = try await environment(fixture, server)
         let team = fixture.team()
-        server.reply { _ in .json(200, ServerJSON.encode(team)) }
+        server.reply { request in teamOrRounds(request, team) }
 
         let mine = TeamModel(league: fixture.league, teamID: fixture.mine.id, session: session, live: live, leagues: leagues)
         let theirs = TeamModel(league: fixture.league, teamID: fixture.other.id, session: session, live: live, leagues: leagues)
@@ -77,7 +99,7 @@ struct RosterModelTests {
         let team = fixture.team()
         server.reply { request in
             request.httpMethod == "PUT" ? .json(409, ServerJSON.error("Some players are locked.", code: APIErrorCode.rosterRejected))
-                : .json(200, ServerJSON.encode(team))
+                : teamOrRounds(request, team)
         }
         let model = TeamModel(league: fixture.league, teamID: fixture.mine.id, session: session, live: live, leagues: leagues)
         await model.reload()
@@ -94,7 +116,7 @@ struct RosterModelTests {
         let fake = FakeLiveServer()
         let (session, live, leagues) = try await environment(fixture, server, fake)
         let team = fixture.team()
-        server.reply { _ in .json(200, ServerJSON.encode(team)) }
+        server.reply { request in teamOrRounds(request, team) }
         let model = TeamModel(league: fixture.league, teamID: fixture.mine.id, session: session, live: live, leagues: leagues)
         let run = Task { await model.run() }
         defer { run.cancel() }
@@ -119,7 +141,7 @@ struct RosterModelTests {
         let server = StubServer()
         let (session, live, leagues) = try await environment(fixture, server)
         let team = fixture.team()
-        server.reply { _ in .json(200, ServerJSON.encode(team)) }
+        server.reply { request in teamOrRounds(request, team) }
         let model = TeamModel(league: fixture.league, teamID: fixture.mine.id, session: session, live: live, leagues: leagues)
         let player = team.players[0].player
         await model.drop(player)

@@ -56,6 +56,51 @@ struct StandingsRouteTests {
         }
     }
 
+    @Test("Team rounds show each round's lineup and match the standings; player detail shows points by team")
+    func teamRounds() async throws {
+        try await withTestApp { app in
+            let (auth, league) = try await activeLeague(app)
+            try await advance(app, as: auth, .endOfRound)  // First Four (not scoring by default)
+            try await advance(app, as: auth, .endOfRound)  // Round of 64
+            let s = try await standings(app, league, as: auth)
+
+            for row in s.rows {
+                var response: TeamRoundsResponse?
+                try await app.testing().test(.GET, "leagues/\(league.id)/teams/\(row.team.id)/rounds", beforeRequest: { $0.authorize(auth) }) { res in
+                    #expect(res.status == .ok)
+                    response = try res.content.decode(TeamRoundsResponse.self)
+                }
+                let rounds = try #require(response).rounds
+                #expect(rounds.map(\.round) == row.pointsByRound.map(\.round))
+                for (round, points) in zip(rounds, row.pointsByRound) {
+                    #expect(round.starterPoints == points.starterPoints)
+                    #expect(round.benchPoints == points.benchPoints)
+                    let starters = round.players.filter(\.isStarter)
+                    #expect(starters.count <= 5)
+                    #expect(round.players.prefix(starters.count).allSatisfy { $0.isStarter })
+                    #expect(starters.reduce(0) { $0 + ($1.points ?? 0) } == round.starterPoints)
+                }
+            }
+
+            // A player's detail shows what he scored for his team.
+            let leader = try #require(s.rows.first)
+            var rounds: TeamRoundsResponse?
+            try await app.testing().test(.GET, "leagues/\(league.id)/teams/\(leader.team.id)/rounds", beforeRequest: { $0.authorize(auth) }) { res in
+                rounds = try res.content.decode(TeamRoundsResponse.self)
+            }
+            let starter = try #require(rounds?.rounds.first?.players.first { $0.isStarter && ($0.points ?? 0) != 0 })
+            try await app.testing().test(.GET, "leagues/\(league.id)/players/\(starter.player.id)", beforeRequest: { $0.authorize(auth) }) { res in
+                let detail = try res.content.decode(PlayerDetailResponse.self)
+                #expect(detail.pointsByTeam.map(\.teamID) == [leader.team.id])
+                #expect(detail.pointsByTeam.first?.starterPoints == starter.points)
+            }
+
+            try await app.testing().test(.GET, "leagues/\(league.id)/teams/\(UUID())/rounds", beforeRequest: { $0.authorize(auth) }) { res in
+                #expect(res.status == .notFound)
+            }
+        }
+    }
+
     @Test("Mid-tournament: totals add up by round, match the scoring rules, and rank in order")
     func midTournament() async throws {
         try await withTestApp { app in

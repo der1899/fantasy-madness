@@ -33,3 +33,4 @@ extension AdvanceSimulationRequest: @retroactive Content {}
 extension SetSimulationSpeedRequest: @retroactive Content {}
 extension StatCorrectionRequest: @retroactive Content {}
 extension StandingsResponse: @retroactive Content {}
+extension TeamRoundsResponse: @retroactive Content {}

@@ -135,7 +135,7 @@ struct StandingRowView: View {
     }
 }
 
-/// A team from the standings: its points by round, then its roster.
+/// A team from the standings: its roster, then its points by round.
 struct StandingTeamScreen: View {
     let league: LeagueResponse
     let row: StandingRow
@@ -145,7 +145,7 @@ struct StandingTeamScreen: View {
 
     var body: some View {
         TeamView(model: TeamModel(league: league, teamID: row.team.id, session: session, live: live, leagues: leagues),
-                 rounds: row.pointsByRound, fallbackTitle: row.team.name)
+                 fallbackTitle: row.team.name)
     }
 }
 

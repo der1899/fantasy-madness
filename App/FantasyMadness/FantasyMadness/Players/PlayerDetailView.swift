@@ -22,6 +22,9 @@ struct PlayerDetailView: View {
                     }
                 }
                 PlayerSummaryDetails(player: detail.player)
+                if !detail.pointsByTeam.isEmpty {
+                    PointsByTeamSection(points: detail.pointsByTeam)
+                }
                 GameLogSection(entries: detail.gameLog)
             } else if let problem {
                 Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
@@ -48,6 +51,26 @@ struct PlayerDetailView: View {
     private func owner(_ player: PlayerSummary) -> String {
         guard let teamID = player.fantasyTeamID else { return "Free agent" }
         return league.teams.first { $0.id == teamID }?.name ?? "Another team"
+    }
+}
+
+/// What a player has scored for each fantasy team, starting and on the bench.
+struct PointsByTeamSection: View {
+    let points: [PlayerTeamPoints]
+
+    var body: some View {
+        Section {
+            ForEach(points, id: \.teamID) { team in
+                LabeledContent(team.teamName) {
+                    Text("\(team.starterPoints.formatted(.number.precision(.fractionLength(1)))) · bench \(team.benchPoints.formatted(.number.precision(.fractionLength(1))))")
+                        .monospacedDigit()
+                }
+            }
+        } header: {
+            Text("Fantasy Points by Team")
+        } footer: {
+            Text("Points he scored while starting count for the team; bench points only break ties.")
+        }
     }
 }
 

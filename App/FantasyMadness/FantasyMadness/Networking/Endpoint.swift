@@ -155,6 +155,11 @@ extension Endpoint where Response == TournamentResponse {
 
 // MARK: - Teams (any member views; the owner changes)
 
+extension Endpoint where Response == TeamRoundsResponse {
+    /// A team's lineup and points for each scoring round so far (RULES.md §5.4).
+    static func teamRounds(_ teamID: UUID, league id: UUID) -> Self { Self(.get, "leagues/\(id)/teams/\(teamID)/rounds") }
+}
+
 extension Endpoint where Response == TeamDetailResponse {
     static func team(_ teamID: UUID, league id: UUID) -> Self { Self(.get, "leagues/\(id)/teams/\(teamID)") }
 

@@ -104,6 +104,8 @@ struct PlayerController: RouteCollection {
                     opponent: opponent.response, stats: stats, fantasyPoints: points
                 )
             }
-        return PlayerDetailResponse(player: summary, gameLog: gameLog)
+        let snapshots = try await LeagueStandings.snapshots(for: league, on: req.db)
+        return PlayerDetailResponse(player: summary, gameLog: gameLog,
+                                    pointsByTeam: try LeagueStandings.pointsByTeam(for: playerID, in: league, snapshots: snapshots))
     }
 }

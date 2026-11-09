@@ -99,6 +99,21 @@ nonisolated enum SampleData {
         )
     }
 
+    /// Two rounds for a sample team: its current starters and bench, with points.
+    static func rounds(for team: TeamDetailResponse?) -> [TeamRoundResponse] {
+        guard let team else { return [] }
+        return [TournamentRound.roundOf64, .roundOf32].enumerated().map { index, round in
+            let players = team.players.enumerated().map { offset, player in
+                RoundLineupPlayer(player: PlayerReference(id: player.player.id, name: player.player.name), position: player.player.position,
+                                  school: player.player.school, isStarter: player.starterIndex != nil,
+                                  points: index == 1 && offset == 0 ? nil : Decimal(24 - offset * 2 - index * 3), isOnRoster: true)
+            }
+            let starters = players.filter(\.isStarter).reduce(Decimal(0)) { $0 + ($1.points ?? 0) }
+            let bench = players.filter { !$0.isStarter }.reduce(Decimal(0)) { $0 + ($1.points ?? 0) }
+            return TeamRoundResponse(round: round, starterPoints: starters, benchPoints: bench, players: players)
+        }
+    }
+
     static let tournament = TournamentResponse(
         seed: 7, currentRound: .firstFour, isComplete: false,
         firstTipOff: Date(timeIntervalSince1970: 1_805_752_800), teamCount: 68, playerCount: 816

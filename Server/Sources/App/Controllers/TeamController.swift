@@ -5,6 +5,7 @@ import Vapor
 /// owner can change one, and only after the draft.
 ///
 /// - `GET /leagues/:leagueID/teams/:teamID`
+/// - `GET /leagues/:leagueID/teams/:teamID/rounds` — lineup and points by round
 /// - `PUT /leagues/:leagueID/teams/:teamID/lineup`
 /// - `POST /leagues/:leagueID/teams/:teamID/drop`
 /// - `POST /leagues/:leagueID/teams/:teamID/add` — instant pickup
@@ -12,6 +13,7 @@ struct TeamController: RouteCollection {
     func boot(routes: any RoutesBuilder) throws {
         let team = routes.grouped("leagues", ":leagueID", "teams", ":teamID")
         team.get(use: show)
+        team.get("rounds", use: rounds)
         team.put("lineup", use: setLineup)
         team.post("drop", use: drop)
         team.post("add", use: add)
@@ -23,6 +25,15 @@ struct TeamController: RouteCollection {
             Self.teamID(req), leagueID: LeagueController.leagueID(req), userID: req.authenticatedUserID(),
             now: req.application.tournamentClock.now, on: req.db
         )
+    }
+
+    @Sendable
+    func rounds(req: Request) async throws -> TeamRoundsResponse {
+        let league = try await LeagueRosters.load(leagueID: LeagueController.leagueID(req), userID: req.authenticatedUserID(), on: req.db)
+        let teamID = try Self.teamID(req)
+        guard league.rosters[teamID] != nil else { throw Abort(.notFound, reason: "Team not found.") }
+        let snapshots = try await LeagueStandings.snapshots(for: league, on: req.db)
+        return LeagueStandings.rounds(of: teamID, in: league, snapshots: snapshots)
     }
 
     @Sendable

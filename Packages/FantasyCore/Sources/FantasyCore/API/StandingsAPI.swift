@@ -78,3 +78,66 @@ public struct PlayerContribution: Codable, Sendable, Hashable {
         self.isOnRoster = isOnRoster
     }
 }
+
+/// One player in a team's lineup for a round (RULES.md §5.4).
+public struct RoundLineupPlayer: Codable, Sendable, Hashable {
+    public var player: PlayerReference
+    public var position: Position
+    public var school: SchoolResponse
+    /// Where he sat when his game tipped off.
+    public var isStarter: Bool
+    /// `nil` until his game has a box score.
+    public var points: Decimal?
+    /// `false` once the team has dropped him.
+    public var isOnRoster: Bool
+
+    public init(player: PlayerReference, position: Position, school: SchoolResponse, isStarter: Bool, points: Decimal?, isOnRoster: Bool) {
+        self.player = player
+        self.position = position
+        self.school = school
+        self.isStarter = isStarter
+        self.points = points
+        self.isOnRoster = isOnRoster
+    }
+}
+
+/// A team's points and lineup for one round.
+public struct TeamRoundResponse: Codable, Sendable, Hashable {
+    public var round: TournamentRound
+    public var starterPoints: Decimal
+    public var benchPoints: Decimal
+    /// Starters first, in lineup position order, then the bench.
+    public var players: [RoundLineupPlayer]
+
+    public init(round: TournamentRound, starterPoints: Decimal, benchPoints: Decimal, players: [RoundLineupPlayer]) {
+        self.round = round
+        self.starterPoints = starterPoints
+        self.benchPoints = benchPoints
+        self.players = players
+    }
+}
+
+/// `GET /leagues/:leagueID/teams/:teamID/rounds`: each scoring round that
+/// has started, in order. Members only.
+public struct TeamRoundsResponse: Codable, Sendable, Hashable {
+    public var rounds: [TeamRoundResponse]
+
+    public init(rounds: [TeamRoundResponse]) {
+        self.rounds = rounds
+    }
+}
+
+/// What a player has scored for one fantasy team (RULES.md §5.4).
+public struct PlayerTeamPoints: Codable, Sendable, Hashable {
+    public var teamID: UUID
+    public var teamName: String
+    public var starterPoints: Decimal
+    public var benchPoints: Decimal
+
+    public init(teamID: UUID, teamName: String, starterPoints: Decimal, benchPoints: Decimal) {
+        self.teamID = teamID
+        self.teamName = teamName
+        self.starterPoints = starterPoints
+        self.benchPoints = benchPoints
+    }
+}

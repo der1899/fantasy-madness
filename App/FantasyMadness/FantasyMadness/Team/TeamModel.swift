@@ -11,6 +11,8 @@ final class TeamModel {
     let league: LeagueResponse
     let teamID: UUID
     private(set) var team: TeamDetailResponse?
+    /// Points and lineup for each scoring round so far.
+    private(set) var rounds: [TeamRoundResponse] = []
     private(set) var problem: String?
     private(set) var isSaving = false
 
@@ -81,6 +83,7 @@ final class TeamModel {
     func reload() async {
         do {
             team = try await session.send(.team(teamID, league: league.id))
+            rounds = try await session.send(.teamRounds(teamID, league: league.id)).rounds
             problem = nil
         } catch {
             problem = error.message
@@ -129,6 +132,7 @@ extension TeamModel {
         let model = TeamModel(league: league, teamID: mine, session: session, live: LiveConnection(session: session), leagues: leagues)
         model.isStatic = true
         model.team = SampleData.team(id: mine)
+        model.rounds = SampleData.rounds(for: model.team)
         return model
     }
 }

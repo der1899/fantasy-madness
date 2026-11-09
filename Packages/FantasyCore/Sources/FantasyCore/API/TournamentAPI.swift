@@ -195,10 +195,14 @@ public struct PlayerDetailResponse: Codable, Sendable, Hashable {
     public var player: PlayerSummary
     /// The player's tournament games so far, in order.
     public var gameLog: [GameLogEntry]
+    /// What he has scored for each fantasy team in this league, most first,
+    /// including teams that have since dropped him.
+    public var pointsByTeam: [PlayerTeamPoints]
 
-    public init(player: PlayerSummary, gameLog: [GameLogEntry]) {
+    public init(player: PlayerSummary, gameLog: [GameLogEntry], pointsByTeam: [PlayerTeamPoints] = []) {
         self.player = player
         self.gameLog = gameLog
+        self.pointsByTeam = pointsByTeam
     }
 }
 
