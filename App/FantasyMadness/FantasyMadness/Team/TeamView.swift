@@ -1,8 +1,8 @@
 import FantasyCore
 import SwiftUI
 
-/// A team's starters and bench, with points so far. The owner edits the
-/// lineup and drops players here (RULES.md §2, §6, §7).
+/// A team's starters and bench, with points so far. The owner moves players
+/// by tapping their position badges and drops players here (RULES.md §2, §6, §7).
 struct TeamView: View {
     @State var model: TeamModel
     /// From the standings: this team's points in each scoring round so far.
@@ -17,7 +17,7 @@ struct TeamView: View {
                 if team.openSpots > 0 || model.problem != nil {
                     header(team)
                 }
-                if !rounds.isEmpty, model.draft == nil {
+                if !rounds.isEmpty {
                     Section("Points by Round") {
                         ForEach(rounds, id: \.round) { round in
                             LabeledContent(round.round.label) {
@@ -27,12 +27,8 @@ struct TeamView: View {
                         }
                     }
                 }
-                if let draft = model.draft {
-                    editingSections(draft)
-                } else {
-                    rosterSections(team)
-                }
-                if !team.contributions.isEmpty, model.draft == nil {
+                rosterSections(team)
+                if !team.contributions.isEmpty {
                     contributions(team)
                 }
             } else if let problem = model.problem {
@@ -57,7 +53,6 @@ struct TeamView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
             }
-            editToolbar
         }
         .refreshable { await model.reload() }
         .confirmationDialog("Drop \(confirmingDrop?.name ?? "")?", isPresented: isConfirmingDrop, titleVisibility: .visible,
@@ -95,11 +90,20 @@ struct TeamView: View {
 
     @ViewBuilder
     private func rosterSections(_ team: TeamDetailResponse) -> some View {
-        Section("Starters") {
+        Section {
             ForEach(team.starterPositions.indices, id: \.self) { slot in
                 let player = team.players.first { $0.starterIndex == slot }
-                SlotRow(position: team.starterPositions[slot], player: player)
+                SlotRow(position: team.starterPositions[slot], player: player,
+                        moves: player.map { model.moves(for: $0.player.id) } ?? model.moves(intoEmpty: slot),
+                        noMovesMessage: player.map { model.noMovesMessage(for: $0.player.id) } ?? model.noMovesMessage(intoEmpty: slot),
+                        onMove: move)
                     .swipeActions { dropAction(player) }
+            }
+        } header: {
+            Text("Starters")
+        } footer: {
+            if model.canEdit {
+                Text("Tap a position badge to move a player.")
             }
         }
         Section {
@@ -108,7 +112,8 @@ struct TeamView: View {
                 Text("Nobody on the bench.").foregroundStyle(.secondary)
             }
             ForEach(bench, id: \.player.id) { player in
-                SlotRow(position: nil, player: player)
+                SlotRow(position: nil, player: player, moves: model.moves(for: player.player.id),
+                        noMovesMessage: model.noMovesMessage(for: player.player.id), onMove: move)
                     .swipeActions { dropAction(player) }
             }
         } header: {
@@ -125,55 +130,8 @@ struct TeamView: View {
         }
     }
 
-    @ViewBuilder
-    private func editingSections(_ draft: LineupDraft) -> some View {
-        Section {
-            ForEach(draft.starterPositions.indices, id: \.self) { slot in
-                let current = draft.player(in: slot)
-                let candidates = draft.candidates(for: slot)
-                Menu {
-                    ForEach(candidates, id: \.player.id) { candidate in
-                        Button("\(candidate.player.name) (\(candidate.player.position.rawValue))") {
-                            model.draft?.move(candidate.player.id, to: slot)
-                        }
-                    }
-                    if let current, !current.isLocked {
-                        Divider()
-                        Button("Move \(current.player.name) to Bench", systemImage: "arrow.down") {
-                            model.draft?.moveToBench(current.player.id)
-                        }
-                    }
-                } label: {
-                    SlotRow(position: draft.starterPositions[slot], player: current, isEditing: true)
-                }
-                .disabled(current?.isLocked == true || (candidates.isEmpty && current == nil))
-            }
-        } header: {
-            Text("Starters")
-        } footer: {
-            Text("Tap a spot to choose who plays there.")
-        }
-        Section("Bench") {
-            ForEach(draft.bench, id: \.player.id) { player in
-                let slots = draft.starterPositions.indices.filter { draft.candidates(for: $0).contains { $0.player.id == player.player.id } }
-                Menu {
-                    ForEach(slots, id: \.self) { slot in
-                        Button("Start at \(draft.starterPositions[slot].rawValue)") { model.draft?.move(player.player.id, to: slot) }
-                    }
-                } label: {
-                    SlotRow(position: nil, player: player, isEditing: true)
-                }
-                .disabled(player.isLocked || slots.isEmpty)
-            }
-        }
-        let problems = model.draftProblems
-        if !problems.isEmpty {
-            Section {
-                ForEach(problems, id: \.self) { problem in
-                    Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
-                }
-            }
-        }
+    private func move(_ move: LineupMove) {
+        Task { await model.apply(move) }
     }
 
     private func contributions(_ team: TeamDetailResponse) -> some View {
@@ -196,24 +154,6 @@ struct TeamView: View {
         }
     }
 
-    @ToolbarContentBuilder
-    private var editToolbar: some ToolbarContent {
-        if model.draft != nil {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel", role: .cancel) { model.cancelEditing() }
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Save", role: .confirm) { Task { await model.saveLineup() } }
-                    .disabled(model.draft?.hasChanges != true || !model.draftProblems.isEmpty || model.isSaving)
-            }
-        } else if model.canEdit {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Edit Lineup") { model.startEditing() }
-                    .disabled(model.team == nil)
-            }
-        }
-    }
-
     private func total(_ team: TeamDetailResponse) -> Decimal {
         team.contributions.reduce(0) { $0 + $1.starterPoints }
     }
@@ -221,53 +161,74 @@ struct TeamView: View {
 
 /// A starter slot or bench row: the player, his school, and a lock if his
 /// game has started. Starters show the slot's position badge, bench players
-/// their own. Not editing, it opens the player's details.
+/// their own. With moves, the badge opens them, or says why there are none;
+/// the rest of the row opens the player's details.
 struct SlotRow: View {
     let position: Position?
     let player: RosterPlayer?
-    var isEditing = false
+    var moves: [LineupMove] = []
+    /// Shown in the badge's menu when there are no moves, e.g. "No bench player can play SG."
+    var noMovesMessage: String?
+    var onMove: (LineupMove) -> Void = { _ in }
 
     var body: some View {
-        if let player, !isEditing {
-            NavigationLink(value: PlayerSelection(id: player.player.id, name: player.player.name)) { content }
-        } else {
-            content
-        }
-    }
-
-    private var content: some View {
         HStack(spacing: 12) {
-            if let badge = position ?? player?.player.position {
-                PositionBadge(position: badge)
-            }
+            badge
             if let player {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 4) {
-                        Text(player.player.name).foregroundStyle(.primary)
-                        if player.isLocked {
-                            Image(systemName: "lock.fill").font(.caption).foregroundStyle(.orange)
-                                .accessibilityLabel("Locked")
-                        }
-                    }
-                    Text("\(player.player.position.rawValue) · \(player.player.school.name) · \(player.player.school.seed) seed\(player.player.school.isEliminated ? " · eliminated" : "")")
-                        .font(.caption)
-                        .foregroundStyle(player.player.school.isEliminated ? .red : .secondary)
-                }
-                // Menu labels center wrapped text otherwise.
-                .multilineTextAlignment(.leading)
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(player.player.projectedTournamentPoints.formatted(.number.precision(.fractionLength(1))))
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.primary)
-                    Text("projected").font(.caption2).foregroundStyle(.secondary)
+                NavigationLink(value: PlayerSelection(id: player.player.id, name: player.player.name)) {
+                    details(player)
                 }
             } else {
                 Text("Empty").foregroundStyle(.secondary)
                 Spacer()
             }
-            if isEditing, player?.isLocked != true {
-                Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var badge: some View {
+        if let badge = position ?? player?.player.position {
+            if moves.isEmpty, noMovesMessage == nil {
+                PositionBadge(position: badge)
+            } else {
+                Menu {
+                    if let noMovesMessage {
+                        Text(noMovesMessage)
+                    }
+                    ForEach(moves) { move in
+                        Button(move.title) { onMove(move) }
+                    }
+                } label: {
+                    PositionBadge(position: badge)
+                }
+                // Its own tap target, separate from the row's link.
+                .buttonStyle(.borderless)
+                .accessibilityLabel(player.map { "Move \($0.player.name)" } ?? "Fill the \(badge.name) spot")
+                .accessibilityIdentifier("lineup-\(player?.player.name ?? "empty-\(badge.rawValue)")")
+            }
+        }
+    }
+
+    private func details(_ player: RosterPlayer) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    Text(player.player.name).foregroundStyle(.primary)
+                    if player.isLocked {
+                        Image(systemName: "lock.fill").font(.caption).foregroundStyle(.orange)
+                            .accessibilityLabel("Locked")
+                    }
+                }
+                Text("\(player.player.position.rawValue) · \(player.player.school.name) · \(player.player.school.seed) seed\(player.player.school.isEliminated ? " · eliminated" : "")")
+                    .font(.caption)
+                    .foregroundStyle(player.player.school.isEliminated ? .red : .secondary)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(player.player.projectedTournamentPoints.formatted(.number.precision(.fractionLength(1))))
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.primary)
+                Text("projected").font(.caption2).foregroundStyle(.secondary)
             }
         }
         .contentShape(.rect)
@@ -295,8 +256,4 @@ struct TeamScreen: View {
 
 #Preview("Roster") {
     NavigationStack { TeamView(model: .preview()) }
-}
-
-#Preview("Editing") {
-    NavigationStack { TeamView(model: .preview(editing: true)) }
 }

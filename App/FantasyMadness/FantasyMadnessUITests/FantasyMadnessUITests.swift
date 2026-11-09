@@ -120,9 +120,23 @@ final class FantasyMadnessUITests: XCTestCase {
         }
         XCTAssertTrue(app.tabBars.buttons["Standings"].waitForExistence(timeout: 15), "The draft should finish")
 
-        // My Team has a full roster to edit.
+        // My Team: start a bench player from his position badge. The move
+        // saves right away, so his badge then offers starter moves.
         app.tabBars.buttons["My Team"].tap()
-        XCTAssertTrue(app.buttons["Edit Lineup"].waitForExistence(timeout: 10))
+        let badges = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-'"))
+        XCTAssertTrue(badges.firstMatch.waitForExistence(timeout: 10))
+        app.swipeUp()
+        let benchBadge = badges.element(boundBy: badges.count - 1)
+        let moved = benchBadge.identifier
+        benchBadge.tap()
+        tapDialogButton("label BEGINSWITH 'Start at'")
+        app.swipeDown()
+        let movedBadge = app.buttons[moved]
+        XCTAssertTrue(movedBadge.waitForExistence(timeout: 10))
+        movedBadge.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Swap with'")).firstMatch.waitForExistence(timeout: 5))
+        // Close the menu without choosing.
+        app.navigationBars.firstMatch.tap()
 
         // Pick up a free agent, dropping a bench player.
         app.tabBars.buttons["Players"].tap()

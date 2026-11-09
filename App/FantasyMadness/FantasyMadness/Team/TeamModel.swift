@@ -3,15 +3,14 @@ import Foundation
 import Observation
 
 /// One fantasy team's roster (RULES.md §2, §6): starters, bench, locks, and
-/// the points each player has earned. The owner can edit the lineup and drop
-/// players. Follows live updates so the roster stays current.
+/// the points each player has earned. The owner moves players from their
+/// position badges, each move saved right away, and drops players. Follows
+/// live updates so the roster stays current.
 @Observable
 final class TeamModel {
     let league: LeagueResponse
     let teamID: UUID
     private(set) var team: TeamDetailResponse?
-    /// The lineup being edited; `nil` when not editing.
-    var draft: LineupDraft?
     private(set) var problem: String?
     private(set) var isSaving = false
 
@@ -33,8 +32,30 @@ final class TeamModel {
     /// Rosters only change once the league is active (RULES.md §6).
     var canEdit: Bool { isMine && league.status == .active }
 
-    var draftProblems: [String] {
-        draft?.problems(settings: league.settings, teamID: teamID) ?? []
+    /// Lineup moves for a player's badge; none while a move is saving or
+    /// when the user can't edit.
+    func moves(for playerID: UUID) -> [LineupMove] {
+        guard canEdit, !isSaving, let team else { return [] }
+        return LineupDraft(team: team).moves(for: playerID, settings: league.settings, teamID: teamID)
+    }
+
+    /// Why a player's badge has no moves; `nil` when it has some, or when the
+    /// user can't edit (their badges stay plain).
+    func noMovesMessage(for playerID: UUID) -> String? {
+        guard canEdit, !isSaving, let team, moves(for: playerID).isEmpty else { return nil }
+        return LineupDraft(team: team).noMovesMessage(for: playerID)
+    }
+
+    /// Why an empty starter slot's badge has no moves.
+    func noMovesMessage(intoEmpty slot: Int) -> String? {
+        guard canEdit, !isSaving, let team, moves(intoEmpty: slot).isEmpty else { return nil }
+        return LineupDraft(team: team).noMovesMessage(intoEmpty: slot)
+    }
+
+    /// Moves for an empty starter slot's badge.
+    func moves(intoEmpty slot: Int) -> [LineupMove] {
+        guard canEdit, !isSaving, let team else { return [] }
+        return LineupDraft(team: team).moves(intoEmpty: slot, settings: league.settings, teamID: teamID)
     }
 
     // MARK: - Loading and live updates
@@ -61,10 +82,6 @@ final class TeamModel {
         do {
             team = try await session.send(.team(teamID, league: league.id))
             problem = nil
-            // Someone else's change (a claim, the batch) replaces any edit in progress.
-            if let team, draft != nil, draft?.players.map(\.player.id).sorted(by: uuidOrder) != team.players.map(\.player.id).sorted(by: uuidOrder) {
-                draft = LineupDraft(team: team)
-            }
         } catch {
             problem = error.message
         }
@@ -72,26 +89,18 @@ final class TeamModel {
 
     // MARK: - Editing
 
-    func startEditing() {
-        guard let team, canEdit else { return }
-        draft = LineupDraft(team: team)
-        problem = nil
-    }
-
-    func cancelEditing() {
-        draft = nil
-        problem = nil
-    }
-
-    func saveLineup() async {
-        guard let draft else { return }
+    /// Shows the move right away and saves it; a refused move goes back and
+    /// says why.
+    func apply(_ move: LineupMove) async {
+        guard canEdit, !isSaving, let before = team else { return }
         isSaving = true
         defer { isSaving = false }
+        team = move.lineup.applied(to: before)
         do {
-            team = try await session.send(.setLineup(draft.request, team: teamID, league: league.id))
-            self.draft = nil
+            team = try await session.send(.setLineup(move.lineup.request, team: teamID, league: league.id))
             problem = nil
         } catch {
+            team = before
             problem = error.message
         }
     }
@@ -102,19 +111,16 @@ final class TeamModel {
         defer { isSaving = false }
         do {
             team = try await session.send(.drop(player.id, team: teamID, league: league.id))
-            draft = nil
             problem = nil
         } catch {
             problem = error.message
         }
     }
-
-    private func uuidOrder(_ a: UUID, _ b: UUID) -> Bool { a.uuidString < b.uuidString }
 }
 
 #if DEBUG
 extension TeamModel {
-    static func preview(editing: Bool = false) -> TeamModel {
+    static func preview() -> TeamModel {
         let session = Session.preview()
         var league = SampleData.draftingLeague
         league.status = .active
@@ -123,7 +129,6 @@ extension TeamModel {
         let model = TeamModel(league: league, teamID: mine, session: session, live: LiveConnection(session: session), leagues: leagues)
         model.isStatic = true
         model.team = SampleData.team(id: mine)
-        if editing { model.startEditing() }
         return model
     }
 }

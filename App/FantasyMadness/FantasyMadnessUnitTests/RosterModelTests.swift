@@ -41,7 +41,7 @@ struct RosterModelTests {
 
     // MARK: Team
 
-    @Test("Only the owner of an active league edits; saving sends the lineup")
+    @Test("Only the owner of an active league moves players; a move saves right away")
     func teamEditing() async throws {
         let fixture = Fixture()
         let server = StubServer()
@@ -56,19 +56,20 @@ struct RosterModelTests {
         #expect(!drafting.canEdit)
 
         await mine.reload()
-        mine.startEditing()
-        let starter = try #require(mine.draft?.player(in: 4))
-        mine.draft?.moveToBench(starter.player.id)
-        await mine.saveLineup()
+        await theirs.reload()
+        let starter = try #require(team.players.first { $0.starterIndex == 4 })
+        #expect(theirs.moves(for: starter.player.id).isEmpty)
+        let move = try #require(mine.moves(for: starter.player.id).first)
+        await mine.apply(move)
         let sent = server.received.last
         #expect(sent?.httpMethod == "PUT")
         #expect(sent?.url?.path() == "/leagues/\(fixture.league.id)/teams/\(fixture.mine.id)/lineup")
         let request = try body(LineupRequest.self, of: sent)
         #expect(request.entries.first { $0.playerID == starter.player.id }?.starterIndex == nil)
-        #expect(mine.draft == nil)
+        #expect(mine.problem == nil)
     }
 
-    @Test("A refused lineup keeps the edit and shows why")
+    @Test("A refused move puts the lineup back and shows why")
     func teamRefused() async throws {
         let fixture = Fixture()
         let server = StubServer()
@@ -80,9 +81,9 @@ struct RosterModelTests {
         }
         let model = TeamModel(league: fixture.league, teamID: fixture.mine.id, session: session, live: live, leagues: leagues)
         await model.reload()
-        model.startEditing()
-        await model.saveLineup()
-        #expect(model.draft != nil)
+        let starter = try #require(team.players.first { $0.starterIndex == 4 })
+        await model.apply(try #require(model.moves(for: starter.player.id).first))
+        #expect(model.team == team)
         #expect(model.problem == "Some players are locked.")
     }
 
