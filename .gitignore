@@ -80,3 +80,7 @@ App/.derived/
 
 # Project scratch space: screenshots, test results, logs
 /tmp/
+
+# Original icon source photos (personal; keep out of the repo)
+/One_Hand_Dunk.JPG
+/Backwards_Dunk.JPG

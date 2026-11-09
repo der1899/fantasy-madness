@@ -53,6 +53,22 @@
   server listening on `0.0.0.0`. A free Personal Team works, with 7-day
   provisioning.
 - **iPad layout.** The app is iPhone only for now.
+- **Revisit app icon.** The current icon is a white silhouette cut from a photo
+  (`Icon_Silhouettes/`) on an orange-to-navy gradient; it's a placeholder.
+  Ideas to improve it:
+  - Trace the silhouette as a clean vector shape (SVG/PDF) instead of a
+    photo cutout; the source figure is only ~330 px tall, so edges are soft and
+    the shorts area is rough.
+  - Simplify the figure (less limb detail, bolder shapes) so it reads at
+    small home-screen sizes.
+  - Add basketball context: a hoop or rim, a bracket shape, or basketball seam
+    lines in the background.
+  - Try colors that match the app's accent color and other color schemes
+    (tournament or team colors).
+  - Build it in Icon Composer with layers so it supports the Liquid Glass look
+    and the light, dark, and tinted icon variants.
+  - Consider a lettermark ("FM") or a bracket-plus-ball mark as an alternative
+    to a person.
 
 ## Invites
 - **Tappable invite links.** `fantasymadness://invite/CODE` or a web link that
