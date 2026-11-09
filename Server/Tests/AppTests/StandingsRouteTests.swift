@@ -101,6 +101,67 @@ struct StandingsRouteTests {
         }
     }
 
+    @Test("Game detail: box scores with each player's fantasy team, from rosters before tip-off and lineups after")
+    func gameDetail() async throws {
+        try await withTestApp { app in
+            let (auth, league) = try await activeLeague(app)
+            let mine = try #require(league.teams.first)
+            func detail(_ gameID: UUID) async throws -> GameDetailResponse {
+                var result: GameDetailResponse?
+                try await app.testing().test(.GET, "leagues/\(league.id)/games/\(gameID)", beforeRequest: { $0.authorize(auth) }) { res in
+                    #expect(res.status == .ok)
+                    result = try res.content.decode(GameDetailResponse.self)
+                }
+                return try #require(result)
+            }
+            var bracket: BracketResponse?
+            try await app.testing().test(.GET, "tournament/bracket", beforeRequest: { $0.authorize(auth) }) { res in
+                bracket = try res.content.decode(BracketResponse.self)
+            }
+            let games = try #require(bracket?.rounds.first { $0.round == .roundOf64 }?.games)
+
+            // Before tip-off: who has each player now, and no stats.
+            var roster: TeamDetailResponse?
+            try await app.testing().test(.GET, "leagues/\(league.id)/teams/\(mine.id)", beforeRequest: { $0.authorize(auth) }) { res in
+                roster = try res.content.decode(TeamDetailResponse.self)
+            }
+            let myPlayer = try #require(roster?.players.first)
+            let game = try #require(games.first { $0.teams.contains { $0.school.id == myPlayer.player.school.id } })
+            let before = try await detail(game.id)
+            #expect(before.teams.map(\.school.id) == game.teams.map(\.school.id))
+            let line = try #require(before.teams.flatMap(\.players).first { $0.player.id == myPlayer.player.id })
+            #expect(line.fantasyTeamID == mine.id)
+            #expect(line.isStarter == (myPlayer.starterIndex != nil))
+            #expect(before.teams.flatMap(\.players).allSatisfy { $0.stats == nil && $0.fantasyPoints == nil })
+
+            // After the game: the tip-off lineups, matching the team's round lineup.
+            try await advance(app, as: auth, .endOfRound)  // First Four
+            try await advance(app, as: auth, .endOfRound)  // Round of 64
+            let after = try await detail(game.id)
+            #expect(after.game.status == .final)
+            var rounds: TeamRoundsResponse?
+            try await app.testing().test(.GET, "leagues/\(league.id)/teams/\(mine.id)/rounds", beforeRequest: { $0.authorize(auth) }) { res in
+                rounds = try res.content.decode(TeamRoundsResponse.self)
+            }
+            let schools = Set(game.teams.map(\.school.id))
+            let expected = (rounds?.rounds.first { $0.round == .roundOf64 }?.players ?? []).filter { schools.contains($0.school.id) }
+            let mineInGame = after.teams.flatMap(\.players).filter { $0.fantasyTeamID == mine.id }
+            #expect(Set(mineInGame.map(\.player.id)) == Set(expected.map(\.player.id)))
+            for player in expected {
+                let line = try #require(mineInGame.first { $0.player.id == player.player.id })
+                #expect(line.isStarter == player.isStarter)
+                #expect(line.fantasyPoints == player.points)
+            }
+            #expect(after.teams.allSatisfy { team in
+                zip(team.players, team.players.dropFirst()).allSatisfy { ($0.fantasyPoints ?? 0) >= ($1.fantasyPoints ?? 0) }
+            })
+
+            try await app.testing().test(.GET, "leagues/\(league.id)/games/\(UUID())", beforeRequest: { $0.authorize(auth) }) { res in
+                #expect(res.status == .notFound)
+            }
+        }
+    }
+
     @Test("Mid-tournament: totals add up by round, match the scoring rules, and rank in order")
     func midTournament() async throws {
         try await withTestApp { app in

@@ -23,7 +23,17 @@ final class BracketModel {
     var rounds: [TournamentRound] { bracket?.rounds.map(\.round) ?? [] }
 
     var games: [BracketGame] {
+        round.map(games(in:)) ?? []
+    }
+
+    func games(in round: TournamentRound) -> [BracketGame] {
         bracket?.rounds.first { $0.round == round }?.games ?? []
+    }
+
+    /// Moves to the round `offset` away from the one on screen, if there is one.
+    func step(_ offset: Int) {
+        guard let round, let index = rounds.firstIndex(of: round), rounds.indices.contains(index + offset) else { return }
+        self.round = rounds[index + offset]
     }
 
     /// The earliest round with a game that isn't final; the last round once
@@ -59,38 +69,144 @@ final class BracketModel {
     }
 }
 
+/// How the Bracket tab shows rounds, picked in More › Appearance.
+enum BracketLayout: String, CaseIterable, Identifiable {
+    /// One round per page; swipe sideways to change rounds.
+    case swipe
+    /// The original list with a round menu.
+    case classic
+
+    var id: Self { self }
+
+    static let storageKey = "bracketLayout"
+
+    var label: String {
+        switch self {
+        case .swipe: "Swipe Between Rounds"
+        case .classic: "Classic (Round Menu)"
+        }
+    }
+}
+
 struct BracketView: View {
     @State var model: BracketModel
+    let league: LeagueResponse
+    @AppStorage(BracketLayout.storageKey) private var layout = BracketLayout.swipe
 
     var body: some View {
+        Group {
+            if model.rounds.isEmpty {
+                List {
+                    if let problem = model.problem {
+                        Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
+                    } else {
+                        ProgressView().frame(maxWidth: .infinity)
+                    }
+                }
+                .refreshable { await model.reload() }
+            } else {
+                switch layout {
+                case .swipe: pages
+                case .classic: classicList
+                }
+            }
+        }
+        .themedBackground()
+        .navigationDestination(for: GameSelection.self) { selection in
+            GameDetailScreen(league: league, gameID: selection.id)
+        }
+        .task { await model.run() }
+    }
+
+    // MARK: - Swipe layout
+
+    private var pages: some View {
+        VStack(spacing: 0) {
+            roundHeader
+            TabView(selection: $model.round) {
+                ForEach(model.rounds, id: \.self) { round in
+                    List {
+                        if let problem = model.problem {
+                            Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
+                        }
+                        gamesSection(model.games(in: round), round: round)
+                    }
+                    .themedBackground()
+                    .refreshable { await model.reload() }
+                    .tag(Optional(round))
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+        }
+    }
+
+    /// The round on screen, with arrows for anyone who'd rather not swipe.
+    private var roundHeader: some View {
+        let index = model.round.flatMap { model.rounds.firstIndex(of: $0) } ?? 0
+        return HStack {
+            Button("Previous Round", systemImage: "chevron.left") { withAnimation { model.step(-1) } }
+                .disabled(index == 0)
+                .accessibilityIdentifier("previousRound")
+            Spacer()
+            VStack(spacing: 2) {
+                Text(model.round?.label ?? "")
+                    .font(.headline)
+                Text("Round \(index + 1) of \(model.rounds.count) · swipe for more")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer()
+            Button("Next Round", systemImage: "chevron.right") { withAnimation { model.step(1) } }
+                .disabled(index >= model.rounds.count - 1)
+                .accessibilityIdentifier("nextRound")
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.glass)
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+    }
+
+    // MARK: - Classic layout
+
+    private var classicList: some View {
         List {
             if let problem = model.problem {
                 Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
             }
-            if !model.rounds.isEmpty {
-                Section {
-                    Picker("Round", selection: $model.round) {
-                        ForEach(model.rounds, id: \.self) { Text($0.label).tag(Optional($0)) }
-                    }
-                    .pickerStyle(.menu)
+            Section {
+                Picker("Round", selection: $model.round) {
+                    ForEach(model.rounds, id: \.self) { Text($0.label).tag(Optional($0)) }
                 }
-                Section {
-                    ForEach(model.games, id: \.id) { game in
-                        BracketGameRow(game: game)
-                    }
-                } footer: {
-                    if model.round == .firstFour {
-                        Text("First Four winners join the Round of 64.")
-                    }
-                }
-            } else if model.problem == nil {
-                ProgressView().frame(maxWidth: .infinity)
+                .pickerStyle(.menu)
+            }
+            if let round = model.round {
+                gamesSection(model.games, round: round)
             }
         }
-        .themedBackground()
         .refreshable { await model.reload() }
-        .task { await model.run() }
     }
+
+    // MARK: - Games
+
+    private func gamesSection(_ games: [BracketGame], round: TournamentRound) -> some View {
+        Section {
+            ForEach(games, id: \.id) { game in
+                NavigationLink(value: GameSelection(id: game.id)) {
+                    BracketGameRow(game: game)
+                }
+            }
+        } footer: {
+            if round == .firstFour {
+                Text("First Four winners join the Round of 64.")
+            }
+        }
+    }
+}
+
+/// A bracket game to open.
+struct GameSelection: Hashable {
+    let id: UUID
 }
 
 struct BracketGameRow: View {
@@ -141,13 +257,15 @@ struct BracketGameRow: View {
     }
 }
 
-/// Builds the bracket model from the environment.
+/// Builds the bracket model from the environment. Games open under
+/// `league`'s scoring.
 struct BracketScreen: View {
+    let league: LeagueResponse
     @Environment(Session.self) private var session
     @Environment(LiveConnection.self) private var live
 
     var body: some View {
-        BracketView(model: BracketModel(session: session, live: live))
+        BracketView(model: BracketModel(session: session, live: live), league: league)
     }
 }
 
@@ -175,5 +293,5 @@ extension BracketModel {
 #endif
 
 #Preview {
-    NavigationStack { BracketView(model: .preview()).navigationTitle("Bracket") }
+    NavigationStack { BracketView(model: .preview(), league: SampleData.league).navigationTitle("Bracket") }
 }

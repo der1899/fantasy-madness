@@ -71,7 +71,7 @@ struct LeagueTabView: View {
             }
             Tab("Bracket", systemImage: "trophy", value: .bracket) {
                 LeagueTab(title: "Bracket") {
-                    BracketScreen()
+                    BracketScreen(league: league)
                 }
             }
             Tab("More", systemImage: "ellipsis", value: .more) {

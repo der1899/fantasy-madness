@@ -44,8 +44,6 @@
 - **Pause the draft.** Let the commissioner pause and resume the draft, stopping
   the pick timer.
 
-## Design Improvements
-- The description for how the multiplier works in the League Setup is too confusing/needs clarifying
 ## App
 - **SwiftData read cache.** Cache the player pool, leagues, rosters, and
   standings for faster launches and offline viewing (docs/System_Architecture.md

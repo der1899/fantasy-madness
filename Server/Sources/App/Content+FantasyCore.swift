@@ -17,6 +17,7 @@ extension APIErrorResponse: @retroactive Content {}
 extension StartSimulationRequest: @retroactive Content {}
 extension TournamentResponse: @retroactive Content {}
 extension BracketResponse: @retroactive Content {}
+extension GameDetailResponse: @retroactive Content {}
 extension PlayerListResponse: @retroactive Content {}
 extension PlayerDetailResponse: @retroactive Content {}
 extension MakePickRequest: @retroactive Content {}

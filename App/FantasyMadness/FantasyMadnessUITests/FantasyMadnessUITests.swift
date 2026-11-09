@@ -154,12 +154,19 @@ final class FantasyMadnessUITests: XCTestCase {
         app.buttons["advanceEndOfRound"].tap()
         // A label-and-value row reads as one element, so match within its label.
         XCTAssertTrue(element(containing: "Round of 64").waitForExistence(timeout: 20))
+        // The bracket opens on the current round; step back to the First Four,
+        // then open a game's box scores.
         app.tabBars.buttons["Bracket"].tap()
-        let roundMenu = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Round'")).firstMatch
-        XCTAssertTrue(roundMenu.waitForExistence(timeout: 10))
-        roundMenu.tap()
-        app.buttons["First Four"].tap()
+        let previous = app.buttons["previousRound"]
+        XCTAssertTrue(previous.waitForExistence(timeout: 10))
+        for _ in 0..<6 where !app.staticTexts["First Four"].exists {
+            previous.tap()
+        }
+        XCTAssertTrue(app.staticTexts["First Four"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Final"].firstMatch.waitForExistence(timeout: 10))
+        app.staticTexts["Final"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'PTS'")).firstMatch.waitForExistence(timeout: 10))
+        app.navigationBars.buttons.firstMatch.tap()
 
         // Play the rest; the standings crown a champion.
         app.tabBars.buttons["More"].tap()

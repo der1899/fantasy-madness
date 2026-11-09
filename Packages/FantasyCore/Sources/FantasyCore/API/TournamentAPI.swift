@@ -283,3 +283,55 @@ extension APIErrorCode {
     public static let noTournament = "no_tournament"
     public static let leaguesInProgress = "leagues_in_progress"
 }
+
+/// One player's line in a game's box score, under one league's scoring.
+public struct GamePlayerLine: Codable, Sendable, Hashable {
+    public var player: PlayerReference
+    public var position: Position
+    /// `nil` until he has a box score for this game.
+    public var stats: StatLine?
+    /// His fantasy points for this game under the league's settings; `nil`
+    /// without stats or when the round doesn't count (RULES.md §9).
+    public var fantasyPoints: Decimal?
+    /// The fantasy team he counts for in this game: once it has started, the
+    /// team whose lineup had him at tip-off (RULES.md §5.4); before that, the
+    /// team that has him now. `nil` for nobody.
+    public var fantasyTeamID: UUID?
+    /// Whether he started for `fantasyTeamID`, at the same moment.
+    public var isStarter: Bool?
+
+    public init(player: PlayerReference, position: Position, stats: StatLine?, fantasyPoints: Decimal?,
+                fantasyTeamID: UUID?, isStarter: Bool?) {
+        self.player = player
+        self.position = position
+        self.stats = stats
+        self.fantasyPoints = fantasyPoints
+        self.fantasyTeamID = fantasyTeamID
+        self.isStarter = isStarter
+    }
+}
+
+/// One school's side of a game.
+public struct GameBoxScoreTeam: Codable, Sendable, Hashable {
+    public var school: SchoolResponse
+    /// Best fantasy points first, then by name.
+    public var players: [GamePlayerLine]
+
+    public init(school: SchoolResponse, players: [GamePlayerLine]) {
+        self.school = school
+        self.players = players
+    }
+}
+
+/// `GET /leagues/:leagueID/games/:gameID`: a bracket game with both
+/// schools' box scores under the league's scoring. Members only.
+public struct GameDetailResponse: Codable, Sendable, Hashable {
+    public var game: BracketGame
+    /// In the same order as `game.teams`.
+    public var teams: [GameBoxScoreTeam]
+
+    public init(game: BracketGame, teams: [GameBoxScoreTeam]) {
+        self.game = game
+        self.teams = teams
+    }
+}

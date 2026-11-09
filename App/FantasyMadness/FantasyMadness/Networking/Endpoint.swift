@@ -215,6 +215,11 @@ extension Endpoint where Response == BracketResponse {
     static var bracket: Self { Self(.get, "tournament/bracket") }
 }
 
+extension Endpoint where Response == GameDetailResponse {
+    /// One game's box scores under the league's scoring, with each player's fantasy team.
+    static func game(_ gameID: UUID, league id: UUID) -> Self { Self(.get, "leagues/\(id)/games/\(gameID)") }
+}
+
 // MARK: - Simulation controls (server in simulation mode only)
 
 extension Endpoint where Response == SimulationStatusResponse {

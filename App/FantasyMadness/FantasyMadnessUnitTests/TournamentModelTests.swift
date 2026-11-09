@@ -111,6 +111,52 @@ struct TournamentModelTests {
         #expect(model.games.first?.status == .final)
     }
 
+    @Test("Stepping moves one round at a time and stops at the ends")
+    func bracketStep() async throws {
+        let server = StubServer()
+        let (session, live, _) = try await environment(server)
+        let response = BracketResponse(rounds: [
+            .init(round: .firstFour, games: [game(.firstFour, .final)]),
+            .init(round: .roundOf64, games: [game(.roundOf64, .scheduled)]),
+        ])
+        server.reply { _ in .json(200, ServerJSON.encode(response)) }
+        let model = BracketModel(session: session, live: live)
+        await model.reload()
+        #expect(model.round == .roundOf64)
+        model.step(1)
+        #expect(model.round == .roundOf64)
+        model.step(-1)
+        #expect(model.round == .firstFour)
+        #expect(model.games(in: .firstFour).first?.status == .final)
+        model.step(-1)
+        #expect(model.round == .firstFour)
+    }
+
+    @Test("A game loads under the league's scoring and knows the user's team")
+    func gameDetail() async throws {
+        let server = StubServer()
+        let (session, live, leagues) = try await environment(server)
+        let bracketGame = game(.roundOf64, .final)
+        let mine = try #require(league.teams.first)
+        let line = GamePlayerLine(player: PlayerReference(id: UUID(), name: "Jalen Carter"), position: .pointGuard,
+                                  stats: StatLine(points: 20), fantasyPoints: 20, fantasyTeamID: mine.id, isStarter: true)
+        let detail = GameDetailResponse(game: bracketGame, teams: bracketGame.teams.map { GameBoxScoreTeam(school: $0.school, players: [line]) })
+        server.reply { _ in .json(200, ServerJSON.encode(detail)) }
+        let model = GameDetailModel(league: league, gameID: bracketGame.id, session: session, live: live, leagues: leagues)
+        await model.reload()
+        #expect(model.detail == detail)
+        #expect(model.myTeamID == mine.id)
+        #expect(model.teamName(mine.id) == "Mine")
+        #expect(server.received.last?.url?.path() == "/leagues/\(league.id)/games/\(bracketGame.id)")
+    }
+
+    @Test("Box score lines leave out zero stats")
+    func boxScoreSummary() {
+        #expect(StatLine(points: 18, rebounds: 7, assists: 0, steals: 0, blocks: 1, turnovers: 2).boxScoreSummary == "18 PTS · 7 REB · 1 BLK · 2 TO")
+        #expect(StatLine(points: 0, rebounds: 3, assists: 0, steals: 0, blocks: 0, turnovers: 0).boxScoreSummary == "3 REB")
+        #expect(StatLine(points: 0, rebounds: 0, assists: 0, steals: 0, blocks: 0, turnovers: 0).boxScoreSummary == "0 PTS")
+    }
+
     @Test("The bracket reloads on tournament updates")
     func bracketLive() async throws {
         let server = StubServer()

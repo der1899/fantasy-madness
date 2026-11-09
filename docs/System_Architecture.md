@@ -94,9 +94,14 @@ fantasy-madness/
   Tapping a team shows its points by round and its roster. Reloads on
   `standingsChanged`, roster changes, and unlocks; when the league's status
   changes (complete), the league reloads too.
-- **Bracket tab:** games by round (a menu picks the round; it follows the
-  current round unless the user picks another), with seeds, scores, Live and
-  Final, and winners in bold. Reloads on tournament channel updates.
+- **Bracket tab:** games by round, with seeds, scores, Live and Final, and
+  winners in bold. Swipe sideways (or use the arrows) to change rounds; the
+  Classic layout in More › Appearance keeps the round menu instead. Either way
+  it follows the current round unless the user picks another. Tapping a game
+  opens its box scores under the league's scoring, with the user's players in
+  bold and tagged Starter or Bench: from the tip-off lineups once the game has
+  started, from the current roster before. Reloads on tournament channel
+  updates.
 - **Simulation (testing, More › Simulation):** tournament status (time,
   next event, events played), Next Tip-off or Final, End of This Round (also
   waits out unlock delays), forward by hours, Through the Championship
@@ -197,7 +202,7 @@ REST, then resumes listening.
 | Rosters (members view; owner changes) | `GET /leagues/{id}/teams/{teamID}`, `GET …/rounds` (each round's lineup at tip-off and points), `PUT …/lineup`, `POST …/drop`, `POST …/add` (instant pickup) |
 | Waivers | `GET /leagues/{id}/waivers` (order, your claims, last results), `GET/POST /leagues/{id}/waiver-claims`, `DELETE …/waiver-claims/{claimID}`, `PUT …/waiver-claims/order` |
 | Players (members only) | `GET /leagues/{id}/players?position=&school=&eliminated=&search=&limit=&offset=` `available=true|false` `fitsTeam={teamID}` (only players with a place on that roster; the response adds `openPositions` once its bench is full), `GET /leagues/{id}/players/{playerID}` (game log, plus points for each fantasy team he's played for) |
-| Tournament, standings | `GET /tournament`, `GET /tournament/bracket`, `GET /leagues/{id}/standings` (rank, starter and bench points, points by round, players alive, projected points remaining from starters, champions once complete) |
+| Tournament, standings | `GET /tournament`, `GET /tournament/bracket`, `GET /leagues/{id}/games/{gameID}` (both box scores under the league's scoring, with each player's fantasy team and spot), `GET /leagues/{id}/standings` (rank, starter and bench points, points by round, players alive, projected points remaining from starters, champions once complete) |
 | Admin / simulation (`SIMULATION_MODE=true` only) | `POST /admin/sim/start {seed, force}`, `GET /admin/sim`, `POST /admin/sim/advance {mode: nextEvent \| endOfRound \| hours \| endOfTournament}`, `POST /admin/sim/speed {speed}`, `POST /admin/sim/stat-correction` |
 
 ### 4.3.1 Errors
