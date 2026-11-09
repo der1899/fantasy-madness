@@ -31,9 +31,17 @@ struct DraftRoomView: View {
             .pickerStyle(.segmented)
             .padding(.horizontal)
             if pane == .players {
-                PositionFilterBar(selection: $model.query.position, positions: model.league.settings.lineupMode.filterPositions)
+                PositionFilterBar(selection: $model.query.position, positions: model.filterPositions)
                     .padding(.horizontal)
                     .padding(.top, 8)
+                if let open = model.openPositions, !open.isEmpty {
+                    Text("Your bench is full, so only players who can start at \(open.map(\.rawValue).formatted(.list(type: .or))) show.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal)
+                        .padding(.top, 6)
+                }
             }
 
             if let problem = model.problem {
@@ -98,7 +106,12 @@ struct DraftRoomView: View {
                 }
             }
             if model.players.isEmpty {
-                ContentUnavailableView.search(text: model.query.search)
+                if model.openPositions?.isEmpty == true {
+                    ContentUnavailableView("Your Roster Is Full", systemImage: "checkmark.circle",
+                                           description: Text("You've drafted every player you have room for."))
+                } else {
+                    ContentUnavailableView.search(text: model.query.search)
+                }
             }
         }
         .listStyle(.plain)

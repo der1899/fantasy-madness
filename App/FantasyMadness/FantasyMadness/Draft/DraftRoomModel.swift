@@ -11,8 +11,12 @@ final class DraftRoomModel {
     let league: LeagueResponse
     private(set) var draft: DraftResponse?
     private(set) var players: [PlayerSummary] = []
-    /// Filters for the available players list.
+    /// Filters for the available players list. Only players the user's team
+    /// could draft show (RULES.md §4).
     var query = PlayerQuery(available: true)
+    /// The positions the user's team can still fill once its bench is full;
+    /// `nil` while any position fits.
+    private(set) var openPositions: [Position]?
     private(set) var problem: String?
     private(set) var isPicking = false
 
@@ -30,6 +34,15 @@ final class DraftRoomModel {
         self.session = session
         self.live = live
         self.leagues = leagues
+        query.fitsTeam = leagues.myTeam(in: league)?.id
+    }
+
+    /// The position filters worth offering: all of them while any position
+    /// fits, otherwise only the open ones.
+    var filterPositions: [Position] {
+        let all = league.settings.lineupMode.filterPositions
+        guard let openPositions else { return all }
+        return all.filter(openPositions.contains)
     }
 
     // MARK: - Who's picking
@@ -109,7 +122,11 @@ final class DraftRoomModel {
     func loadPlayers() async {
         guard !isStatic else { return }
         do {
-            players = try await send(.players(league: league.id, query)).players
+            let response = try await send(.players(league: league.id, query))
+            players = response.players
+            openPositions = response.openPositions
+            // A filter for a position the team can't fill anymore would show nobody.
+            if let position = query.position, !filterPositions.contains(position) { query.position = nil }
         } catch {
             problem = error.message
         }
@@ -121,7 +138,8 @@ final class DraftRoomModel {
             record(pick)
             if let playerID = pick.playerID {
                 players.removeAll { $0.id == playerID }
-                if players.count < Self.refillThreshold { await loadPlayers() }
+                // The user's own pick can change who fits their roster.
+                if pick.slot.teamID == myTeamID || players.count < Self.refillThreshold { await loadPlayers() }
             }
         case .onTheClock(let slot, let deadline):
             draft?.currentPick = slot
@@ -151,7 +169,8 @@ final class DraftRoomModel {
             draft = try await send(.makePick(player.id, league: league.id))
             players.removeAll { $0.id == player.id }
             problem = nil
-            if players.count < Self.refillThreshold { await loadPlayers() }
+            // The pick can change who fits the roster.
+            await loadPlayers()
         } catch {
             // Whatever went wrong (someone else picked him, the clock ran
             // out), the server knows best. Reload first so the message stays.

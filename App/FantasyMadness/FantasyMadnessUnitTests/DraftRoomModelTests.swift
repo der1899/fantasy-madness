@@ -106,6 +106,34 @@ struct DraftRoomModelTests {
         #expect(model.draft?.pickDeadline == deadline)
     }
 
+    @Test("The player list asks for players who fit the user's roster; filters shrink to the open positions")
+    func fitsRoster() async throws {
+        let fixture = Fixture()
+        let open = Mutex<[Position]?>(nil)
+        let available = players(5)
+        let server = StubServer()
+        let model = try await model(fixture, server, FakeLiveServer())
+        server.reply { request in
+            request.url?.path().hasSuffix("/players") == true
+                ? .json(200, ServerJSON.encode(PlayerListResponse(total: 5, players: available, openPositions: open.withLock { $0 })))
+                : .json(200, ServerJSON.encode(fixture.draft(picks: 0)))
+        }
+        await model.reload()
+        let request = try #require(server.received.last { $0.url?.path().hasSuffix("/players") == true })
+        let items = URLComponents(url: try #require(request.url), resolvingAgainstBaseURL: false)?.queryItems ?? []
+        #expect(items.contains(URLQueryItem(name: "fitsTeam", value: fixture.mine.id.uuidString)))
+        #expect(model.openPositions == nil)
+        #expect(model.filterPositions == [.pointGuard, .shootingGuard, .smallForward, .powerForward, .center])
+
+        // The bench fills up with no center: only C is left, and a PG filter clears.
+        model.query.position = .pointGuard
+        open.withLock { $0 = [.center] }
+        await model.loadPlayers()
+        #expect(model.openPositions == [.center])
+        #expect(model.filterPositions == [.center])
+        #expect(model.query.position == nil)
+    }
+
     @Test("Picking sends the player and shows the server's answer; a refused pick reloads")
     func pick() async throws {
         let fixture = Fixture()

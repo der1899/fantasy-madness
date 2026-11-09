@@ -164,6 +164,40 @@ struct PlayerTests {
         }
     }
 
+    @Test("fitsTeam shows only players with a place on that roster, and the open positions")
+    func fitsTeam() async throws {
+        try await withTestApp { app in
+            var settings = LeagueSettings.defaults(teamCount: 10)
+            settings.lineupMode = .strict
+            settings.rosterSize = 10
+            let (auth, league) = try await setUp(app, settings: settings)
+            let team = try #require(league.teams.first)
+
+            // An empty roster has room for anyone.
+            let open = try await list(app, league, as: auth, query: "?fitsTeam=\(team.id)")
+            #expect(open.total == 884)
+            #expect(open.openPositions == nil)
+
+            // 9 of 10 drafted with no center (RULES.md §4): only centers fit.
+            let picks = MockTournament(seed: 7).players.filter { $0.position != .center }.prefix(9)
+            for (index, player) in picks.enumerated() {
+                let slot: RosterSlot = index < 4 ? .starter(index) : .bench
+                try await RosterEntryRecord(leagueID: league.id, teamID: team.id, entry: RosterEntry(playerID: player.id, slot: slot)).create(on: app.db)
+            }
+            let centers = try await list(app, league, as: auth, query: "?fitsTeam=\(team.id)&available=true&limit=200")
+            #expect(centers.openPositions == [.center])
+            #expect(centers.total == 68 * 2)
+            #expect(centers.players.allSatisfy { $0.position == .center })
+
+            // Without the filter, the list is unchanged.
+            #expect(try await list(app, league, as: auth, query: "?available=true").total == 884 - 9)
+
+            try await app.testing().test(.GET, "leagues/\(league.id)/players?fitsTeam=\(UUID())", beforeRequest: { $0.authorize(auth) }) { res in
+                #expect(res.status == .notFound)
+            }
+        }
+    }
+
     @Test("Non-members, unknown players, and a missing tournament are 404s")
     func notFound() async throws {
         try await withTestApp { app in

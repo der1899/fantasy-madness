@@ -28,6 +28,9 @@ struct PlayerController: RouteCollection {
         var available: Bool?
         /// Case-insensitive match on the player's or school's name.
         var search: String?
+        /// Only players with a place on this team's roster (RULES.md §4), as
+        /// the draft allows. The response lists the positions still open.
+        var fitsTeam: UUID?
         var limit: Int?
         var offset: Int?
     }
@@ -40,6 +43,10 @@ struct PlayerController: RouteCollection {
         let pool = data.pool
         let owned = Set(league.owners.keys)
         let search = query.search?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+        let fitsRoster = try query.fitsTeam.map { teamID in
+            guard let roster = league.rosters[teamID] else { throw Abort(.notFound, reason: "Team not found.") }
+            return roster
+        }
 
         let matches = data.players.filter { player in
             guard let school = pool.ncaaTeams[player.ncaaTeamID] else { return false }
@@ -47,6 +54,7 @@ struct PlayerController: RouteCollection {
             if let id = query.school, school.id != id { return false }
             if let eliminated = query.eliminated, school.isEliminated != eliminated { return false }
             if let available = query.available, owned.contains(player.id) == available { return false }
+            if let fitsRoster, !league.settings.canPlace(player, in: fitsRoster) { return false }
             if !search.isEmpty, !player.name.lowercased().contains(search), !school.name.lowercased().contains(search) {
                 return false
             }
@@ -58,7 +66,8 @@ struct PlayerController: RouteCollection {
 
         let limit = min(max(query.limit ?? PlayerListResponse.defaultLimit, 1), PlayerListResponse.maximumLimit)
         let offset = max(query.offset ?? 0, 0)
-        return PlayerListResponse(total: summaries.count, players: Array(summaries.dropFirst(offset).prefix(limit)))
+        return PlayerListResponse(total: summaries.count, players: Array(summaries.dropFirst(offset).prefix(limit)),
+                                  openPositions: fitsRoster.flatMap { league.settings.openPositions(in: $0) })
     }
 
     @Sendable

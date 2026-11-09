@@ -117,6 +117,8 @@ nonisolated struct PlayerQuery: Equatable, Sendable {
     var available: Bool?
     /// `false` hides eliminated players.
     var eliminated: Bool?
+    /// Only players with a place on this team's roster (RULES.md §4).
+    var fitsTeam: UUID?
     var limit = PlayerListResponse.defaultLimit
     var offset = 0
 
@@ -127,6 +129,7 @@ nonisolated struct PlayerQuery: Equatable, Sendable {
         if !trimmed.isEmpty { items.append(URLQueryItem(name: "search", value: trimmed)) }
         if let available { items.append(URLQueryItem(name: "available", value: String(available))) }
         if let eliminated { items.append(URLQueryItem(name: "eliminated", value: String(eliminated))) }
+        if let fitsTeam { items.append(URLQueryItem(name: "fitsTeam", value: fitsTeam.uuidString)) }
         return items
     }
 }

@@ -19,6 +19,32 @@ extension LeagueSettings {
         return benchCount < benchSize ? .bench : nil
     }
 
+    /// Whether `player` has a place on `roster` (RULES.md §4): an empty starter
+    /// slot he can fill, or an open bench spot. The draft only allows these picks.
+    public func canPlace(_ player: Player, in roster: Roster) -> Bool {
+        placement(for: player, in: roster) != nil
+    }
+
+    /// The positions a new player could fill on `roster`: `nil` while the bench
+    /// has room, since any position fits there. Once the bench is full, only the
+    /// open starter slots' positions, without repeats; empty when the roster
+    /// is full.
+    public func openPositions(in roster: Roster) -> [Position]? {
+        let benchCount = roster.entries.count(where: { !$0.slot.isStarter })
+        if roster.entries.count < rosterSize, benchCount < benchSize { return nil }
+        guard roster.entries.count < rosterSize else { return [] }
+
+        let filledSlots = Set(roster.entries.compactMap { entry -> Int? in
+            if case .starter(let index) = entry.slot { return index }
+            return nil
+        })
+        var open: [Position] = []
+        for (index, slot) in lineupMode.starterPositions.enumerated() where !filledSlots.contains(index) && !open.contains(slot) {
+            open.append(slot)
+        }
+        return open
+    }
+
     /// The roster with `player` added (RULES.md §7): in the first empty starter
     /// slot he can fill, otherwise on the bench.
     ///

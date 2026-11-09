@@ -144,10 +144,15 @@ public struct PlayerListResponse: Codable, Sendable, Hashable {
     /// Players matching the filters, before `limit` and `offset`.
     public var total: Int
     public var players: [PlayerSummary]
+    /// With a `fitsTeam` filter: the positions that team can still fill once
+    /// its bench is full (`LeagueSettings.openPositions(in:)`). `nil` when any
+    /// position fits, or without the filter.
+    public var openPositions: [Position]?
 
-    public init(total: Int, players: [PlayerSummary]) {
+    public init(total: Int, players: [PlayerSummary], openPositions: [Position]? = nil) {
         self.total = total
         self.players = players
+        self.openPositions = openPositions
     }
 
     public static let defaultLimit = 50

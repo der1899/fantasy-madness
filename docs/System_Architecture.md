@@ -196,7 +196,7 @@ REST, then resumes listening.
 | Draft (members only) | `GET /leagues/{id}/draft`, `POST /leagues/{id}/draft/start` (commissioner), `POST /leagues/{id}/draft/picks` (owner on the clock), `POST /leagues/{id}/draft/force-autopick` (commissioner) |
 | Rosters (members view; owner changes) | `GET /leagues/{id}/teams/{teamID}`, `PUT …/lineup`, `POST …/drop`, `POST …/add` (instant pickup) |
 | Waivers | `GET /leagues/{id}/waivers` (order, your claims, last results), `GET/POST /leagues/{id}/waiver-claims`, `DELETE …/waiver-claims/{claimID}`, `PUT …/waiver-claims/order` |
-| Players (members only) | `GET /leagues/{id}/players?position=&school=&eliminated=&search=&limit=&offset=` `available=true|false`, `GET /leagues/{id}/players/{playerID}` |
+| Players (members only) | `GET /leagues/{id}/players?position=&school=&eliminated=&search=&limit=&offset=` `available=true|false` `fitsTeam={teamID}` (only players with a place on that roster; the response adds `openPositions` once its bench is full), `GET /leagues/{id}/players/{playerID}` |
 | Tournament, standings | `GET /tournament`, `GET /tournament/bracket`, `GET /leagues/{id}/standings` (rank, starter and bench points, points by round, players alive, projected points remaining from starters, champions once complete) |
 | Admin / simulation (`SIMULATION_MODE=true` only) | `POST /admin/sim/start {seed, force}`, `GET /admin/sim`, `POST /admin/sim/advance {mode: nextEvent \| endOfRound \| hours \| endOfTournament}`, `POST /admin/sim/speed {speed}`, `POST /admin/sim/stat-correction` |
 
