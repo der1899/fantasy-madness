@@ -46,7 +46,8 @@ struct LeagueTabView: View {
     private func tabs(for league: LeagueResponse) -> some View {
         TabView(selection: $selection) {
             Tab("My Team", systemImage: "person.crop.square", value: .team) {
-                LeagueTab(title: "My Team") {
+                // The team page titles itself with the team's name and points.
+                LeagueTab(title: nil) {
                     TeamScreen(league: league)
                 }
             }
@@ -86,16 +87,22 @@ struct LeagueTabView: View {
     }
 }
 
-/// One league tab: its own navigation stack with the league switcher.
+/// One league tab: its own navigation stack with the league switcher. A
+/// `nil` title leaves the title to the content.
 struct LeagueTab<Content: View>: View {
-    let title: String
+    let title: String?
     @ViewBuilder let content: Content
 
     var body: some View {
         NavigationStack {
-            content
-                .navigationTitle(title)
-                .toolbar { LeagueSwitcher() }
+            if let title {
+                content
+                    .navigationTitle(title)
+                    .toolbar { LeagueSwitcher() }
+            } else {
+                content
+                    .toolbar { LeagueSwitcher() }
+            }
         }
     }
 }

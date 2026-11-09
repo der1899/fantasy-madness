@@ -92,6 +92,7 @@ struct WaiversView: View {
                 ProgressView().frame(maxWidth: .infinity)
             }
         }
+        .themedBackground()
         .navigationTitle("Waivers")
         .toolbar {
             if model.waivers?.myClaims.isEmpty == false {

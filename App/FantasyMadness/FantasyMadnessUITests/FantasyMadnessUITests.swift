@@ -109,7 +109,7 @@ final class FantasyMadnessUITests: XCTestCase {
         XCTAssertTrue(firstDraftButton.waitForExistence(timeout: 15))
         firstDraftButton.tap()
         tapDialogButton("label BEGINSWITH 'Draft ' AND NOT (identifier BEGINSWITH 'draft-')")
-        XCTAssertTrue(app.buttons["My Picks"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["By Team"].waitForExistence(timeout: 5))
         for _ in 0..<15 where !app.tabBars.buttons["Standings"].exists {
             let commissioner = app.buttons["Commissioner"]
             guard commissioner.waitForExistence(timeout: 10) else { break }

@@ -3,11 +3,14 @@ import SwiftUI
 @main
 struct FantasyMadnessApp: App {
     @State private var session = Self.makeSession()
+    @AppStorage(AppTheme.storageKey) private var theme = AppTheme.hardwood
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(session)
+                .environment(\.appTheme, theme)
+                .tint(theme.accent)
                 // Check a saved login once at launch.
                 .task { await session.restore() }
         }

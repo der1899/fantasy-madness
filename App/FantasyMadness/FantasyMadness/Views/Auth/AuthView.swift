@@ -76,6 +76,7 @@ struct AuthView: View {
                     .accessibilityIdentifier("submit")
                 }
             }
+            .themedBackground()
             .navigationTitle("Fantasy Madness")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

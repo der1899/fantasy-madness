@@ -77,3 +77,6 @@ App/.derived/
 
 # macOS Finder metadata
 .DS_Store
+
+# Project scratch space: screenshots, test results, logs
+/tmp/

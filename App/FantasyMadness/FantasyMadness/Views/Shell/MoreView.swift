@@ -7,6 +7,7 @@ struct MoreView: View {
     @Environment(Session.self) private var session
     @State private var showingServerSettings = false
     @State private var confirmingSignOut = false
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
         NavigationStack {
@@ -35,6 +36,11 @@ struct MoreView: View {
                         }
                 }
                 Section("App") {
+                    NavigationLink {
+                        AppearanceView()
+                    } label: {
+                        LabeledContent("Appearance", value: theme.label)
+                    }
                     Button {
                         showingServerSettings = true
                     } label: {
@@ -43,6 +49,7 @@ struct MoreView: View {
                     .foregroundStyle(.primary)
                 }
             }
+            .themedBackground()
             .navigationTitle("More")
             .toolbar { LeagueSwitcher() }
             .sheet(isPresented: $showingServerSettings) {

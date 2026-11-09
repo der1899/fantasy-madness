@@ -71,6 +71,7 @@ struct LeagueSetupView: View {
                 }
             }
         }
+        .themedBackground()
         .disabled(isWorking)
         .refreshable { perform { try await leagues.refresh(league.id) } }
         .confirmationDialog("Start the draft?", isPresented: $confirmingStart, titleVisibility: .visible) {

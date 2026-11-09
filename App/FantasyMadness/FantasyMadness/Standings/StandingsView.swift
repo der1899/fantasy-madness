@@ -94,6 +94,7 @@ struct StandingsView: View {
                 ProgressView().frame(maxWidth: .infinity)
             }
         }
+        .themedBackground()
         .navigationDestination(for: StandingRow.self) { row in
             StandingTeamScreen(league: model.league, row: row)
         }
@@ -106,6 +107,7 @@ struct StandingRowView: View {
     let row: StandingRow
     let isMine: Bool
     @ScaledMetric(relativeTo: .title3) private var rankWidth = 32.0
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
         HStack(spacing: 12) {
@@ -115,7 +117,7 @@ struct StandingRowView: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     Text(row.team.name).font(.body.weight(isMine ? .bold : .regular))
-                    if isMine { Text("You").font(.caption).foregroundStyle(.tint) }
+                    if isMine { Text("You").font(.caption).foregroundStyle(theme.highlight) }
                 }
                 Text("\(row.playersAlive) alive · \(points(row.projectedPointsRemaining)) left · bench \(points(row.benchPoints))")
                     .font(.caption)
@@ -143,9 +145,7 @@ struct StandingTeamScreen: View {
 
     var body: some View {
         TeamView(model: TeamModel(league: league, teamID: row.team.id, session: session, live: live, leagues: leagues),
-                 rounds: row.pointsByRound)
-            .navigationTitle(row.team.name)
-            .navigationBarTitleDisplayMode(.inline)
+                 rounds: row.pointsByRound, fallbackTitle: row.team.name)
     }
 }
 

@@ -29,6 +29,7 @@ struct PlayerDetailView: View {
                 ProgressView().frame(maxWidth: .infinity)
             }
         }
+        .themedBackground()
         .navigationTitle(detail?.player.name ?? name ?? "Player")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await load() }

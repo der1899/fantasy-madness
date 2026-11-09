@@ -7,7 +7,7 @@ struct DraftRoomView: View {
     enum Pane: String, CaseIterable, Identifiable {
         case players = "Players"
         case board = "Board"
-        case mine = "My Picks"
+        case byTeam = "By Team"
         var id: Self { self }
     }
 
@@ -17,6 +17,8 @@ struct DraftRoomView: View {
     @State private var confirming: PlayerSummary?
     @State private var confirmingAutoPick = false
     @State private var shownPlayer: PlayerSelection?
+    /// The team shown in By Team; `nil` means the user's own.
+    @State private var viewedTeamID: UUID?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,6 +30,11 @@ struct DraftRoomView: View {
             }
             .pickerStyle(.segmented)
             .padding(.horizontal)
+            if pane == .players {
+                PositionFilterBar(selection: $model.query.position, positions: model.league.settings.lineupMode.filterPositions)
+                    .padding(.horizontal)
+                    .padding(.top, 8)
+            }
 
             if let problem = model.problem {
                 Label(problem, systemImage: "exclamationmark.triangle")
@@ -40,9 +47,10 @@ struct DraftRoomView: View {
             switch pane {
             case .players: playersList
             case .board: DraftBoardList(model: model) { shownPlayer = $0 }
-            case .mine: myPicksList
+            case .byTeam: byTeamList
             }
         }
+        .themedBackground()
         .toolbar {
             if model.isCommissioner, model.draft?.currentPick != nil {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -95,29 +103,30 @@ struct DraftRoomView: View {
         }
         .listStyle(.plain)
         .searchable(text: $model.query.search, prompt: "Player or school")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Picker("Position", selection: $model.query.position) {
-                        Text("All Positions").tag(Position?.none)
-                        ForEach(model.league.settings.lineupMode.filterPositions, id: \.self) { position in
-                            Text(position.rawValue).tag(Optional(position))
-                        }
-                    }
-                } label: {
-                    Label(model.query.position?.rawValue ?? "Position", systemImage: "line.3.horizontal.decrease")
-                }
-            }
-        }
     }
 
-    private var myPicksList: some View {
-        List {
-            if model.myPicks.isEmpty {
-                ContentUnavailableView("No Picks Yet", systemImage: "person.crop.square",
-                                       description: Text(model.picksUntilMyTurn.map { $0 == 0 ? "You're on the clock." : "Your next pick is \($0) away." } ?? ""))
+    /// The team By Team shows: the chosen one, else the user's, else the first.
+    private var shownTeamID: UUID? {
+        viewedTeamID ?? model.myTeamID ?? model.draftTeams.first?.id
+    }
+
+    private var byTeamList: some View {
+        let teamID = shownTeamID
+        let picks = teamID.map(model.picks(for:)) ?? []
+        return List {
+            Picker("Team", selection: Binding { shownTeamID } set: { viewedTeamID = $0 }) {
+                ForEach(model.draftTeams, id: \.id) { team in
+                    Text(team.id == model.myTeamID ? "My Team" : team.name).tag(Optional(team.id))
+                }
             }
-            ForEach(model.myPicks, id: \.slot.overall) { pick in
+            .pickerStyle(.menu)
+            if picks.isEmpty {
+                ContentUnavailableView("No Picks Yet", systemImage: "person.crop.square",
+                                       description: Text(teamID == model.myTeamID
+                                                         ? model.picksUntilMyTurn.map { $0 == 0 ? "You're on the clock." : "Your next pick is \($0) away." } ?? ""
+                                                         : ""))
+            }
+            ForEach(picks, id: \.slot.overall) { pick in
                 DraftPickRow(pick: pick, detail: "Round \(pick.slot.round), pick \(pick.slot.pickInRound) · #\(pick.slot.overall)") {
                     shownPlayer = $0
                 }
@@ -131,6 +140,7 @@ struct DraftRoomView: View {
 struct OnTheClockCard: View {
     let model: DraftRoomModel
     var connection: LiveConnection.Status = .connected
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -138,7 +148,7 @@ struct OnTheClockCard: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(model.isMyTurn ? "You're on the clock" : "On the clock")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(model.isMyTurn ? Color.accentColor : .secondary)
+                        .foregroundStyle(model.isMyTurn ? theme.highlight : .secondary)
                         .textCase(.uppercase)
                     Spacer()
                     Text("Round \(current.round) · Pick \(current.pickInRound) · #\(current.overall)")
@@ -176,7 +186,7 @@ struct OnTheClockCard: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(model.isMyTurn ? .regular.tint(.accentColor.opacity(0.25)) : .regular, in: .rect(cornerRadius: 20))
+        .glassEffect(model.isMyTurn ? .regular.tint(theme.highlight.opacity(0.25)) : .regular, in: .rect(cornerRadius: 20))
         .accessibilityElement(children: .combine)
     }
 }
@@ -223,9 +233,10 @@ struct DraftPlayerRow: View {
 
     private var details: some View {
         HStack(spacing: 12) {
+            PositionBadge(position: player.position)
             VStack(alignment: .leading, spacing: 2) {
                 Text(player.name).font(.body.weight(.medium))
-                Text("\(player.position.rawValue) · \(player.school.name) · \(player.school.seed) seed")
+                Text("\(player.school.name) · \(player.school.seed) seed")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Text("\(player.seasonAverages.points.formatted(.number.precision(.fractionLength(1)))) PPG · \(player.seasonAverages.rebounds.formatted(.number.precision(.fractionLength(1)))) RPG · \(player.seasonAverages.assists.formatted(.number.precision(.fractionLength(1)))) APG")
@@ -272,7 +283,7 @@ struct DraftBoardList: View {
     }
 }
 
-/// A pick on the board or in My Picks: the player and his position, tappable
+/// A pick on the board or in By Team: the player and his position, tappable
 /// for his details. Skipped picks aren't tappable.
 struct DraftPickRow: View {
     let pick: DraftPickResponse
@@ -304,11 +315,7 @@ struct DraftPickRow: View {
             HStack(spacing: 6) {
                 Text(pick.playerName ?? "Skipped (no player fit)")
                 if let position = pick.position {
-                    Text(position.rawValue)
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(.quaternary, in: .capsule)
+                    PositionBadge(position: position)
                 }
             }
             Text(detail)

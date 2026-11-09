@@ -28,6 +28,7 @@ struct LeagueSettingsView: View {
                 }
             }
         }
+        .themedBackground()
         .navigationTitle("League Settings")
         .toolbar {
             if canEdit {

@@ -8,7 +8,9 @@ struct PlayerSummaryDetails: View {
 
     var body: some View {
         Section {
-            LabeledContent("Position", value: player.position.rawValue)
+            LabeledContent("Position") {
+                PositionBadge(position: player.position)
+            }
             LabeledContent("School", value: player.school.name)
             LabeledContent("Seed", value: "\(player.school.seed) (\(player.school.region))")
             if player.school.isEliminated {

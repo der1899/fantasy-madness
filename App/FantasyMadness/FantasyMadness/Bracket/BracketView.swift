@@ -87,6 +87,7 @@ struct BracketView: View {
                 ProgressView().frame(maxWidth: .infinity)
             }
         }
+        .themedBackground()
         .refreshable { await model.reload() }
         .task { await model.run() }
     }

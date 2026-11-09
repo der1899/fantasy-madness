@@ -71,8 +71,14 @@ final class DraftRoomModel {
         return order.first { $0.overall >= current.overall && $0.teamID == myTeamID }.map { $0.overall - current.overall }
     }
 
-    var myPicks: [DraftPickResponse] {
-        draft?.picks.filter { $0.slot.teamID == myTeamID && $0.playerID != nil } ?? []
+    /// The league's teams in draft order.
+    var draftTeams: [TeamResponse] {
+        (draft?.teams ?? league.teams).sorted { ($0.draftPosition ?? .max) < ($1.draftPosition ?? .max) }
+    }
+
+    /// A team's picks so far, skipped picks left out.
+    func picks(for teamID: UUID) -> [DraftPickResponse] {
+        draft?.picks.filter { $0.slot.teamID == teamID && $0.playerID != nil } ?? []
     }
 
     // MARK: - Loading and live updates

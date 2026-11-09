@@ -54,9 +54,7 @@ struct LeagueSettingsForm: View {
         } header: {
             Text("Scoring")
         } footer: {
-            if settings.seedMultiplier.isEnabled {
-                Text("A 1 seed scores ×1; each seed line below adds \(settings.seedMultiplier.value.formatted()), so a 16 seed scores ×\(settings.seedMultiplier.factor(forSeed: 16).formatted()).")
-            }
+            seedMultiplierExplanation
         }
 
         Section("Draft") {
@@ -85,6 +83,25 @@ struct LeagueSettingsForm: View {
                     Label(problem.message, systemImage: "exclamationmark.triangle").foregroundStyle(.red)
                 }
             }
+        }
+    }
+
+    /// Explains the seed multiplier with a worked example (RULES.md §5.2).
+    @ViewBuilder
+    private var seedMultiplierExplanation: some View {
+        let multiplier = settings.seedMultiplier
+        if multiplier.isEnabled {
+            let exampleSeed = 12
+            let examplePoints: Decimal = 10
+            let factor = multiplier.factor(forSeed: exampleSeed)
+            Text("""
+                Lower seeds score more. A 1 seed's points count ×1, and each seed line lower adds \
+                \(multiplier.value.formatted()), up to ×\(multiplier.factor(forSeed: 16).formatted()) for a 16 seed. \
+                For example, \(examplePoints.formatted()) points from a \(exampleSeed) seed count as \
+                \(examplePoints.formatted()) × \(factor.formatted()) = \((examplePoints * factor).formatted()).
+                """)
+        } else {
+            Text("Every player's points count the same, whatever their seed.")
         }
     }
 

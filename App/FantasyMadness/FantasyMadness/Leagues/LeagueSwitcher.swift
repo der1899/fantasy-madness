@@ -54,6 +54,7 @@ struct NoLeaguesView: View {
                 Button("Join with Code") { leagues.sheet = .join }
                     .buttonStyle(.glass)
             }
+            .themedBackground()
             .navigationTitle("Fantasy Madness")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

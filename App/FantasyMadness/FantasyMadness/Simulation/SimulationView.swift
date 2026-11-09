@@ -19,6 +19,7 @@ struct SimulationView: View {
                 Color.clear.onAppear { model = SimulationModel(session: session, leagues: leagues) }
             }
         }
+        .themedBackground()
         .navigationTitle("Simulation")
         .toolbar {
             if showsDoneButton {

@@ -18,10 +18,13 @@ struct PlayersView: View {
     var body: some View {
         List {
             Section {
-                Picker("Show", selection: $model.ownership) {
-                    ForEach(PlayersModel.Ownership.allCases) { Text($0.rawValue).tag($0) }
+                VStack(spacing: 8) {
+                    Picker("Show", selection: $model.ownership) {
+                        ForEach(PlayersModel.Ownership.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    PositionFilterBar(selection: $model.query.position, positions: model.league.settings.lineupMode.filterPositions)
                 }
-                .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
             }
@@ -63,6 +66,7 @@ struct PlayersView: View {
                 }
             }
         }
+        .themedBackground()
         .searchable(text: $model.query.search, prompt: "Player or school")
         .navigationDestination(for: PlayerSelection.self) { selection in
             PlayerDetailView(league: model.league, playerID: selection.id, name: selection.name)
@@ -70,10 +74,6 @@ struct PlayersView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    Picker("Position", selection: $model.query.position) {
-                        Text("All Positions").tag(Position?.none)
-                        ForEach(model.league.settings.lineupMode.filterPositions, id: \.self) { Text($0.rawValue).tag(Optional($0)) }
-                    }
                     Toggle("Hide Eliminated", isOn: hideEliminated)
                 } label: {
                     Label("Filter", systemImage: "line.3.horizontal.decrease")
@@ -128,10 +128,11 @@ struct PlayerListRow: View {
     var body: some View {
         HStack(spacing: 12) {
             NavigationLink(value: PlayerSelection(id: player.id, name: player.name)) {
-                HStack {
+                HStack(spacing: 12) {
+                    PositionBadge(position: player.position)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(player.name).font(.body.weight(.medium))
-                        Text("\(player.position.rawValue) · \(player.school.name) · \(player.school.seed) seed")
+                        Text("\(player.school.name) · \(player.school.seed) seed")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         if let owner {

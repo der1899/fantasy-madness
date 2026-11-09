@@ -7,12 +7,16 @@ struct TeamView: View {
     @State var model: TeamModel
     /// From the standings: this team's points in each scoring round so far.
     var rounds: [RoundPoints] = []
+    /// The title until the team loads; then it's "Team – 123.4 Points".
+    var fallbackTitle = "My Team"
     @State private var confirmingDrop: PlayerSummary?
 
     var body: some View {
         List {
             if let team = model.team {
-                header(team)
+                if team.openSpots > 0 || model.problem != nil {
+                    header(team)
+                }
                 if !rounds.isEmpty, model.draft == nil {
                     Section("Points by Round") {
                         ForEach(rounds, id: \.round) { round in
@@ -37,10 +41,24 @@ struct TeamView: View {
                 ProgressView().frame(maxWidth: .infinity)
             }
         }
+        .themedBackground()
         .navigationDestination(for: PlayerSelection.self) { selection in
             PlayerDetailView(league: model.league, playerID: selection.id, name: selection.name)
         }
-        .toolbar { editToolbar }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar {
+            // A custom large title so long team names wrap instead of truncating.
+            ToolbarItem(placement: .largeTitle) {
+                Text(title)
+                    .font(.largeTitle.weight(.bold))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            editToolbar
+        }
         .refreshable { await model.reload() }
         .confirmationDialog("Drop \(confirmingDrop?.name ?? "")?", isPresented: isConfirmingDrop, titleVisibility: .visible,
                             presenting: confirmingDrop) { player in
@@ -53,6 +71,11 @@ struct TeamView: View {
         .task { await model.run() }
     }
 
+    /// "Team – 123.4 Points" once the team loads.
+    private var title: String {
+        model.team.map { "\($0.team.name) – \(total($0).formatted(.number.precision(.fractionLength(1)))) Points" } ?? fallbackTitle
+    }
+
     private var isConfirmingDrop: Binding<Bool> {
         Binding { confirmingDrop != nil } set: { if !$0 { confirmingDrop = nil } }
     }
@@ -61,8 +84,6 @@ struct TeamView: View {
 
     private func header(_ team: TeamDetailResponse) -> some View {
         Section {
-            LabeledContent("Team", value: team.team.name)
-            LabeledContent("Points so far", value: total(team).formatted(.number.precision(.fractionLength(1))))
             if team.openSpots > 0 {
                 LabeledContent("Open roster spots", value: "\(team.openSpots)")
             }
@@ -199,12 +220,12 @@ struct TeamView: View {
 }
 
 /// A starter slot or bench row: the player, his school, and a lock if his
-/// game has started. Not editing, it opens the player's details.
+/// game has started. Starters show the slot's position badge, bench players
+/// their own. Not editing, it opens the player's details.
 struct SlotRow: View {
     let position: Position?
     let player: RosterPlayer?
     var isEditing = false
-    @ScaledMetric(relativeTo: .caption) private var badgeWidth = 32.0
 
     var body: some View {
         if let player, !isEditing {
@@ -216,12 +237,8 @@ struct SlotRow: View {
 
     private var content: some View {
         HStack(spacing: 12) {
-            if let position {
-                Text(position.rawValue)
-                    .font(.caption.weight(.bold))
-                    .frame(minWidth: badgeWidth)
-                    .padding(.vertical, 4)
-                    .background(.tint.opacity(0.15), in: .capsule)
+            if let badge = position ?? player?.player.position {
+                PositionBadge(position: badge)
             }
             if let player {
                 VStack(alignment: .leading, spacing: 2) {
@@ -271,14 +288,15 @@ struct TeamScreen: View {
         } else {
             ContentUnavailableView("No Roster Yet", systemImage: "person.crop.square",
                                    description: Text("Your players show up here once the draft starts."))
+                .navigationTitle("My Team")
         }
     }
 }
 
 #Preview("Roster") {
-    NavigationStack { TeamView(model: .preview()).navigationTitle("My Team") }
+    NavigationStack { TeamView(model: .preview()) }
 }
 
 #Preview("Editing") {
-    NavigationStack { TeamView(model: .preview(editing: true)).navigationTitle("My Team") }
+    NavigationStack { TeamView(model: .preview(editing: true)) }
 }
