@@ -1,0 +1,739 @@
+# Fantasy Madness — Web Client Plan
+
+> Status: **approved plan; W0 done, W1 next.** Decisions are recorded
+> in §9. Work proceeds in the slices in §7, one review per slice.
+> Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
+> update it (and this file) as these decisions are made.
+
+A browser client for the same Vapor server the iOS app uses. The principles in
+`System_Architecture.md` don't change: **the server is authoritative**, every
+action goes through REST, and the websocket only pushes updates.
+
+## 1. Recommended stack
+
+| Concern | Recommendation | Why |
+| --- | --- | --- |
+| Language | **TypeScript** (strict mode) | Typed request and response shapes play the role FantasyCore's API types play on iOS. |
+| UI library | **React 19** | Large ecosystem; good draft-room and bracket component options. Its model (state in, view out) is close to SwiftUI's. |
+| Build tool | **Vite**, as a plain single-page app | Vapor is already the backend, so no Next.js or server-side rendering is needed. A static app is the simplest to host. |
+| Server data | **TanStack Query** | "The server is authoritative, and a live event tells you to reload over REST" maps directly onto `queryClient.invalidateQueries(...)`. |
+| Routing | **React Router** (or TanStack Router) | Links like `/leagues/:id/draft` and `/leagues/:id/teams/:teamID`. |
+| Checking server responses | **Zod** schemas at the API boundary | FantasyCore's Swift types can't be shared, so responses are checked when they arrive. |
+| Styling | Tailwind CSS plus a headless component kit (Radix or shadcn/ui) | Accessible menus, dialogs, and tabs for lineup slots, the drop picker, and the league switcher. |
+| Tests | Vitest + React Testing Library; **Playwright** for end-to-end | Playwright takes the place of XCUIAutomation and runs against the port 8081 test server, like the iOS UI tests. |
+
+**Alternatives considered:**
+- **SvelteKit or Vue** would also work. React is the default unless there's a preference.
+- **Swift compiled to WebAssembly**, which would let the web app reuse FantasyCore
+  directly, isn't worth it yet: large downloads, immature tooling, and awkward
+  interop with the browser.
+
+### 1.1 TanStack Query — server data
+
+Holds everything the server owns: leagues, the draft room, rosters, players,
+standings, the bracket. It takes the place of the iOS `@Observable` stores'
+"load, then replace with the server's answer" code. Screens never keep their
+own copy of server data in React state.
+
+- **Query keys mirror the REST paths**, so a live event or a mutation can
+  name exactly what to reload:
+
+  | Key | Endpoint |
+  | --- | --- |
+  | `['me']` | `GET /me` |
+  | `['leagues']` | `GET /leagues` |
+  | `['league', leagueID]` | `GET /leagues/{id}` |
+  | `['league', leagueID, 'draft']` | `GET /leagues/{id}/draft` |
+  | `['league', leagueID, 'team', teamID]` | `GET /leagues/{id}/teams/{teamID}` (and `…/rounds`) |
+  | `['league', leagueID, 'players', filters]` | `GET /leagues/{id}/players?…` |
+  | `['league', leagueID, 'player', playerID]` | `GET /leagues/{id}/players/{playerID}` |
+  | `['league', leagueID, 'waivers']` | `GET /leagues/{id}/waivers` |
+  | `['league', leagueID, 'standings']` | `GET /leagues/{id}/standings` |
+  | `['league', leagueID, 'game', gameID]` | `GET /leagues/{id}/games/{gameID}` |
+  | `['tournament']`, `['tournament', 'bracket']` | `GET /tournament`, `GET /tournament/bracket` |
+  | `['sim']` | `GET /admin/sim` |
+
+- **Reads** use `useQuery`. The Players list uses `useInfiniteQuery` with
+  `limit=50` and `offset`, matching the iOS paging.
+- **Actions** use `useMutation`. When the server answers with the new state
+  (settings, start draft, draft picks, which return the whole draft room), the
+  answer goes straight into the cache with `setQueryData`. Otherwise the
+  mutation invalidates the affected keys. **No optimistic updates:** the server
+  is authoritative, so the screen changes only after it agrees.
+- **Refused actions** (a pick that's no longer legal, a player who was just
+  taken) show the server's `reason` and `details`, then invalidate, like the
+  iOS "a refused pick reloads and shows the server's reason".
+- **Live updates** (§6) call `invalidateQueries` for each event. A resync
+  (gap or resubscribe) invalidates everything under `['league', leagueID]`
+  and `['tournament']`.
+- **Freshness:** the websocket keeps data current, so `staleTime` is long
+  (minutes). `refetchOnWindowFocus` stays on as a safety net, the web
+  equivalent of iOS reloading when the app returns to the foreground.
+- **Signing out on a 401:** a global `QueryCache`/`MutationCache` `onError`
+  clears the token and the whole cache, then sends the user to sign in with a
+  notice, matching `Session` on iOS.
+- The React Query Devtools panel is included in development builds only.
+
+### 1.2 Zod — the API's shapes, checked at runtime
+
+The TypeScript stand-in for FantasyCore's `Codable` types. Every response is
+parsed before it reaches the cache, so a mismatch with the server fails loudly
+in one place instead of showing `undefined` deep in a screen.
+
+- **One schema file per FantasyCore API file:** `src/api/schemas/draft.ts`
+  mirrors `FantasyCore/API/DraftAPI.swift`, `auth.ts` mirrors `AuthAPI.swift`,
+  and so on. Types come from the schemas, so nothing is written twice:
+
+  ```ts
+  export const Position = z.enum(['PG', 'SG', 'SF', 'PF', 'C', 'G', 'F'])
+  export const LeagueStatus = z.enum(['setup', 'drafting', 'active', 'complete'])
+
+  export const DraftSlot = z.object({
+      round: z.number().int(),
+      pickInRound: z.number().int(),
+      overall: z.number().int(),
+      teamID: z.string(),
+  })
+
+  export const DraftResponse = z.object({
+      status: LeagueStatus,
+      teams: z.array(TeamResponse),
+      rounds: z.number().int(),
+      picks: z.array(DraftPickResponse),
+      currentPick: DraftSlot.optional(),
+      pickDeadline: z.iso.datetime().pipe(z.coerce.date()).optional(),
+      isComplete: z.boolean(),
+  })
+  export type DraftResponse = z.infer<typeof DraftResponse>
+  ```
+
+- **Swift encoding rules to copy exactly:**
+  - Swift leaves out `nil` optionals, so they're `.optional()`, not `.nullable()`.
+  - Dates are ISO 8601 text; convert them to `Date` in the schema.
+  - UUIDs are uppercase strings. Treat them as opaque IDs and never change their case.
+  - String enums (`Position`, `LeagueStatus`, `LineupMode`) use their raw values.
+- **Live messages:** `LiveMessage` is a `z.discriminatedUnion('type', …)` over
+  every `LiveEvent`, each with its own `payload` schema, so a `switch` on
+  `message.type` is fully typed. `LiveChannel` is a string matched as
+  `"tournament"` or `"league:<id>"`.
+- **Errors:** `APIErrorResponse` (`error`, `reason`, `details`, `code`) is
+  parsed from every non-2xx body and becomes an `APIClientError`, the same
+  shape iOS shows. If a body doesn't parse (for example, a proxy error page),
+  the user sees a generic message.
+- **A response that fails to parse is a bug, not a user error:** log the Zod
+  issues to the console and show the generic message, as iOS does for decoding
+  failures.
+- **Forms:** Zod checks only the shape of input (required fields, whole
+  numbers). Game rules stay on the server (§5), whose `details` lines appear
+  next to the form.
+
+### 1.3 React Router — screens and URLs
+
+URLs are something iOS doesn't have: links can be shared and bookmarked, and
+the browser's Back button works. The route tree follows the iOS tabs:
+
+```
+/login, /signup
+/join/:code                          invite link: preview, then join (GET/POST /invites/{code})
+/                                    redirects to the last league, or the welcome screen
+/leagues/new
+/leagues/:leagueID                   league layout: header with league switcher + tab bar
+    team                             My Team (default)
+    team/:teamID                     another team's roster and points by round
+    players                          ?position=&available=&search=&eliminated=
+    players/:playerID                player detail
+    draft                            setup / draft room / standings, by league status
+    bracket                          ?round=
+    bracket/games/:gameID            box scores
+    more/settings | more/waivers | more/account | more/simulation
+```
+
+- **A signed-in layout route** checks `GET /me` once and sends signed-out
+  visitors to `/login?next=<path>`. An invite link opened while signed out
+  comes back to `/join/:code` after sign-in.
+- **The league layout route** subscribes to `league:<id>` for as long as it's
+  on screen, and the bracket routes subscribe to `tournament`, matching
+  `LiveConnection.updates(for:)` on iOS.
+- **Filters live in the URL's search parameters.** The Players filters and the
+  bracket round are part of the query key, so Back, refresh, and shared links
+  all show the same view.
+- **The selected league** is saved in `localStorage`, so `/` opens it next
+  time, like the iOS "remembered between launches".
+- **Lazy-loaded routes:** the simulation panel and player detail load only
+  when opened, which keeps the first download small.
+- **Hosting note:** some web routes share a prefix with the API
+  (`/leagues/:leagueID/team` vs `GET /leagues/{id}`). So the decision is made
+  by what the browser asks for: a `GET` that accepts `text/html` (a page load
+  or refresh) gets `index.html`, and everything else goes to the API. The
+  development proxy does this in `vite.config.ts` (W0); the production server
+  does the same in W11 (§3.2).
+- TanStack Router is the alternative, with type-checked search parameters.
+  React Router is the default because it's more widely used.
+
+### 1.4 Tailwind CSS and Radix — look and behavior
+
+**Tailwind** handles styling with utility classes, and its theme holds the
+design tokens:
+- Status colors used everywhere: Live, Final, Locked, Eliminated, on the clock.
+- Seed and position badges, and the user's own team highlighted in standings
+  and box scores.
+- Dark mode that follows the system setting (`prefers-color-scheme`), as on iOS.
+- Breakpoints for the layout:
+
+  | Screen | Phone width | Desktop |
+  | --- | --- | --- |
+  | Draft room | one column, tabs for board and players | on-the-clock card on top; available players, board, and the user's picks side by side |
+  | Bracket | one round at a time | all rounds as a bracket tree |
+  | Players | list | table with season averages and projected points |
+
+**Radix primitives** (through **shadcn/ui**, which copies the component source
+into `src/components/ui/` instead of adding a runtime library) provide the
+interactive pieces with keyboard support, focus handling, and screen reader
+labels built in. They map to the iOS controls:
+
+| iOS | Web (Radix) |
+| --- | --- |
+| League switcher menu in the toolbar | `DropdownMenu` |
+| Lineup slot menu (players who can play the slot) | `Select` |
+| "Pick someone to drop" sheet | `Dialog` |
+| "Through the Championship" and forced-restart confirmations | `AlertDialog` |
+| "Signed out" and refused-action notices | `Toast` |
+| Stat abbreviation hints | `Tooltip` |
+| Classic bracket layout's round menu | `ToggleGroup` |
+
+What doesn't carry over directly:
+- **Swipe to drop or cancel** becomes a visible Drop or Cancel button (or a row
+  menu), since swiping isn't a desktop gesture.
+- **Drag to reorder waiver claims** isn't in Radix. Start with Move Up / Move
+  Down buttons, which also work by keyboard; add a drag library (`dnd-kit`)
+  later only if wanted.
+- **Bottom tab bar:** plain links (`NavLink`) in a top bar on desktop and a
+  bottom bar on phones, not Radix `Tabs`, because each tab is a URL.
+
+Lists are 50 rows per page, so plain HTML tables are fast enough; no
+virtualized list is needed to start.
+
+### 1.5 Vitest — unit and component tests
+
+Vitest uses the same Vite setup as the app, so tests run in seconds with
+`npm test` from `Web/`. Component tests use React Testing Library in a `jsdom`
+environment. What gets tested:
+
+- **Contract fixtures (§4):** every JSON sample the server tests write is
+  parsed with its Zod schema. This is the test that catches Swift and
+  TypeScript drifting apart.
+- **Live updates:**
+  - The sequence tracker, a pure function, with the same cases as the iOS
+    `LiveSequenceTracker` tests: in order, gap, resubscribe, duplicates.
+  - `LiveConnection` with a fake transport (the web version of
+    `LiveTransport`), with `vi.useFakeTimers()` to check the 1 s to 30 s
+    backoff, pausing when hidden, and closing when nobody listens.
+  - The mapping from each event to the query keys it invalidates (§6).
+- **Ported rules (§5, option 2)**, using cases copied from the Swift tests,
+  such as `Draft.snakeOrder`.
+- **Components:** the API client is passed in through React context (as iOS
+  injects its `APIClient`), so tests use a fake client. No network mocking
+  library is needed. Examples:
+  - Draft buttons appear only on the user's turn.
+  - A refused pick shows the server's `reason` and `details`.
+  - A lineup slot menu offers only unlocked players who can play that slot.
+  - Settings are read-only for anyone but the commissioner, and after the draft starts.
+
+### 1.6 Playwright — end-to-end tests in real browsers
+
+Playwright drives Chromium, Firefox, and **WebKit (Safari's engine)** against a
+real server, filling the role of `FantasyMadnessUITests`.
+
+- **Servers:** the Vapor test server from `Server/scripts/ui-test-server.sh`
+  (port 8081, `Server/ui-tests.sqlite`), never the everyday server on 8080.
+  Playwright's `webServer` setting starts `vite preview` on its own port with
+  its proxy pointed at 8081. As with the iOS UI tests, the suite skips when
+  8081 isn't running, and the `lsof` check in `CLAUDE.md` applies before
+  sending requests.
+- **Each test signs up its own user** with a unique username, so tests don't
+  depend on each other.
+- **Flows that mirror the iOS tests:**
+  - Accounts: sign-up checks, wrong password, sign out.
+  - A full season: create a league, load a tournament from the simulation
+    panel, fill with CPU teams, draft, add with a drop, play the First Four,
+    check the bracket, play to a champion.
+- **New on the web: two players at once.** Playwright can open two separate
+  browser sessions in one test, so two people draft in the same league and
+  each sees the other's pick arrive over the websocket. This tests live
+  updates end to end, which the iOS UI tests can't easily do.
+- **Find elements by role and label** (`getByRole('button', { name: 'Add Landon Hill' })`),
+  which also checks the accessible names from §8. `@axe-core/playwright` runs
+  an accessibility scan on each main screen.
+- **Output:** traces, screenshots, and videos of failures go to `tmp/playwright/`
+  at the repo root (`outputDir` in `playwright.config.ts`), following the
+  `CLAUDE.md` rule for temporary files.
+
+## 2. Repository layout
+
+A `Web/` folder next to `App/` and `Server/`:
+
+```
+Web/
+├── src/app/        # routes, query client, providers (API client, live connection)
+├── src/api/        # fetch client, endpoints, Zod schemas (mirrors FantasyCore/API/*.swift)
+├── src/live/       # websocket connection, sequence tracking (mirrors LiveConnection)
+├── src/features/   # auth, leagues, draft, team, players, waivers, bracket, standings, simulation
+├── src/components/
+└── e2e/            # Playwright tests against the :8081 test server
+```
+
+Add `Web/node_modules` and `Web/dist` to `.gitignore`.
+
+## 3. Backend changes (decide these first)
+
+### 3.1 Websocket login (required)
+The server reads `Authorization: Bearer` on `GET /ws`
+(`Server/Sources/App/Live/EventHub.swift`), but browsers can't set headers on a
+WebSocket. `System_Architecture.md` §4.5 also rules out tokens in URLs. Options:
+- **Recommended: log in with the first message.** The browser sends
+  `{"action": "authenticate", "token": "…"}` right after connecting. The server
+  refuses everything else until it arrives and closes the connection if it
+  doesn't arrive within a few seconds. This adds an action to `LiveRequest` in
+  `FantasyCore/API/LiveAPI.swift`; iOS keeps using the header.
+  `LiveController` is currently registered inside the authenticated route
+  group (`Server/Sources/App/routes.swift`), so the guard rejects a connection
+  without the header before any message arrives. It has to move out of that
+  group and check the login itself (slice W4).
+- A short-lived, one-time ticket from a new `POST /ws/ticket` endpoint, passed
+  as `?ticket=`.
+- Cookie login (see §3.3).
+
+### 3.2 Cross-origin access
+The server has no CORS setup today. Options:
+- **Recommended: serve the web app from the same address as the API, so CORS
+  never comes up.** In development, Vite forwards `/auth`, `/me`, `/leagues`,
+  `/invites`, `/tournament`, `/admin`, and `/ws` to `localhost:8080`. In
+  production, a reverse proxy (or Vapor's `FileMiddleware`) serves the built
+  app and the API from one domain.
+- Otherwise, add Vapor's `CORSMiddleware` with a strict list of allowed origins.
+
+### 3.3 Where the web app keeps the login token
+There's no Keychain in a browser.
+- **Short term:** keep it in memory plus `localStorage`, with a strict Content
+  Security Policy. Simple, but any successful script injection could read it.
+- **Before production:** an `HttpOnly; Secure; SameSite` cookie set by the
+  server, which needs CSRF protection on write requests. This joins the
+  "revisit before production" list in `System_Architecture.md` §4.5.
+
+### 3.4 Simulation routes
+`/admin/sim/*` is open to any logged-in user in simulation mode. Fine locally,
+but it matters more once there's a public web address.
+
+### Already fine
+- REST and websocket dates are ISO 8601 (Vapor's default JSON coder and
+  `EventHub`'s encoder).
+- Every error body is an `APIErrorResponse` (`reason`, `details`, optional
+  `code`), ready to show as-is.
+
+## 4. Keeping the TypeScript types in sync with the Swift types
+
+This is the main ongoing cost of a second language.
+- Hand-write Zod schemas that mirror `FantasyCore/API/*.swift` and derive the
+  TypeScript types from them.
+- Add a **contract test**: a server test writes sample JSON for each endpoint
+  and live event into a fixtures folder, and a web test parses every fixture
+  with the schemas. If a Swift type changes and the schemas don't match, the
+  tests fail.
+- Watch for Swift-specific encodings: UUIDs (uppercase strings), `LiveChannel`
+  (`"league:<id>"` or `"tournament"`), `LiveEvent` (`type` plus `payload`), and
+  optional fields that are left out rather than sent as `null`.
+- Later option: an OpenAPI spec with generated types (`swift-openapi-generator`
+  is already listed as deferred in `System_Architecture.md` §7).
+
+## 5. Game rules on the client
+
+iOS uses FantasyCore for instant previews: settings validation, lineup and
+roster checks, snake draft order, and locks. Options on the web:
+1. **Rely on the server's answers.** Submit the change and show its `reason`
+   and `details`. Simplest, and can't drift from the rules.
+2. **Port only small, stable pieces to TypeScript**, such as snake draft order
+   and simple lock display, with tests that use the same cases as the Swift tests.
+3. **Add a validate-only (dry-run) option to the server** for settings and
+   lineups, so previews come from the server's rules at the cost of one request each.
+
+Plan: start with option 1, add option 3 where the experience feels slow, and
+don't port scoring or waiver logic.
+
+## 6. Live updates
+
+A `LiveConnection` with the same behavior as the iOS one
+(`System_Architecture.md` §3, §4.4):
+- One socket per signed-in user, opened when the first screen starts listening.
+- Subscribe to `league:<id>` and `tournament`.
+- Reconnect with backoff (1 s up to 30 s).
+- Pause when the browser tab is hidden (`visibilitychange`).
+- A sequence tracker that triggers a full reload on every gap or resubscribe.
+
+Each event invalidates cached data:
+
+| Event | Data to reload |
+| --- | --- |
+| `rosterChanged(teamID)` | that team and the players list |
+| `waiversProcessed` | waivers and the players list |
+| `lineupsUnlocked(round)` | My Team and the players list |
+| `standingsChanged` | standings (and the league, in case it's now complete) |
+| `draftStarted` / `pickMade` / `onTheClock` | draft room |
+| `draftComplete` / `leagueReset` | league |
+| `gameStarted` / `gameFinal` / `teamEliminated` / `statCorrected` | bracket and open box scores |
+
+## 7. Implementation slices
+
+Small slices like the iOS ones (5a–5f). Each slice is one review: finish it,
+summarize, and commit only after approval.
+
+**Desktop layout is a real design change, not a copy of the phone screens.**
+The draft room can show the board, available players, and the user's picks side
+by side. The bracket can show all rounds at once instead of swiping between them.
+
+**Until W10 exists,** move the simulation forward from the iOS app's
+More › Simulation screen or with `curl` against `/admin/sim`.
+
+### 7.0 Every slice
+- **Schemas and fixtures:** Zod schemas for each new endpoint and live event,
+  plus contract fixtures for them (§4, set up in W1).
+- **Tests:** Vitest for logic, component tests for the main states (loading,
+  empty, error, success), and the slice's Playwright flow where one is listed.
+- **Accessibility (§8):** buttons name what they act on, keyboard navigation
+  works, and focus is visible.
+- **Layout:** checked at phone width and desktop width.
+- **Checks pass:** `npm run lint`, `npm run typecheck`, and `npm test` from
+  `Web/`; server tests too if the server changed.
+- **Docs:** update this plan's slice status. If the server or FantasyCore
+  changed, update `docs/System_Architecture.md` as well.
+
+### Slice overview
+
+| Slice | Scope | Server or FantasyCore work |
+| --- | --- | --- |
+| W0 | Project setup — **done** | none |
+| W1 | API layer and contract fixtures | a fixture-writing server test |
+| W2 | Accounts | none |
+| W3a | Leagues: list, create, switch, join | none |
+| W3b | League settings, CPU teams, start draft | none |
+| W4 | Live connection | first-message websocket login |
+| W5 | Draft room | none |
+| W6a | My Team (view) | none |
+| W6b | My Team (lineup editing, drops) | none |
+| W7a | Players list and player detail | none |
+| W7b | Add, add with a drop, claims | none |
+| W8 | Waivers | none |
+| W9 | Bracket and Standings | none |
+| W10 | Simulation panel | none |
+| W11 | Full-season end-to-end, production hosting | serve the built app (`FileMiddleware`) |
+
+### W0 — Project setup
+- **Files:**
+  - `Web/` from the Vite React + TypeScript template, with `"strict": true`.
+  - `Web/.nvmrc` pinning the current Node LTS.
+  - ESLint (typescript-eslint, react-hooks) and Prettier with 4-space indentation.
+  - Tailwind and shadcn/ui setup.
+  - `vite.config.ts` with a development proxy for `/health`, `/auth`, `/me`,
+    `/leagues`, `/invites`, `/tournament`, `/admin`, and `/ws` (`ws: true`).
+    The target comes from `API_TARGET`, defaulting to `http://localhost:8080`.
+  - `vitest.config.ts`.
+  - `playwright.config.ts`, with `outputDir: '../tmp/playwright'` and a
+    `webServer` that runs `vite preview` on port 5174 with
+    `API_TARGET=http://localhost:8081`.
+  - `.gitignore` entries for `Web/node_modules/`, `Web/dist/`, and Playwright's report folder.
+- **Endpoints:** `GET /health`.
+- **Tests:**
+  - One Vitest test.
+  - One Playwright smoke test that loads the page. It skips when 8081 isn't
+    listening, following the `CLAUDE.md` `lsof` rule.
+- **Done when:**
+  - `npm run dev` shows a placeholder page reading "Server: ok", fetched
+    through the proxy.
+  - All the `npm` scripts above pass.
+- **As built (2026-11-11):**
+  - **TypeScript 6.0, not 7.** The Vite template ships TypeScript 7 (the
+    native compiler), but typescript-eslint supports only up to 6.0. 6.0 has
+    the same language; move to 7 once typescript-eslint supports it.
+  - **Node 26** (the current LTS) in `.nvmrc` and `engines`.
+  - **shadcn/ui** uses the Radix base with the "Nova" preset (Lucide icons,
+    Geist font). It installs `radix-ui`, `class-variance-authority`,
+    `lucide-react`, `tw-animate-css`, `@fontsource-variable/geist`, and `cn`
+    (shadcn's own replacement for `clsx` + `tailwind-merge`, published from
+    `shadcn-ui/cn`).
+  - **Dark mode** follows `prefers-color-scheme` instead of shadcn's `.dark` class.
+  - **The proxy serves pages for shared prefixes:** see the hosting note in §1.3.
+  - **Playwright browsers** are installed inside `node_modules`
+    (`PLAYWRIGHT_BROWSERS_PATH=0`, `npm run e2e:install`), so nothing is written
+    outside the repo. Output goes to `tmp/playwright/`.
+  - **Scripts:** `dev`, `build`, `preview`, `typecheck`, `lint`, `format`,
+    `format:check`, `test`, `test:watch`, `e2e`, `e2e:install` (`Web/README.md`).
+  - **Known audit warning:** a moderate `minimatch` issue inside the ESLint
+    tooling (development only, never shipped). The suggested fix downgrades
+    ESLint, so it's left until upstream updates.
+
+### W1 — API layer
+- **Files:**
+  - `src/api/client.ts`: `fetch` wrapper that adds the bearer token, parses
+    responses with Zod, and turns failures into `APIClientError`.
+  - `src/api/errors.ts`.
+  - `src/api/schemas/{error,auth,league,invite}.ts`.
+  - `src/auth/tokenStore.ts`: token in memory plus `localStorage` (§9).
+  - `src/app/queryClient.ts`.
+  - `src/app/ApiProvider.tsx`: provides the API client through context.
+- **Server:** a new `ContractFixtureTests.swift` next to the other server
+  tests. It calls the real routes through `TestSupport` and writes each
+  response body to `Web/contract-fixtures/<name>.json`, which is committed to
+  git. A server change that alters a response therefore shows up as a fixture
+  diff, and the web tests then fail on it.
+- **Tests:**
+  - Every fixture parses with its schema.
+  - A 4xx response with `APIErrorResponse` becomes `APIClientError` with its
+    `reason` and `details`.
+  - A non-JSON 502 response becomes the generic message.
+  - A 401 calls the "unauthorized" handler.
+- **Done when:** the fixture tests pass on both sides, and changing a field in
+  a fixture by hand makes the web test fail.
+
+### W2 — Accounts
+- **Routes:** `/login` and `/signup`, plus a signed-in layout route that sends
+  signed-out visitors to `/login?next=…`.
+- **Files:**
+  - `src/features/auth/` with `LoginPage`, `SignupPage`, and `useSession`.
+  - A Toast notice for "signed out".
+  - A strict Content Security Policy `<meta>` tag in `index.html`
+    (`default-src 'self'`).
+- **Endpoints:** `POST /auth/signup`, `POST /auth/login`, `GET /me`.
+- **Behavior, matching the iOS `Session`:**
+  - At launch, `GET /me` checks the saved token.
+  - A 401 anywhere signs the user out with a notice.
+  - Any other failure at launch keeps the token and offers Retry.
+- **Server check:** a request without a valid token gets the 401 reason
+  "UserToken not authenticated.", which isn't a friendly sentence
+  (`System_Architecture.md` §4.3.1). Decide whether to reword it on the server.
+  The web app shows its own "signed out" notice either way.
+- **Tests:**
+  - Component tests: form errors show the server's `details`; Retry appears
+    on network failure.
+  - Playwright accounts flow: sign-up checks, wrong password, sign out.
+- **Done when:**
+  - The user stays signed in after a refresh.
+  - A wrong password shows the server's reason.
+  - Signing in against a fresh database (so the old token is no longer valid)
+    signs out with the notice.
+
+### W3a — Leagues: list, create, switch, join
+- **Routes:** `/` (last league or the welcome screen), `/leagues/new`,
+  `/join/:code`, and the `/leagues/:leagueID` layout with the league switcher
+  and the tab bar. Tabs are placeholders until their slices.
+- **Endpoints:** `GET /leagues`, `POST /leagues`, `GET /leagues/{id}`,
+  `GET /invites/{code}`, `POST /invites/{code}/join`.
+- **Behavior:**
+  - The last selected league is remembered in `localStorage`.
+  - An invite link opened while signed out returns to `/join/:code` after
+    sign-in.
+  - An invalid code shows the server's `invalid_invite` message.
+- **Done when:** a user creates a league, and a second browser profile joins it
+  through the invite link and sees it in the switcher.
+
+### W3b — League settings, CPU teams, start draft
+- **Routes:** `more/settings`, and the "setup" state of the Draft tab.
+- **Endpoints:** `PATCH /leagues/{id}/settings`, `POST /leagues/{id}/cpu-teams`,
+  `POST /leagues/{id}/invite-code`, `POST /leagues/{id}/draft/start`.
+- **Behavior:**
+  - One form for creating and editing, sharing its fields with
+    `/leagues/new`. Server `details` appear next to the form (`invalid_settings`).
+  - Read-only for anyone but the commissioner, and once the draft starts.
+  - The roster stepper stops at 20 for leagues of 16 teams or fewer. This is a
+    UI limit only, as on iOS.
+  - Only the commissioner sees and replaces the invite code.
+  - Starting a draft with no tournament points to More › Simulation; until
+    W10, it shows the message only.
+- **Done when:** the commissioner edits settings, fills with CPU teams, and
+  starts the draft, and the league's status becomes drafting.
+
+### W4 — Live connection
+- **FantasyCore:**
+  - `LiveRequest` gets an `authenticate` action carrying a `token`. `channel`
+    is used only by subscribe and unsubscribe.
+  - FantasyCore tests for encoding and decoding it.
+- **Server:**
+  - Move `LiveController` out of the authenticated group in `routes.swift`.
+  - On connect, a valid `Authorization` header logs in immediately, so iOS is
+    unchanged.
+  - Otherwise, the first message must be `authenticate` within 5 seconds, or
+    the connection closes with `policyViolation`.
+  - Subscribe before login gets an `error`.
+  - Add these cases to `LiveTests`.
+  - Update `docs/System_Architecture.md` §4.4–4.5.
+- **Web files:**
+  - `src/live/LiveConnection.ts`.
+  - `src/live/transport.ts`: an interface, so tests can use a fake.
+  - `src/live/sequenceTracker.ts`.
+  - `src/live/invalidation.ts`: the event-to-query-key table from §6.
+  - `src/live/useLiveChannel.ts`: hook used by the league and bracket layouts.
+  - A small "Reconnecting…" indicator.
+- **Tests:**
+  - Sequence tracker cases copied from the iOS tests.
+  - Backoff and pausing when the tab is hidden, with fake timers.
+  - The invalidation mapping.
+  - Server login cases.
+- **Done when:**
+  - With two windows open, starting the draft in one updates the other
+    without a refresh.
+  - Stopping and restarting the server shows "Reconnecting…", then reloads
+    everything.
+  - The iOS app and its UI tests still pass.
+
+### W5 — Draft room
+- **Route:** the Draft tab while drafting.
+- **Endpoints:**
+  - `GET /leagues/{id}/draft`, `POST …/draft/picks`, `POST …/draft/force-autopick`.
+  - `GET /leagues/{id}/players?available=true&fitsTeam=…` with search and
+    position filters.
+- **Events:** `draftStarted`, `pickMade`, `onTheClock`, `draftComplete`.
+- **Behavior:**
+  - The on-the-clock card counts down on the device; there are no per-second updates.
+  - Draft buttons appear only on the user's turn.
+  - A refused pick reloads and shows the server's reason.
+  - The commissioner can force an auto-pick.
+  - "Up next" comes from a TypeScript port of `Draft.snakeOrder` (§5, option
+    2), tested with cases copied from the Swift tests.
+  - When the draft completes, the tab moves to Standings (a placeholder until W9).
+- **Layout:** desktop shows the on-the-clock card on top, then available
+  players, the board, and the user's picks side by side. Phone width uses
+  sub-tabs.
+- **Tests:**
+  - Snake order cases.
+  - Component tests for the user's turn and for another team's turn.
+  - **Playwright two-user draft:** two humans plus CPU teams, where each user
+    sees the other's pick arrive live.
+- **Done when:** a full draft against CPU teams completes in the browser.
+
+### W6a — My Team (view)
+- **Routes:** `team`, and `team/:teamID` for other teams.
+- **Endpoints:** `GET /leagues/{id}/teams/{teamID}` and `…/rounds`.
+- **Events:** `rosterChanged`, `lineupsUnlocked`, `standingsChanged`, `gameStarted`.
+- **Behavior:** starters by slot and the bench, with locks, eliminated schools,
+  and points by player, including players since dropped.
+- **Done when:** after the simulation tips off a game, that game's players show
+  as locked without a refresh.
+
+### W6b — My Team (lineup editing, drops)
+- **Endpoints:** `PUT …/lineup`, `POST …/drop`.
+- **Behavior:**
+  - Each slot is a `Select` of unlocked players who can play it.
+  - Moving a player into a filled slot swaps the two if the other player can
+    play the old spot; otherwise it benches him, as `LineupDraft` does on iOS.
+  - Which positions can play which slot (`Position.swift`) is ported to
+    TypeScript and tested. Everything else in the roster rules is checked by
+    the server on Save (§5).
+  - Drop has a confirmation and is available only for unlocked players.
+- **Done when:**
+  - The user edits and saves a lineup.
+  - An illegal lineup shows the server's details.
+  - A drop updates Players and My Team.
+
+### W7a — Players list and player detail
+- **Routes:** `players` (filters in the URL), `players/:playerID`.
+- **Endpoints:** `GET /leagues/{id}/players` (`useInfiniteQuery`, 50 per
+  page), `GET /leagues/{id}/players/{playerID}`.
+- **Behavior:**
+  - Filters: free agents, all, or on rosters; position; search; hide eliminated.
+  - Sorted best projected first.
+  - Player detail shows owner, details, and the tournament game log with
+    fantasy points.
+- **Done when:** filters survive a refresh and the Back button, and paging
+  loads past the first 50.
+
+### W7b — Add, add with a drop, claims
+- **Endpoints:** `POST …/teams/{teamID}/add`, `POST /leagues/{id}/waiver-claims`,
+  and `GET …/players?fitsTeam=…`, which returns `openPositions` once the bench
+  is full.
+- **Behavior:**
+  - Add goes straight into an open spot.
+  - With a full roster, a `Dialog` picker asks whom to drop, bench players first.
+  - Players in a drop wait show Claim instead of Add (RULES.md §7).
+- **Done when:** both kinds of add work, and a claim appears in Waivers (W8),
+  or in the API until then.
+
+### W8 — Waivers
+- **Route:** `more/waivers`.
+- **Endpoints:** `GET /leagues/{id}/waivers`, `GET/POST …/waiver-claims`,
+  `DELETE …/waiver-claims/{claimID}`, `PUT …/waiver-claims/order`.
+- **Events:** `waiversProcessed`.
+- **Behavior:**
+  - Pending claims with Move Up / Move Down, and Cancel with a confirmation.
+  - The waiver order and the last batch's results.
+- **Done when:** after reordering and a round unlock, the results match the
+  claim order.
+
+### W9 — Bracket and Standings
+- **Routes:**
+  - `bracket` (`?round=`) and `bracket/games/:gameID`.
+  - The Draft tab's "drafted" state (Standings), with team detail.
+- **Endpoints:** `GET /tournament`, `GET /tournament/bracket`,
+  `GET /leagues/{id}/games/{gameID}`, `GET /leagues/{id}/standings`.
+- **Events:** the tournament channel and `standingsChanged`.
+- **Bracket:**
+  - Seeds, scores, Live and Final, with winners in bold.
+  - Follows the current round unless the user picks another.
+  - Desktop shows the full bracket tree; phone width shows one round at a time.
+  - Box scores are under the league's scoring, with the user's players in bold
+    and tagged Starter or Bench.
+- **Standings:**
+  - Rank, starter points, bench points (the tiebreaker), players alive, and
+    projected points left.
+  - The user's team is marked.
+  - A champion or co-champions banner appears at the end.
+  - Team detail shows points by round.
+- **Done when:** playing a round updates the bracket and standings live.
+
+### W10 — Simulation panel
+- **Route:** `more/simulation`, shown only when `GET /admin/sim` succeeds
+  (simulation mode).
+- **Endpoints:** `GET /admin/sim`, and `POST /admin/sim/start`, `/advance`,
+  `/speed`, `/stat-correction`.
+- **Behavior:**
+  - Tournament status (time, next event, events played).
+  - Next Tip-off or Final, End of This Round, forward by hours, and Through
+    the Championship (with a confirmation).
+  - Clock speed.
+  - Loading a tournament; a forced restart asks first.
+  - Correcting a box score: pick a player, then a game, then edit.
+  - Leagues reload after each step.
+- **Done when:** a whole tournament can be played from the browser alone.
+
+### W11 — Full season and production hosting
+- **Tests:**
+  - The **Playwright full-season flow**, matching the iOS UI test: create,
+    load a tournament, CPU teams, draft, add with a drop, First Four, bracket,
+    champion.
+  - Runs in Chromium, Firefox, and WebKit.
+  - `@axe-core/playwright` scans of every main screen.
+- **Server (decision 2):**
+  - Vapor serves `Web/dist` with `FileMiddleware`.
+  - A `GET` that accepts `text/html` and isn't a file returns `index.html`,
+    so refreshes on deep links work, including routes that share a prefix
+    with the API (§1.3 hosting note).
+  - Server tests for the fallback, including that API requests (and API 404s)
+    stay JSON.
+- **Docs:** a "Web client" section in `docs/System_Architecture.md`, and this
+  plan's status set to done.
+- **Done when:**
+  - `npm run build` followed by `swift run App serve` serves the whole app and
+    API from one address.
+  - The full-season flow passes in all three browsers.
+
+## 8. Accessibility
+
+A requirement from the start, as on iOS: buttons that name their player
+("Add Landon Hill"), full keyboard navigation (especially the draft room),
+visible focus, and automated checks with axe in Playwright.
+
+## 9. Decisions (agreed 2026-11-11)
+
+| Decision | Choice |
+| --- | --- |
+| Websocket login (§3.1) | First-message `authenticate` action (W4) |
+| Hosting / CORS (§3.2) | Same address for app and API: Vite proxy in development, Vapor `FileMiddleware` in production (W11) |
+| Token storage (§3.3) | `localStorage` + strict CSP now (W1–W2); `HttpOnly` cookie before production |
+| npm dependencies (`CLAUDE.md` asks before adding any) | Approved: React, Vite, TanStack Query, Zod, React Router, Tailwind/Radix (via shadcn/ui), Vitest + React Testing Library, Playwright + `@axe-core/playwright`, ESLint (typescript-eslint, react-hooks, react-refresh), Prettier. Optional later: `dnd-kit` (§1.4) |

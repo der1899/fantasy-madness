@@ -84,3 +84,7 @@ App/.derived/
 # Original icon source photos (personal; keep out of the repo)
 /One_Hand_Dunk.JPG
 /Backwards_Dunk.JPG
+
+# Web: npm packages (Playwright browsers live here too) and build output
+Web/node_modules/
+Web/dist/
