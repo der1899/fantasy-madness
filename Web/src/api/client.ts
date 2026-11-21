@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 import type { Endpoint } from './endpoints'
 import { APIClientError } from './errors'
 import { APIErrorResponse } from './schemas/error'

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { z } from 'zod'
+import { z } from './zod'
 import { APIClient } from './client'
 import { createLeague, invitePreview, me, NoContent, type Endpoint } from './endpoints'
 import { APIClientError } from './errors'

@@ -22,7 +22,23 @@ export default defineConfig([
         rules: {
             // CLAUDE.md: no force unwraps outside tests.
             '@typescript-eslint/no-non-null-assertion': 'error',
+            'no-restricted-imports': [
+                'error',
+                {
+                    paths: [
+                        {
+                            name: 'zod',
+                            message:
+                                "Import { z } from '@/api/zod', which turns off Zod's eval probe for the Content Security Policy.",
+                        },
+                    ],
+                },
+            ],
         },
+    },
+    {
+        files: ['src/api/zod.ts'],
+        rules: { 'no-restricted-imports': 'off' },
     },
     {
         files: ['**/*.test.{ts,tsx}', 'e2e/**/*.ts'],

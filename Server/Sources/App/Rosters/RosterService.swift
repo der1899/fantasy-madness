@@ -130,7 +130,7 @@ actor RosterService {
     /// The user's team in the league: claims are always for your own team.
     private static func ownTeam(in league: LeagueRosters, userID: UUID) throws -> UUID {
         guard let id = league.league.teams.first(where: { $0.$owner.id == userID })?.id else {
-            throw Abort(.forbidden, reason: "You don't have a team in this league.")
+            throw APIError(status: .forbidden, reason: "You don't have a team in this league.")
         }
         return id
     }
@@ -164,7 +164,7 @@ actor RosterService {
         let league = try await LeagueRosters.load(leagueID: leagueID, userID: userID, on: db)
         let teamID = try Self.ownTeam(in: league, userID: userID)
         guard let claim = try await WaiverClaimRecord.find(claimID, on: db), claim.$team.id == teamID else {
-            throw Abort(.notFound, reason: "Claim not found.")
+            throw APIError(status: .notFound, reason: "Claim not found.")
         }
         guard claim.status == .pending else { throw Self.rejected("That claim has already been decided.") }
         try await claim.delete(on: db)

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../zod'
 import { Id } from './common'
 import { LeagueSettings, LeagueStatus } from './league'
 

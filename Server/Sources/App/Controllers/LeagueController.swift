@@ -138,7 +138,7 @@ struct LeagueController: RouteCollection {
 
     static func leagueID(_ req: Request) throws -> UUID {
         guard let id = req.parameters.get("leagueID", as: UUID.self) else {
-            throw Abort(.notFound, reason: "League not found.")
+            throw APIError(status: .notFound, reason: "League not found.")
         }
         return id
     }
@@ -146,7 +146,7 @@ struct LeagueController: RouteCollection {
     /// The league with its teams loaded, or 404.
     static func loadLeague(_ id: UUID, on db: any Database) async throws -> League {
         guard let league = try await League.query(on: db).filter(\.$id == id).with(\.$teams).first() else {
-            throw Abort(.notFound, reason: "League not found.")
+            throw APIError(status: .notFound, reason: "League not found.")
         }
         return league
     }
@@ -156,7 +156,7 @@ struct LeagueController: RouteCollection {
     static func loadLeague(_ id: UUID, forMember userID: UUID, on db: any Database) async throws -> League {
         let league = try await loadLeague(id, on: db)
         guard league.teams.contains(where: { $0.$owner.id == userID }) else {
-            throw Abort(.notFound, reason: "League not found.")
+            throw APIError(status: .notFound, reason: "League not found.")
         }
         return league
     }
@@ -169,21 +169,21 @@ struct LeagueController: RouteCollection {
     static func validatedName(_ name: String, label: String) throws -> String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard CreateLeagueRequest.nameLengthRange.contains(trimmed.count) else {
-            throw Abort(.badRequest, reason: "\(label) must be 1–50 characters.")
+            throw APIError(status: .badRequest, reason: "\(label) must be 1–50 characters.")
         }
         return trimmed
     }
 
     static func requireCommissioner(_ league: League, userID: UUID) throws {
         guard league.$commissioner.id == userID else {
-            throw Abort(.forbidden, reason: "Only the commissioner can do that.")
+            throw APIError(status: .forbidden, reason: "Only the commissioner can do that.")
         }
     }
 
     /// Settings lock and joining closes once the draft starts (RULES.md §1).
     static func requireSetup(_ league: League) throws {
         guard league.status == .setup else {
-            throw Abort(.conflict, reason: "This league's draft has already started.")
+            throw APIError(status: .conflict, reason: "This league's draft has already started.")
         }
     }
 
@@ -200,6 +200,6 @@ struct LeagueController: RouteCollection {
                 return code
             }
         }
-        throw Abort(.internalServerError, reason: "Couldn't create an invite code. Please try again.")
+        throw APIError(status: .internalServerError, reason: "Couldn't create an invite code. Please try again.")
     }
 }

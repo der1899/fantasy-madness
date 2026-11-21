@@ -44,7 +44,7 @@ struct PlayerController: RouteCollection {
         let owned = Set(league.owners.keys)
         let search = query.search?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
         let fitsRoster = try query.fitsTeam.map { teamID in
-            guard let roster = league.rosters[teamID] else { throw Abort(.notFound, reason: "Team not found.") }
+            guard let roster = league.rosters[teamID] else { throw APIError(status: .notFound, reason: "Team not found.") }
             return roster
         }
 
@@ -80,7 +80,7 @@ struct PlayerController: RouteCollection {
               let school = data.pool.ncaaTeams[player.ncaaTeamID],
               let summary = league.summaries(for: [player], at: req.application.tournamentClock.now).first
         else {
-            throw Abort(.notFound, reason: "Player not found.")
+            throw APIError(status: .notFound, reason: "Player not found.")
         }
 
         let statsByGame = Dictionary(

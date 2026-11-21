@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod'
 import { AuthResponse, UserResponse, type LoginRequest, type SignupRequest } from './schemas/auth'
 import type { Id } from './schemas/common'
 import { InvitePreviewResponse, normalizedInviteCode } from './schemas/invite'

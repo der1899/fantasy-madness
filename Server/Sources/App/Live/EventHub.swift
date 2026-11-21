@@ -123,7 +123,7 @@ struct LiveController: RouteCollection {
 
     private static func handle(_ text: String, connection id: UUID, userID: UUID, hub: EventHub, db: any Database) async {
         guard let request = try? JSONDecoder().decode(LiveRequest.self, from: Data(text.utf8)) else {
-            await hub.reject(id, reason: "That message isn't a subscribe or unsubscribe request.")
+            await hub.reject(id, reason: "Live updates couldn't start. Try reloading the page or reopening the app.")
             return
         }
         switch request.action {

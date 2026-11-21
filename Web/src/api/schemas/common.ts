@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../zod'
 
 /**
  * A UUID from the server. Swift sends uppercase strings; treat them as opaque

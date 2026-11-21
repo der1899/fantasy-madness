@@ -25,7 +25,7 @@ struct UserToken: JWTPayload, Authenticatable {
 
     var userID: UUID {
         get throws {
-            guard let id = UUID(uuidString: subject.value) else { throw Abort(.unauthorized) }
+            guard let id = UUID(uuidString: subject.value) else { throw APIError.signedOut(logDetails: "Token subject isn't a user ID.") }
             return id
         }
     }

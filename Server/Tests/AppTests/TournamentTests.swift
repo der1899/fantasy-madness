@@ -117,7 +117,7 @@ struct TournamentTests {
                 #expect(res.status == .conflict)
                 let error = try res.content.decode(APIErrorResponse.self)
                 #expect(error.code == APIErrorCode.leaguesInProgress)
-                #expect(error.reason.contains("\"force\": true"))
+                #expect(error.reason == "A league has already started drafting. Loading a new tournament will send it back to setup.")
             }
             let state = try #require(try await TournamentStateRecord.query(on: app.db).first())
             #expect(state.seed == "9")

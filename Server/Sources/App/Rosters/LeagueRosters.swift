@@ -53,7 +53,7 @@ struct LeagueRosters {
 
     func team(_ teamID: UUID) throws -> LeagueTeam {
         guard let team = league.teams.first(where: { $0.id == teamID }) else {
-            throw Abort(.notFound, reason: "Team not found.")
+            throw APIError(status: .notFound, reason: "Team not found.")
         }
         return team
     }
@@ -63,13 +63,13 @@ struct LeagueRosters {
     func ownedTeam(_ teamID: UUID, by userID: UUID) throws -> LeagueTeam {
         let team = try team(teamID)
         guard team.$owner.id == userID else {
-            throw Abort(.forbidden, reason: "You can only change your own team.")
+            throw APIError(status: .forbidden, reason: "You can only change your own team.")
         }
         return team
     }
 
     func player(_ id: UUID) throws -> Player {
-        guard let player = data.pool.players[id] else { throw Abort(.notFound, reason: "Player not found.") }
+        guard let player = data.pool.players[id] else { throw APIError(status: .notFound, reason: "Player not found.") }
         return player
     }
 

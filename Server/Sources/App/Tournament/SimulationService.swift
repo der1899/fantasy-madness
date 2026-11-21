@@ -51,9 +51,13 @@ actor SimulationService {
             let started = try await League.query(on: db).filter(\.$status != .setup).all()
             if !started.isEmpty {
                 guard force else {
+                    // The app asks to confirm, then resends with `force`.
+                    let reason = started.count == 1
+                        ? "A league has already started drafting. Loading a new tournament will send it back to setup."
+                        : "\(started.count) leagues have already started drafting. Loading a new tournament will send them back to setup."
                     throw APIError(
                         status: .conflict,
-                        reason: "\(started.count) league(s) have already started drafting. Send \"force\": true to reset them to setup and load a new tournament.",
+                        reason: reason,
                         code: APIErrorCode.leaguesInProgress
                     )
                 }
@@ -141,7 +145,7 @@ actor SimulationService {
             }
         case .hours:
             guard let hours = request.hours, hours > 0 else {
-                throw APIError(status: .badRequest, reason: "Send a positive number of hours.")
+                throw APIError(status: .badRequest, reason: "Choose a number of hours greater than zero.")
             }
             try await catchUp(to: clock.now.addingTimeInterval(hours * 3600), mock: &mock, rosters: rosters, on: db, logger: logger)
         case .endOfRound:

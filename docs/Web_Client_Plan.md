@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **approved plan; W0–W1 done, W2 next.** Decisions are recorded
+> Status: **approved plan; W0–W2 done, W3a next.** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -412,7 +412,7 @@ More › Simulation screen or with `curl` against `/admin/sim`.
 | --- | --- | --- |
 | W0 | Project setup — **done** | none |
 | W1 | API layer and contract fixtures — **done** | a fixture-writing server test |
-| W2 | Accounts | none |
+| W2 | Accounts — **done** | plain-language error messages |
 | W3a | Leagues: list, create, switch, join | none |
 | W3b | League settings, CPU teams, start draft | none |
 | W4 | Live connection | first-message websocket login |
@@ -538,10 +538,9 @@ More › Simulation screen or with `curl` against `/admin/sim`.
   - At launch, `GET /me` checks the saved token.
   - A 401 anywhere signs the user out with a notice.
   - Any other failure at launch keeps the token and offers Retry.
-- **Server check:** a request without a valid token gets the 401 reason
-  "UserToken not authenticated.", which isn't a friendly sentence
-  (`System_Architecture.md` §4.3.1). Decide whether to reword it on the server.
-  The web app shows its own "signed out" notice either way.
+- **Server check (decided: reword):** a request without a valid token got
+  the 401 reason "UserToken not authenticated." Every user-visible server
+  message is now plain language; see "As built".
 - **Tests:**
   - Component tests: form errors show the server's `details`; Retry appears
     on network failure.
@@ -551,6 +550,49 @@ More › Simulation screen or with `curl` against `/admin/sim`.
   - A wrong password shows the server's reason.
   - Signing in against a fresh database (so the old token is no longer valid)
     signs out with the notice.
+- **As built (2026-11-21):**
+  - **Plain-language server errors** (decided: every user-visible message is
+    for non-developers). `APIErrorMiddleware` now sends only `APIError`
+    reasons as written. Errors from Vapor itself get a plain message by
+    status: any 401 is "You've been signed out. Please sign in again." The
+    original text, like "UserToken not authenticated.", goes only to the log.
+    The server's own `Abort` throws became `APIError` (the startup
+    `JWT_SECRET` check stays, since no user sees it). Reworded: the simulation
+    restart message (no more `"force": true`), "Choose a number of hours
+    greater than zero.", and the live-update error. "Invalid username or
+    password." was already plain and is unchanged; the iOS UI test checks it.
+    New server tests cover framework errors, a token for a deleted account,
+    and the server's own messages. `System_Architecture.md` §4.3.1 and
+    `CLAUDE.md` record the rule.
+  - **Session** (`src/auth/session.ts`) lives outside React, like the iOS
+    `Session`, so the API client's unauthorized handler can sign out from
+    anywhere. Screens read it with `useSessionState()`. States: checking,
+    signed in, signed out (with an optional notice), and launch failed
+    (Retry or Sign out).
+  - **The signed-out notice is inline on the sign-in page**, not a Toast:
+    that's where the user lands, and it avoids adding a toast library. It
+    disappears once they try to sign in again.
+  - **`?next=` accepts only paths inside the app** (`src/auth/next.ts`), so a
+    crafted link can't redirect to another site. Switching between sign in
+    and create account keeps it.
+  - **Content Security Policy** is added to built pages only (a Vite plugin),
+    since the dev server injects scripts for hot reload; Playwright runs
+    against a build, so the tests check it. Inline styles are allowed because
+    UI components set them; scripts and `eval` aren't.
+  - **Zod's `eval` probe is off.** Zod 4 tries `new Function` when a schema
+    is created, and Firefox reported it as a policy violation. `src/api/zod.ts`
+    sets `jitless` and re-exports `z`; ESLint blocks importing `zod` directly
+    so the setting always runs first.
+  - **Pages:** sign in, create account (rules shown as hints linked to the
+    fields), a placeholder home page with Sign out (until W3a), and a
+    not-found page. Each sets the page title.
+  - **Tests:** 60 Vitest tests (session, `?next=`, and the pages through the
+    real router and API client with a fake server). Playwright, in Chromium,
+    Firefox, and WebKit: sign-up checks, taken username, wrong password,
+    refresh and sign out, a stale saved login, and an unknown address, with
+    no console errors allowed (which is how the `eval` probe was found).
+  - **Packages:** React Router 8.5 (approved). New shadcn components: input,
+    label, card, alert (component source only, no new packages).
 
 ### W3a — Leagues: list, create, switch, join
 - **Routes:** `/` (last league or the welcome screen), `/leagues/new`,

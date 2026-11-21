@@ -41,10 +41,10 @@ struct InviteController: RouteCollection {
             let league = try await Self.league(for: req, on: db)
             try LeagueController.requireSetup(league)
             guard !league.teams.contains(where: { $0.$owner.id == userID }) else {
-                throw Abort(.conflict, reason: "You already have a team in this league.")
+                throw APIError(status: .conflict, reason: "You already have a team in this league.")
             }
             guard league.teams.count < league.settings.teamCount else {
-                throw Abort(.conflict, reason: "This league is full.")
+                throw APIError(status: .conflict, reason: "This league is full.")
             }
             let leagueID = try league.requireID()
             let team = LeagueTeam(leagueID: leagueID, name: teamName, ownerID: userID, joinOrder: LeagueController.nextJoinOrder(league))

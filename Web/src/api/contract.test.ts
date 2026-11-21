@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
+import { z } from './zod'
 import { AuthResponse, UserResponse } from './schemas/auth'
 import { APIErrorResponse } from './schemas/error'
 import { InvitePreviewResponse } from './schemas/invite'

@@ -3,5 +3,5 @@
 
   ],
   "error" : true,
-  "reason" : "UserToken not authenticated."
+  "reason" : "You've been signed out. Please sign in again."
 }

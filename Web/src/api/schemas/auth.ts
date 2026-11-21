@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../zod'
 import { Id, IsoDate } from './common'
 
 /** Request and response bodies for `/auth` and `/me`. Mirrors FantasyCore `AuthAPI.swift`. */
@@ -28,3 +28,7 @@ export const AuthResponse = z.object({
     user: UserResponse,
 })
 export type AuthResponse = z.infer<typeof AuthResponse>
+
+/** Signup rules, for hints only; the server checks them. Mirrors FantasyCore `SignupRequest`. */
+export const usernameLength = { min: 3, max: 30 } as const
+export const minimumPasswordLength = 8

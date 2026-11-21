@@ -17,12 +17,12 @@ struct GameController: RouteCollection {
         guard let gameID = req.parameters.get("gameID", as: UUID.self),
               let game = data.games.first(where: { $0.id == gameID })
         else {
-            throw Abort(.notFound, reason: "Game not found.")
+            throw APIError(status: .notFound, reason: "Game not found.")
         }
         let schools = Dictionary(uniqueKeysWithValues: data.teams.map { ($0.id, $0.response) })
         guard let bracketGame = BracketGame(game, schools: schools, points: BracketGame.teamPoints(stats: data.stats, players: data.players))
         else {
-            throw Abort(.notFound, reason: "Game not found.")
+            throw APIError(status: .notFound, reason: "Game not found.")
         }
 
         let snapshots = try await LineupSnapshotRecord.query(on: req.db)

@@ -212,6 +212,14 @@ optional `code` the app can branch on (`invalid_settings`, `invalid_invite`).
 Technical details go only to the server log, with the user, URL, and status.
 Unexpected errors show a generic message to users.
 
+Every message a user can see is plain language for someone who isn't a
+developer. Only `APIError` reasons are written for users, so the server's own
+checks throw `APIError` (not Vapor's `Abort`), and `APIErrorMiddleware` sends
+those reasons as-is. Errors from Vapor and its packages (no login token, a
+body that doesn't decode, an unknown route) get a plain message chosen by
+status instead, such as "You've been signed out. Please sign in again." for
+any 401; their original text goes only to the log.
+
 Non-members get a 404 for a league, the same as a league that doesn't exist.
 They join through an 8-character invite code instead, which only the
 commissioner can see or replace.

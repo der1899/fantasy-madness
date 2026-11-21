@@ -31,7 +31,7 @@ struct TeamController: RouteCollection {
     func rounds(req: Request) async throws -> TeamRoundsResponse {
         let league = try await LeagueRosters.load(leagueID: LeagueController.leagueID(req), userID: req.authenticatedUserID(), on: req.db)
         let teamID = try Self.teamID(req)
-        guard league.rosters[teamID] != nil else { throw Abort(.notFound, reason: "Team not found.") }
+        guard league.rosters[teamID] != nil else { throw APIError(status: .notFound, reason: "Team not found.") }
         let snapshots = try await LeagueStandings.snapshots(for: league, on: req.db)
         return LeagueStandings.rounds(of: teamID, in: league, snapshots: snapshots)
     }
@@ -62,7 +62,7 @@ struct TeamController: RouteCollection {
 
     static func teamID(_ req: Request) throws -> UUID {
         guard let id = req.parameters.get("teamID", as: UUID.self) else {
-            throw Abort(.notFound, reason: "Team not found.")
+            throw APIError(status: .notFound, reason: "Team not found.")
         }
         return id
     }
@@ -118,7 +118,7 @@ struct WaiverController: RouteCollection {
     @Sendable
     func cancel(req: Request) async throws -> HTTPStatus {
         guard let claimID = req.parameters.get("claimID", as: UUID.self) else {
-            throw Abort(.notFound, reason: "Claim not found.")
+            throw APIError(status: .notFound, reason: "Claim not found.")
         }
         try await req.application.rosters.cancelClaim(claimID, leagueID: LeagueController.leagueID(req), userID: req.authenticatedUserID(), on: req.db)
         return .noContent

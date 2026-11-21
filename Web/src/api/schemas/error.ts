@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from '../zod'
 
 /** Error codes the server can send in `APIErrorResponse.code`. Mirrors FantasyCore `APIErrorCode`. */
 export const APIErrorCode = {

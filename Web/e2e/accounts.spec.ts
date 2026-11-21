@@ -1,0 +1,115 @@
+import { expect, test, type Page } from '@playwright/test'
+import { password, requireTestServer, uniqueUsername } from './support.ts'
+
+requireTestServer()
+
+/**
+ * Errors the page logs, such as a Content Security Policy violation. Leaves
+ * out the browser's own note for each 4xx answer, which these tests expect.
+ */
+function watchConsoleErrors(page: Page): string[] {
+    const errors: string[] = []
+    page.on('console', (message) => {
+        if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) {
+            errors.push(message.text())
+        }
+    })
+    page.on('pageerror', (error) => errors.push(error.message))
+    return errors
+}
+
+async function fillCredentials(page: Page, username: string, secret: string) {
+    await page.getByLabel('Username').fill(username)
+    await page.getByLabel('Password').fill(secret)
+}
+
+async function createAccount(page: Page, username: string) {
+    const response = await page.request.post('/auth/signup', { data: { username, password } })
+    expect(response.status()).toBe(201)
+}
+
+test('sign-up checks come from the server, then the new account is signed in', async ({ page }) => {
+    const errors = watchConsoleErrors(page)
+    const username = uniqueUsername()
+    await page.goto('/signup')
+
+    await fillCredentials(page, username, 'short')
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await expect(page.getByRole('alert')).toHaveText('Passwords must be at least 8 characters.')
+
+    await fillCredentials(page, 'no spaces allowed', password)
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await expect(page.getByRole('alert')).toHaveText(
+        'Usernames are 3–30 letters, numbers, or underscores.',
+    )
+
+    await fillCredentials(page, username, password)
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await expect(page.getByText(`Signed in as ${username}`)).toBeVisible()
+    await expect(page).toHaveURL('/')
+    expect(errors).toEqual([])
+})
+
+test('a taken username is explained', async ({ page }) => {
+    const username = uniqueUsername()
+    await createAccount(page, username)
+    await page.goto('/signup')
+
+    await fillCredentials(page, username, password)
+    await page.getByRole('button', { name: 'Create account' }).click()
+
+    await expect(page.getByRole('alert')).toHaveText('That username is taken.')
+})
+
+test('a wrong password is explained, then the right one signs in', async ({ page }) => {
+    const username = uniqueUsername()
+    await createAccount(page, username)
+    await page.goto('/')
+    await expect(page).toHaveURL('/login')
+
+    await fillCredentials(page, username, 'not-my-password')
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await expect(page.getByRole('alert')).toHaveText('Invalid username or password.')
+
+    await page.getByLabel('Password').fill(password)
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await expect(page.getByText(`Signed in as ${username}`)).toBeVisible()
+})
+
+test('stays signed in after a refresh, and signing out sticks', async ({ page }) => {
+    const errors = watchConsoleErrors(page)
+    const username = uniqueUsername()
+    await createAccount(page, username)
+    await page.goto('/login')
+    await fillCredentials(page, username, password)
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await expect(page.getByText(`Signed in as ${username}`)).toBeVisible()
+
+    await page.reload()
+    await expect(page.getByText(`Signed in as ${username}`)).toBeVisible()
+
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+    expect(errors).toEqual([])
+})
+
+test('a saved login the server no longer accepts signs out with a plain notice', async ({
+    page,
+}) => {
+    await page.goto('/login')
+    await page.evaluate(() => localStorage.setItem('fantasyMadness.token', 'not-a-real-token'))
+
+    await page.goto('/')
+
+    await expect(page).toHaveURL('/login')
+    await expect(page.getByText("You've been signed out. Please sign in again.")).toBeVisible()
+    expect(await page.evaluate(() => localStorage.getItem('fantasyMadness.token'))).toBeNull()
+})
+
+test('a refresh on an unknown address shows the app’s own page', async ({ page }) => {
+    await page.goto('/leagues/not-a-league/team')
+
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+})

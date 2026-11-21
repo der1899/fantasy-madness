@@ -23,12 +23,45 @@ struct APIError: AbortError {
             logDetails: "LeagueSettingsError: \(errors)"
         )
     }
+
+    /// The login token is missing, expired, or no longer matches an account.
+    static func signedOut(logDetails: String? = nil) -> APIError {
+        APIError(
+            status: .unauthorized,
+            reason: "You've been signed out. Please sign in again.",
+            logDetails: logDetails
+        )
+    }
+
+    /// A plain message for an error the server didn't write for users, such
+    /// as Vapor's "UserToken not authenticated." or a JSON decoding error.
+    /// Chosen by status; the original text goes only to the log.
+    static func userFacingReason(for status: HTTPResponseStatus) -> String {
+        switch status {
+        case .unauthorized:
+            "You've been signed out. Please sign in again."
+        case .forbidden:
+            "You don't have permission to do that."
+        case .notFound, .methodNotAllowed:
+            "We couldn't find what you were looking for."
+        case .payloadTooLarge:
+            "That's more than the server can accept at once."
+        case _ where status.code >= 500:
+            "Something went wrong. Please try again."
+        default:
+            // Usually the app and server disagree about a request's format.
+            "The server couldn't understand that request. Please try again, and update the app if it keeps happening."
+        }
+    }
 }
 
 /// Turns every error into an `APIErrorResponse` and logs it.
 ///
-/// Replaces Vapor's default `ErrorMiddleware`. Errors that aren't `AbortError`s
-/// are unexpected, so users get a generic message and the log gets everything.
+/// Replaces Vapor's default `ErrorMiddleware`. Only `APIError` reasons are
+/// written for users, so they're sent as-is. Other `AbortError`s come from
+/// Vapor and its packages (missing login, bad JSON, unknown route), so users
+/// get a plain message for the status instead. Anything else is unexpected:
+/// users get a generic message. The log always gets the original details.
 struct APIErrorMiddleware: AsyncMiddleware {
     func respond(to request: Request, chainingTo next: any AsyncResponder) async throws -> Response {
         do {
@@ -52,7 +85,7 @@ struct APIErrorMiddleware: AsyncMiddleware {
             logged = [apiError.reason, apiError.logDetails].compactMap { $0 }.joined(separator: " | ")
         case let abort as any AbortError:
             status = abort.status
-            body = APIErrorResponse(reason: abort.reason)
+            body = APIErrorResponse(reason: APIError.userFacingReason(for: abort.status))
             headers = abort.headers
             logged = abort.reason
         default:
