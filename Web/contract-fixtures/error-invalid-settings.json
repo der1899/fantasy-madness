@@ -1,0 +1,9 @@
+{
+  "code" : "invalid_settings",
+  "details" : [
+    "Leagues need 2 to 64 teams (you chose 1).",
+    "Rosters need at least 5 players, one for each starting spot (you chose 2)."
+  ],
+  "error" : true,
+  "reason" : "Some league settings need fixing."
+}

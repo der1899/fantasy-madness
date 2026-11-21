@@ -1,0 +1,29 @@
+{
+  "canJoin" : true,
+  "commissionerUsername" : "commish",
+  "leagueID" : "00000000-0000-0000-0000-000000000002",
+  "name" : "Office Pool",
+  "settings" : {
+    "countsFirstFour" : true,
+    "dropWaitPeriod" : "hours6",
+    "lineupMode" : "simple",
+    "pickTimer" : 0,
+    "rosterSize" : 10,
+    "seedMultiplier" : {
+      "isEnabled" : false,
+      "value" : 0.5
+    },
+    "statValues" : {
+      "assist" : 1.5,
+      "block" : 2,
+      "point" : 1,
+      "rebound" : 1.5,
+      "steal" : 2,
+      "turnover" : -0.5
+    },
+    "teamCount" : 4,
+    "unlockDelayMinutes" : 30
+  },
+  "status" : "setup",
+  "teamCount" : 1
+}

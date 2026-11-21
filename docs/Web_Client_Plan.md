@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **approved plan; W0 done, W1 next.** Decisions are recorded
+> Status: **approved plan; W0–W1 done, W2 next.** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -411,7 +411,7 @@ More › Simulation screen or with `curl` against `/admin/sim`.
 | Slice | Scope | Server or FantasyCore work |
 | --- | --- | --- |
 | W0 | Project setup — **done** | none |
-| W1 | API layer and contract fixtures | a fixture-writing server test |
+| W1 | API layer and contract fixtures — **done** | a fixture-writing server test |
 | W2 | Accounts | none |
 | W3a | Leagues: list, create, switch, join | none |
 | W3b | League settings, CPU teams, start draft | none |
@@ -492,6 +492,38 @@ More › Simulation screen or with `curl` against `/admin/sim`.
   - A 401 calls the "unauthorized" handler.
 - **Done when:** the fixture tests pass on both sides, and changing a field in
   a fixture by hand makes the web test fail.
+- **As built (2026-11-21):**
+  - **Stable fixtures.** `ContractFixtureTests` replaces UUIDs with numbered
+    placeholders (`00000000-0000-0000-0000-000000000001`, shared across files),
+    dates with one fixed time, and tokens and invite codes with fixed strings,
+    and it sorts keys. Repeated runs write identical files, so a diff only
+    appears when a response's shape changes.
+  - **14 fixtures:** signup, login, `/me`, league create, settings update, CPU
+    teams, show, list, replace invite code, invite preview, join, and three
+    errors (401, `invalid_settings`, `invalid_invite`). The settings update
+    uses non-default values (fractional stat values, seed multiplier off,
+    timer off) to exercise every field.
+  - **New fields are caught too.** Zod drops keys a schema doesn't list, so
+    the web test also compares the fixture's keys with what parsing kept;
+    a field the server adds fails the test. Checked by hand: a renamed field,
+    an added field, and a changed type each fail.
+  - **The contract test also fails** when a fixture has no schema, or a schema
+    has no fixture.
+  - **Regenerate fixtures** after a server change by running the server tests
+    (`swift test --filter ContractFixtureTests` from `Server/`). Prettier skips
+    `contract-fixtures/`.
+  - **Matches the iOS `APIClient`:** the same error kinds (`server`,
+    `unauthorized`, `unreachable`, `invalidResponse`) and the same messages.
+    The "unauthorized" handler runs only for a 401 on a request that carried
+    a token, so a wrong password (also 401) doesn't sign anyone out.
+  - **Retries:** queries retry only when the server is unreachable (twice);
+    mutations never retry, so a pick or drop can't apply twice.
+  - **Context in its own file:** the context and `useApiClient()` live in
+    `src/app/apiContext.ts`, separate from `ApiProvider.tsx`, because React
+    fast refresh needs component files to export only components.
+  - **Wired up but not used yet:** `main.tsx` creates the token store, query
+    client, and API client. For now, the unauthorized handler only clears the
+    token and cache; W2 adds the notice and redirect.
 
 ### W2 — Accounts
 - **Routes:** `/login` and `/signup`, plus a signed-in layout route that sends

@@ -28,3 +28,15 @@ Start the everyday server for `npm run dev` from `Server/` with
 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift run App serve`.
 
 Playwright output (traces, screenshots, report) goes to the repo's `tmp/playwright/`.
+
+## Contract fixtures
+
+`contract-fixtures/` holds real server responses, written by the server test
+`ContractFixtureTests` with IDs, dates, tokens, and invite codes replaced by
+stable placeholders. `npm test` checks each one against its Zod schema
+(`src/api/contract.test.ts`). After changing a response on the server,
+regenerate them from `Server/`:
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --filter ContractFixtureTests
+```

@@ -1,0 +1,54 @@
+[
+  {
+    "commissionerUserID" : "00000000-0000-0000-0000-000000000001",
+    "id" : "00000000-0000-0000-0000-000000000002",
+    "inviteCode" : "ABCD2345",
+    "name" : "Office Pool",
+    "settings" : {
+      "countsFirstFour" : true,
+      "dropWaitPeriod" : "hours6",
+      "lineupMode" : "simple",
+      "pickTimer" : 0,
+      "rosterSize" : 10,
+      "seedMultiplier" : {
+        "isEnabled" : false,
+        "value" : 0.5
+      },
+      "statValues" : {
+        "assist" : 1.5,
+        "block" : 2,
+        "point" : 1,
+        "rebound" : 1.5,
+        "steal" : 2,
+        "turnover" : -0.5
+      },
+      "teamCount" : 4,
+      "unlockDelayMinutes" : 30
+    },
+    "status" : "setup",
+    "teams" : [
+      {
+        "id" : "00000000-0000-0000-0000-000000000003",
+        "isCPU" : false,
+        "name" : "Commish Crew",
+        "ownerUserID" : "00000000-0000-0000-0000-000000000001"
+      },
+      {
+        "id" : "00000000-0000-0000-0000-000000000004",
+        "isCPU" : false,
+        "name" : "Friend's Five",
+        "ownerUserID" : "00000000-0000-0000-0000-000000000005"
+      },
+      {
+        "id" : "00000000-0000-0000-0000-000000000006",
+        "isCPU" : true,
+        "name" : "CPU 1"
+      },
+      {
+        "id" : "00000000-0000-0000-0000-000000000007",
+        "isCPU" : true,
+        "name" : "CPU 2"
+      }
+    ]
+  }
+]

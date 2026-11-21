@@ -1,0 +1,8 @@
+{
+  "code" : "invalid_invite",
+  "details" : [
+
+  ],
+  "error" : true,
+  "reason" : "That invite code isn't valid. Ask the commissioner for a new one."
+}

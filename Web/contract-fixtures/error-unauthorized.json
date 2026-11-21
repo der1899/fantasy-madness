@@ -1,0 +1,7 @@
+{
+  "details" : [
+
+  ],
+  "error" : true,
+  "reason" : "UserToken not authenticated."
+}
