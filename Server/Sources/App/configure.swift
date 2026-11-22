@@ -11,13 +11,18 @@ import Vapor
 /// - `DATABASE_PATH`: the SQLite file. Defaults to `fantasy-madness.sqlite`.
 /// - `SIMULATION_MODE`: `true` enables `/admin/sim` routes. Always on in tests
 ///   unless `simulationMode` says otherwise.
-public func configure(_ app: Application, simulationMode: Bool? = nil) async throws {
+///
+/// Tests use an in-memory database unless they pass `databasePath`.
+public func configure(_ app: Application, simulationMode: Bool? = nil, databasePath: String? = nil) async throws {
+    // Made before any request can ask for it, so there's only ever one
+    // (docs/System_Architecture.md §5).
+    _ = app.transactionGate
     app.isSimulationMode = simulationMode
         ?? (Environment.get("SIMULATION_MODE").map { $0.lowercased() == "true" } ?? (app.environment == .testing))
     if app.isSimulationMode {
         // Tournament time follows the simulation's clock (paused until told otherwise).
         let clock = SimulatedClock(start: Date(), speed: 0)
-        app.simulation = SimulationService(clock: clock, events: app.events)
+        app.simulation = SimulationService(clock: clock, events: app.events, gate: app.transactionGate)
         app.tournamentClock = clock
     }
     // LIVE DATA: without simulation mode, tournament time is real time and
@@ -31,7 +36,9 @@ public func configure(_ app: Application, simulationMode: Bool? = nil) async thr
 
     // SQLite for now; switching to Postgres only changes this block
     // (docs/System_Architecture.md §5).
-    if app.environment == .testing {
+    if let databasePath {
+        app.databases.use(.sqlite(.file(databasePath)), as: .sqlite)
+    } else if app.environment == .testing {
         app.databases.use(.sqlite(.memory), as: .sqlite)
     } else {
         let path = Environment.get("DATABASE_PATH") ?? "fantasy-madness.sqlite"

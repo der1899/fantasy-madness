@@ -12,9 +12,11 @@ import Vapor
 /// server instance this would need database row locks; one instance is fine.)
 actor DraftService {
     private let events: EventHub
+    private let gate: TransactionGate
 
-    init(events: EventHub) {
+    init(events: EventHub, gate: TransactionGate) {
         self.events = events
+        self.gate = gate
     }
 
     // MARK: - Actions
@@ -23,7 +25,7 @@ actor DraftService {
     /// scoring game tipped off yet. Randomizes the draft order, then lets CPU
     /// teams pick until a person is on the clock.
     func start(leagueID: UUID, userID: UUID, now: Date, on db: any Database) async throws {
-        let outcome = try await db.transaction { db in
+        let outcome = try await db.serializedTransaction(gate: gate) { db in
             let league = try await LeagueController.loadLeague(leagueID, forMember: userID, on: db)
             try LeagueController.requireCommissioner(league, userID: userID)
             try LeagueController.requireSetup(league)
@@ -65,7 +67,7 @@ actor DraftService {
 
     /// The owner of the team on the clock picks a player.
     func pick(playerID: UUID, leagueID: UUID, userID: UUID, now: Date, on db: any Database) async throws {
-        let outcome = try await db.transaction { db in
+        let outcome = try await db.serializedTransaction(gate: gate) { db in
             var context = try await DraftContext.load(leagueID: leagueID, userID: userID, on: db)
             guard let slot = context.draft.currentSlot else { throw Self.rejected(DraftError.draftComplete) }
             guard context.league.teams.first(where: { $0.id == slot.teamID })?.$owner.id == userID else {
@@ -80,7 +82,7 @@ actor DraftService {
 
     /// Commissioner only: auto-picks for whoever is on the clock (RULES.md §4).
     func forceAutoPick(leagueID: UUID, userID: UUID, now: Date, on db: any Database) async throws {
-        let outcome = try await db.transaction { db in
+        let outcome = try await db.serializedTransaction(gate: gate) { db in
             var context = try await DraftContext.load(leagueID: leagueID, userID: userID, on: db)
             try LeagueController.requireCommissioner(context.league, userID: userID)
             guard context.draft.currentSlot != nil else { throw Self.rejected(DraftError.draftComplete) }
@@ -104,7 +106,7 @@ actor DraftService {
         var made = 0
         for league in try await query.all() {
             let id = try league.requireID()
-            let outcome: DraftOutcome? = try await db.transaction { db in
+            let outcome: DraftOutcome? = try await db.serializedTransaction(gate: gate) { db in
                 // Re-read inside the transaction in case a pick just happened.
                 let league = try await LeagueController.loadLeague(id, on: db)
                 guard league.status == .drafting, let deadline = league.pickDeadline, deadline <= now else { return nil }
@@ -315,7 +317,7 @@ extension Application {
 
     var drafts: DraftService {
         if let existing = storage[DraftServiceKey.self] { return existing }
-        let service = DraftService(events: events)
+        let service = DraftService(events: events, gate: transactionGate)
         storage[DraftServiceKey.self] = service
         return service
     }

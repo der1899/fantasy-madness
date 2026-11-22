@@ -34,7 +34,7 @@ struct LeagueController: RouteCollection {
         let settings = body.settings ?? .defaults(teamCount: 10)
         try Self.validate(settings)
 
-        let leagueID = try await req.db.transaction { db in
+        let leagueID = try await req.db.serializedTransaction(gate: req.application.transactionGate) { db in
             let league = League(name: name, commissionerID: userID, settings: settings)
             league.inviteCode = try await Self.unusedInviteCode(on: db)
             try await league.save(on: db)
@@ -78,7 +78,7 @@ struct LeagueController: RouteCollection {
         let settings = try req.content.decode(UpdateSettingsRequest.self).settings
         try Self.validate(settings)
 
-        try await req.db.transaction { db in
+        try await req.db.serializedTransaction(gate: req.application.transactionGate) { db in
             let league = try await Self.loadLeague(leagueID, forMember: userID, on: db)
             try Self.requireCommissioner(league, userID: userID)
             try Self.requireSetup(league)
@@ -102,7 +102,7 @@ struct LeagueController: RouteCollection {
         let userID = try req.authenticatedUserID()
         let leagueID = try Self.leagueID(req)
 
-        try await req.db.transaction { db in
+        try await req.db.serializedTransaction(gate: req.application.transactionGate) { db in
             let league = try await Self.loadLeague(leagueID, forMember: userID, on: db)
             try Self.requireCommissioner(league, userID: userID)
             try Self.requireSetup(league)
@@ -125,7 +125,7 @@ struct LeagueController: RouteCollection {
         let userID = try req.authenticatedUserID()
         let leagueID = try Self.leagueID(req)
 
-        try await req.db.transaction { db in
+        try await req.db.serializedTransaction(gate: req.application.transactionGate) { db in
             let league = try await Self.loadLeague(leagueID, forMember: userID, on: db)
             try Self.requireCommissioner(league, userID: userID)
             league.inviteCode = try await Self.unusedInviteCode(on: db)

@@ -30,9 +30,12 @@ actor SimulationService {
     /// once-a-second tick and an admin request) don't interleave.
     private var isRunning = false
 
-    init(clock: SimulatedClock, events: EventHub) {
+    private let gate: TransactionGate
+
+    init(clock: SimulatedClock, events: EventHub, gate: TransactionGate) {
         self.clock = clock
         self.events = events
+        self.gate = gate
     }
 
     // MARK: - Loading
@@ -47,7 +50,7 @@ actor SimulationService {
         let mock = MockTournament(seed: seed)
         let startTime = (mock.firstTipOff ?? Date()).addingTimeInterval(-3600)
 
-        let resetLeagues: [UUID] = try await db.transaction { db in
+        let resetLeagues: [UUID] = try await db.serializedTransaction(gate: gate) { db in
             let started = try await League.query(on: db).filter(\.$status != .setup).all()
             if !started.isEmpty {
                 guard force else {
@@ -231,7 +234,7 @@ actor SimulationService {
     /// Saves one tip-off or final. After a final, returns the leagues whose
     /// standings changed.
     private func save(_ event: SimulationEvent, mock: MockTournament, on db: any Database) async throws -> [UUID] {
-        try await db.transaction { db in
+        try await db.serializedTransaction(gate: gate) { db in
             let game = event.game
             guard let record = try await GameRecord.find(game.id, on: db) else { return [] }
             var leagueIDs: [UUID] = []
@@ -451,7 +454,7 @@ extension Application {
     var simulation: SimulationService {
         get {
             if let existing = storage[SimulationServiceKey.self] { return existing }
-            let service = SimulationService(clock: SimulatedClock(start: Date(), speed: 0), events: events)
+            let service = SimulationService(clock: SimulatedClock(start: Date(), speed: 0), events: events, gate: transactionGate)
             storage[SimulationServiceKey.self] = service
             return service
         }

@@ -37,7 +37,7 @@ struct InviteController: RouteCollection {
             label: "Team name"
         )
 
-        let leagueID = try await req.db.transaction { db in
+        let leagueID = try await req.db.serializedTransaction(gate: req.application.transactionGate) { db in
             let league = try await Self.league(for: req, on: db)
             try LeagueController.requireSetup(league)
             guard !league.teams.contains(where: { $0.$owner.id == userID }) else {

@@ -51,6 +51,9 @@ done by a single developer using CPU teams and a simulated tournament.
   language for non-developers: what happened and what to do. Server checks
   throw `APIError`, never `Abort`; technical detail goes only to the log
   (docs/System_Architecture.md §4.3.1)
+- Server database transactions use `db.serializedTransaction(gate:)`, never
+  Fluent's `transaction`; services get the app's gate when they're created
+  (docs/System_Architecture.md §5, design choice 4)
 
 ## Workflow
 - **Never commit or push code without the user reviewing it first.** Finish the

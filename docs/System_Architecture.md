@@ -339,6 +339,19 @@ Decisions to revisit before production (see also `docs/Future_Ideas.md`):
    from snapshots.
 3. **Constraints enforce rules.** Unique (league, player) on roster entries guarantees a
    player is on only one team, even with simultaneous claims or picks.
+4. **One transaction at a time (SQLite).** Fluent starts transactions with a
+   plain `BEGIN`, so two that read and then write can deadlock, and SQLite
+   fails one at once with "database is locked" (seen when two people created
+   leagues at the same moment). Server code calls
+   `db.serializedTransaction(gate:)` instead of Fluent's `transaction`. Each
+   app has one `TransactionGate` (`app.transactionGate`, made in `configure`
+   and given to the services) that lets transactions in one at a time, in
+   order. A transaction inside another on the same database joins it. As a
+   safety net a turn that hasn't come in 30 s runs anyway and logs a warning.
+   This relies on one server process, like the rest of the design.
+   `ConcurrencyTests` covers simultaneous writes against a SQLite file and
+   checks that no server code calls `transaction` directly. With PostgreSQL
+   the gate can go.
 
 ### Tables
 - `users` — id (UUID), username, password hash, preferences

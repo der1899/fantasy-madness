@@ -13,9 +13,11 @@ import Vapor
 /// (docs/System_Architecture.md §4.4).
 actor RosterService {
     private let events: EventHub
+    private let gate: TransactionGate
 
-    init(events: EventHub) {
+    init(events: EventHub, gate: TransactionGate) {
         self.events = events
+        self.gate = gate
     }
 
     // MARK: - Viewing
@@ -35,7 +37,7 @@ actor RosterService {
     /// Moves players between starter slots and the bench. The request must
     /// list exactly the players on the roster.
     func setLineup(_ request: LineupRequest, teamID: UUID, leagueID: UUID, userID: UUID, now: Date, on db: any Database) async throws -> TeamDetailResponse {
-        try await db.transaction { db in
+        try await db.serializedTransaction(gate: gate) { db in
             var league = try await LeagueRosters.load(leagueID: leagueID, userID: userID, on: db)
             _ = try league.ownedTeam(teamID, by: userID)
             try Self.requireActive(league.league)
@@ -64,7 +66,7 @@ actor RosterService {
     /// Drops a player who isn't locked (RULES.md §6, §8). He starts his drop
     /// wait (§7).
     func drop(_ playerID: UUID, teamID: UUID, leagueID: UUID, userID: UUID, now: Date, on db: any Database) async throws -> TeamDetailResponse {
-        try await db.transaction { db in
+        try await db.serializedTransaction(gate: gate) { db in
             var league = try await LeagueRosters.load(leagueID: leagueID, userID: userID, on: db)
             _ = try league.ownedTeam(teamID, by: userID)
             try Self.requireActive(league.league)
@@ -87,7 +89,7 @@ actor RosterService {
     /// An instant pickup, optionally dropping someone (RULES.md §7). Not for
     /// players who are locked, eliminated, owned, or in a drop wait.
     func add(_ request: AddPlayerRequest, teamID: UUID, leagueID: UUID, userID: UUID, now: Date, on db: any Database) async throws -> TeamDetailResponse {
-        try await db.transaction { db in
+        try await db.serializedTransaction(gate: gate) { db in
             var league = try await LeagueRosters.load(leagueID: leagueID, userID: userID, on: db)
             _ = try league.ownedTeam(teamID, by: userID)
             try Self.requireActive(league.league)
@@ -136,7 +138,7 @@ actor RosterService {
     }
 
     func submitClaim(_ request: AddPlayerRequest, leagueID: UUID, userID: UUID, on db: any Database) async throws -> WaiverClaimResponse {
-        try await db.transaction { db in
+        try await db.serializedTransaction(gate: gate) { db in
             let league = try await LeagueRosters.load(leagueID: leagueID, userID: userID, on: db)
             let teamID = try Self.ownTeam(in: league, userID: userID)
             try Self.requireActive(league.league)
@@ -172,7 +174,7 @@ actor RosterService {
 
     /// Ranks all of the team's pending claims, best first.
     func reorderClaims(_ request: ClaimOrderRequest, leagueID: UUID, userID: UUID, on db: any Database) async throws -> [WaiverClaimResponse] {
-        try await db.transaction { db in
+        try await db.serializedTransaction(gate: gate) { db in
             let league = try await LeagueRosters.load(leagueID: leagueID, userID: userID, on: db)
             let teamID = try Self.ownTeam(in: league, userID: userID)
             let pending = try await Self.pendingClaims(teamID: teamID, on: db)
@@ -233,7 +235,7 @@ actor RosterService {
     /// `waiversProcessed` then `rosterChanged` for each team that changed.
     @discardableResult
     func runBatch(leagueID: UUID, now: Date, on db: any Database) async throws -> [WaiverClaimResponse] {
-        let batch: (claims: [WaiverClaimResponse], changed: [UUID])? = try await db.transaction { db in
+        let batch: (claims: [WaiverClaimResponse], changed: [UUID])? = try await db.serializedTransaction(gate: gate) { db in
             var league = try await LeagueRosters.load(league: LeagueController.loadLeague(leagueID, on: db), on: db)
             guard league.league.status == .active else { return nil }
 
@@ -284,7 +286,7 @@ actor RosterService {
     /// ranked claims for their open spots (RULES.md §10). Run before the
     /// claims batch. Replaces any earlier pending CPU claims.
     func cpuDropsAndClaims(leagueID: UUID, now: Date, on db: any Database) async throws {
-        let changedTeams: [UUID] = try await db.transaction { db in
+        let changedTeams: [UUID] = try await db.serializedTransaction(gate: gate) { db in
             var league = try await LeagueRosters.load(league: LeagueController.loadLeague(leagueID, on: db), on: db)
             guard league.league.status == .active else { return [] }
             let cpuTeams = try league.league.teams.filter { $0.$owner.id == nil }.map { try $0.requireID() }
@@ -324,7 +326,7 @@ actor RosterService {
 
     /// CPU teams set their best lineup (RULES.md §10). Run after the batch.
     func cpuLineups(leagueID: UUID, now: Date, on db: any Database) async throws {
-        let changedTeams: [UUID] = try await db.transaction { db in
+        let changedTeams: [UUID] = try await db.serializedTransaction(gate: gate) { db in
             var league = try await LeagueRosters.load(league: LeagueController.loadLeague(leagueID, on: db), on: db)
             guard league.league.status == .active else { return [] }
             var changed: [UUID: Roster] = [:]
@@ -441,7 +443,7 @@ extension Application {
 
     var rosters: RosterService {
         if let existing = storage[RosterServiceKey.self] { return existing }
-        let service = RosterService(events: events)
+        let service = RosterService(events: events, gate: transactionGate)
         storage[RosterServiceKey.self] = service
         return service
     }
