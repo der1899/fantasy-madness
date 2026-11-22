@@ -348,10 +348,17 @@ Decisions to revisit before production (see also `docs/Future_Ideas.md`):
    and given to the services) that lets transactions in one at a time, in
    order. A transaction inside another on the same database joins it. As a
    safety net a turn that hasn't come in 30 s runs anyway and logs a warning.
-   This relies on one server process, like the rest of the design.
-   `ConcurrencyTests` covers simultaneous writes against a SQLite file and
-   checks that no server code calls `transaction` directly. With PostgreSQL
-   the gate can go.
+   The gate doesn't order writes made outside a transaction (a signup), and
+   one of those can still deadlock a transaction, so a transaction that fails
+   with "database is locked" is rolled back and rerun, up to 5 tries, keeping
+   its turn (safe: closures only touch the database, and live updates go out
+   after the commit). Writes outside a transaction aren't retried, so a
+   signup can still fail now and then (decided 2026-11-21: retry only, rather
+   than moving those writes into transactions). This relies on one server
+   process, like the rest of the design. `ConcurrencyTests` covers
+   simultaneous transactions, and transactions alongside signups, against a
+   SQLite file, and checks that no server code calls `transaction` directly.
+   With PostgreSQL the gate and the retry can go.
 
 ### Tables
 - `users` — id (UUID), username, password hash, preferences

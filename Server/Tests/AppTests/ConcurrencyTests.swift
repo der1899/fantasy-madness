@@ -42,6 +42,54 @@ struct ConcurrencyTests {
         }
     }
 
+    /// A transaction can still deadlock against a write outside any
+    /// transaction (here, signups), which the gate doesn't order; it's
+    /// retried. Signups themselves aren't retried (decided 2026-11-21), so
+    /// this checks only the transactions.
+    @Test("League creates all succeed while signups happen at the same moment")
+    func signupsDuringTransactions() async throws {
+        try await withFileDatabaseApp { app in
+            let commissioners = try await withThrowingTaskGroup(of: AuthResponse.self) { group in
+                for index in 0..<6 {
+                    group.addTask { try await app.signup("commish\(index)") }
+                }
+                return try await group.reduce(into: []) { $0.append($1) }
+            }
+
+            let creates = try await withThrowingTaskGroup(of: HTTPStatus?.self) { group in
+                for (index, commissioner) in commissioners.enumerated() {
+                    for round in 0..<4 {
+                        group.addTask {
+                            var status = HTTPStatus.internalServerError
+                            try await app.testing().test(.POST, "leagues", beforeRequest: { req in
+                                req.authorize(commissioner)
+                                try req.content.encode(CreateLeagueRequest(name: "League \(index)-\(round)", teamName: "Team"))
+                            }) { status = $0.status }
+                            return status
+                        }
+                    }
+                }
+                for index in 0..<24 {
+                    group.addTask {
+                        try await app.testing().test(.POST, "auth/signup", beforeRequest: { req in
+                            try req.content.encode(SignupRequest(username: "player\(index)", password: "password123"))
+                        })
+                        return nil
+                    }
+                }
+                var statuses: [HTTPStatus] = []
+                for try await status in group {
+                    if let status { statuses.append(status) }
+                }
+                return statuses
+            }
+
+            let failed: [HTTPStatus] = creates.filter { (status: HTTPStatus) in status != HTTPStatus.created }
+            #expect(creates.count == 24)
+            #expect(failed.isEmpty, "Failed: \(failed)")
+        }
+    }
+
     @Test("The gate lets transactions in one at a time, in the order they arrived")
     func gateOrder() async throws {
         let gate = TransactionGate()
