@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **approved plan; W0–W5a done, W5b (draft room screen) next.** Decisions are recorded
+> Status: **approved plan; W0–W5 done, W6a next.** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -416,7 +416,7 @@ More › Simulation screen or with `curl` against `/admin/sim`.
 | W3a | Leagues: list, create, switch, join — **done** | none |
 | W3b | League settings, CPU teams, start draft — **done** | none |
 | W4 | Live connection — **done** | first-message websocket login |
-| W5 | Draft room — **W5a done; W5b next** | none |
+| W5 | Draft room — **done** (W5a, W5b) | none |
 | W6a | My Team (view) | none |
 | W6b | My Team (lineup editing, drops) | none |
 | W7a | Players list and player detail | none |
@@ -843,7 +843,30 @@ More › Simulation screen or with `curl` against `/admin/sim`.
     - `snakeOrder` ported to `src/features/draft/snakeOrder.ts`, tested with
       the Swift `DraftTests` cases.
     - 124 Vitest tests pass.
-  - **W5b, the draft room screen: next. Pick up here.**
+  - **W5b, the draft room screen: done (2026-11-22).**
+    As built:
+    - `src/features/draft/DraftRoom.tsx` replaces the placeholder while
+      drafting. It has the on-the-clock card (countdown counted on the
+      device, or "No timer"; "Your next pick is N picks away"), available
+      players (search after typing pauses, position filter, the bench-full
+      note, Draft with a "Draft {name}?" confirmation), the board (up next
+      from `snakeOrder`, then picks by round), and By team. Desktop shows
+      all three side by side; phone width uses sub-tabs.
+    - The commissioner has "Auto-pick for {team}" with the iOS confirmation.
+    - A refused pick shows the server's reason and reloads.
+    - **Two fixes the browser tests found:**
+      - Drafted players leave the available list as soon as your pick
+        succeeds, not after the reload.
+      - Draft buttons hide while the list reloads. In a snake draft you can
+        be on the clock again right away, and the old list still had players
+        who no longer fit your roster, which the server refused ("Your
+        roster has no open spot that player can fill").
+    - **Tests:** 136 Vitest tests, including 12 for the draft room. In
+      Playwright, two people and two CPU teams draft to the end in three
+      browsers, each seeing the other's picks live; the test reads the
+      picked name from the dialog, since the list can change under the
+      pointer. The full suite passed (39 tests) with no server errors.
+  - **Was (kept for reference):** W5b plan before building.
     - **Route:** `DraftTab` (`src/features/leagues/tabs/DraftTab.tsx`)
       shows a placeholder while drafting; replace it with a `DraftRoom`
       under `src/features/draft/`.

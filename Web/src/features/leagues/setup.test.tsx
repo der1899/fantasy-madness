@@ -201,7 +201,18 @@ describe('league setup actions', () => {
             page.setLeague({ ...full, status: 'drafting' })
             return json({ status: 'drafting', teams: [], rounds: 10, picks: [], isComplete: false })
         })
-        const page = setupPage(full, { 'POST /leagues/L1/draft/start': start })
+        const page = setupPage(full, {
+            'POST /leagues/L1/draft/start': start,
+            'GET /leagues/L1/draft': () =>
+                json({
+                    status: 'drafting',
+                    teams: full.teams,
+                    rounds: 10,
+                    picks: [],
+                    isComplete: false,
+                }),
+            'GET /leagues/L1/players': () => json({ total: 0, players: [] }),
+        })
         const user = userEvent.setup()
 
         await user.click(await screen.findByRole('button', { name: 'Start draft' }))

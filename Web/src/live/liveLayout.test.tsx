@@ -16,6 +16,15 @@ describe('live updates in a league', () => {
                 'GET /me': () => json(commish),
                 'GET /leagues': () => json([league]),
                 'GET /leagues/L1': () => json(league),
+                'GET /leagues/L1/draft': () =>
+                    json({
+                        status: 'drafting',
+                        teams: league.teams,
+                        rounds: 10,
+                        picks: [],
+                        isComplete: false,
+                    }),
+                'GET /leagues/L1/players': () => json({ total: 0, players: [] }),
             }),
         })
         expect(await screen.findByRole('heading', { name: 'League setup' })).toBeVisible()
