@@ -1,0 +1,43 @@
+{
+  "currentPick" : {
+    "overall" : 2,
+    "pickInRound" : 2,
+    "round" : 1,
+    "teamID" : "00000000-0000-0000-0000-000000000003"
+  },
+  "isComplete" : false,
+  "pickDeadline" : "2026-03-17T18:00:00Z",
+  "picks" : [
+    {
+      "isAutoPick" : false,
+      "pickedAt" : "2026-03-17T18:00:00Z",
+      "playerID" : "00000000-0000-0000-0000-000000000005",
+      "playerName" : "Kai Morgan",
+      "position" : "PG",
+      "slot" : {
+        "overall" : 1,
+        "pickInRound" : 1,
+        "round" : 1,
+        "teamID" : "00000000-0000-0000-0000-000000000001"
+      }
+    }
+  ],
+  "rounds" : 10,
+  "status" : "drafting",
+  "teams" : [
+    {
+      "draftPosition" : 1,
+      "id" : "00000000-0000-0000-0000-000000000001",
+      "isCPU" : false,
+      "name" : "commish's team",
+      "ownerUserID" : "00000000-0000-0000-0000-000000000002"
+    },
+    {
+      "draftPosition" : 2,
+      "id" : "00000000-0000-0000-0000-000000000003",
+      "isCPU" : false,
+      "name" : "Friend's Five",
+      "ownerUserID" : "00000000-0000-0000-0000-000000000004"
+    }
+  ]
+}

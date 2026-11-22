@@ -1,4 +1,5 @@
 import FantasyCore
+import Fluent
 import Foundation
 import Testing
 import VaporTesting
@@ -105,6 +106,54 @@ struct ContractFixtureTests {
             })
             try fixtures.write("error-invalid-invite", try await app.body(.GET, "invites/NOPE2345", expecting: .notFound) {
                 $0.authorize(friend)
+            })
+        }
+    }
+
+    @Test("Draft and player responses")
+    func draftAndPlayers() async throws {
+        try await withTestApp { app in
+            var fixtures = FixtureWriter()
+            let commish = try await app.signup("commish")
+            let friend = try await app.signup("friend")
+            fixtures.replace(commish.token, with: "fixture-token")
+            let league = try await app.createLeague(as: commish, name: "Draft League", settings: .defaults(teamCount: 2))
+            fixtures.replace(try #require(league.inviteCode), with: "ABCD2345")
+            try await app.join(league, as: friend, teamName: "Friend's Five")
+            try await app.startSimulation(as: commish, seed: 7)
+            app.draftClock = SimulatedClock(start: Date(timeIntervalSince1970: 1_800_000_000), speed: 0)
+
+            // Two people and no CPU teams, so nothing is picked at random.
+            _ = try await app.body(.POST, "leagues/\(league.id)/draft/start", expecting: .ok) { $0.authorize(commish) }
+            // The server orders teams at random; fix the order so the files
+            // are the same every run: the commissioner picks first.
+            for team in try await LeagueTeam.query(on: app.db).filter(\.$league.$id == league.id).all() {
+                team.draftPosition = team.$owner.id == commish.user.id ? 1 : 2
+                try await team.save(on: app.db)
+            }
+            try fixtures.write("draft-show", try await app.body(.GET, "leagues/\(league.id)/draft", expecting: .ok) {
+                $0.authorize(friend)
+            })
+
+            let available = try await app.body(.GET, "leagues/\(league.id)/players?available=true&limit=3", expecting: .ok) {
+                $0.authorize(commish)
+            }
+            try fixtures.write("players-available", available)
+            let best = try #require(try JSONDecoder.api.decode(PlayerListResponse.self, from: available).players.first)
+            try fixtures.write("draft-pick", try await app.body(.POST, "leagues/\(league.id)/draft/picks", expecting: .ok) { req in
+                req.authorize(commish)
+                try req.content.encode(MakePickRequest(playerID: best.id))
+            })
+
+            let commishTeam = try #require(league.teams.first { $0.ownerUserID == commish.user.id })
+            try fixtures.write("players-fits-team", try await app.body(
+                .GET, "leagues/\(league.id)/players?available=true&fitsTeam=\(commishTeam.id)&limit=2", expecting: .ok
+            ) { $0.authorize(commish) })
+            try fixtures.write("error-not-your-turn", try await app.body(
+                .POST, "leagues/\(league.id)/draft/picks", expecting: .conflict
+            ) { req in
+                req.authorize(commish)
+                try req.content.encode(MakePickRequest(playerID: best.id))
             })
         }
     }

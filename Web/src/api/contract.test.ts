@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { z } from './zod'
 import { AuthResponse, UserResponse } from './schemas/auth'
 import { APIErrorResponse } from './schemas/error'
+import { DraftResponse } from './schemas/draft'
 import { InvitePreviewResponse } from './schemas/invite'
 import { LeagueResponse } from './schemas/league'
+import { PlayerListResponse } from './schemas/players'
 
 /**
  * Contract tests (docs/Web_Client_Plan.md §4). The server's
@@ -25,6 +27,11 @@ const schemas: Record<string, z.ZodType> = {
     'error-unauthorized': APIErrorResponse,
     'error-invalid-settings': APIErrorResponse,
     'error-invalid-invite': APIErrorResponse,
+    'error-not-your-turn': APIErrorResponse,
+    'draft-show': DraftResponse,
+    'draft-pick': DraftResponse,
+    'players-available': PlayerListResponse,
+    'players-fits-team': PlayerListResponse,
 }
 
 const fixtures = Object.fromEntries(

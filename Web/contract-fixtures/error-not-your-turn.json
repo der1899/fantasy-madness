@@ -1,0 +1,8 @@
+{
+  "code" : "draft_rejected",
+  "details" : [
+
+  ],
+  "error" : true,
+  "reason" : "It's not your turn to pick."
+}

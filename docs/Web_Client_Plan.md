@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **approved plan; W0–W4 done, W5 next.** Decisions are recorded
+> Status: **approved plan; W0–W5a done, W5b (draft room screen) next.** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -416,7 +416,7 @@ More › Simulation screen or with `curl` against `/admin/sim`.
 | W3a | Leagues: list, create, switch, join — **done** | none |
 | W3b | League settings, CPU teams, start draft — **done** | none |
 | W4 | Live connection — **done** | first-message websocket login |
-| W5 | Draft room | none |
+| W5 | Draft room — **W5a done; W5b next** | none |
 | W6a | My Team (view) | none |
 | W6b | My Team (lineup editing, drops) | none |
 | W7a | Players list and player detail | none |
@@ -826,6 +826,54 @@ More › Simulation screen or with `curl` against `/admin/sim`.
   - **Playwright two-user draft:** two humans plus CPU teams, where each user
     sees the other's pick arrive live.
 - **Done when:** a full draft against CPU teams completes in the browser.
+
+- **Split while building (2026-11-21), to stop at a clean point:**
+  - **W5a, data layer: done.**
+    - Zod schemas: `src/api/schemas/draft.ts` (`Position`, `DraftSlot`,
+      `DraftPickResponse`, `DraftResponse`, `MakePickRequest`) and
+      `src/api/schemas/players.ts` (`SchoolResponse`, `SeasonAverages`,
+      `PlayerSummary`, `PlayerListResponse`, `PlayerQuery`).
+    - Endpoints in `src/api/endpoints.ts`: `draft`, `startDraft` (now the
+      full `DraftResponse`), `makePick`, `forceAutoPick`, and `players`.
+    - The live `pickMade` payload is now a checked `DraftPickResponse`.
+    - Contract fixtures: `draft-show`, `draft-pick`, `players-available`,
+      `players-fits-team`, and `error-not-your-turn`. The server test starts
+      a draft between two people (no CPU picks) and sets the draft order in
+      the database, so the files are the same every run.
+    - `snakeOrder` ported to `src/features/draft/snakeOrder.ts`, tested with
+      the Swift `DraftTests` cases.
+    - 124 Vitest tests pass.
+  - **W5b, the draft room screen: next. Pick up here.**
+    - **Route:** `DraftTab` (`src/features/leagues/tabs/DraftTab.tsx`)
+      shows a placeholder while drafting; replace it with a `DraftRoom`
+      under `src/features/draft/`.
+    - **Data:**
+      - Query `['league', id, 'draft']` with `draft(id)`, and available
+        players with `players(id, { available: true, fitsTeam: myTeamID,
+        search, position, limit: 50 })` under `['league', id, 'players',
+        filters]`.
+      - Live updates already reload both (`src/live/invalidation.ts`:
+        `pickMade` and `onTheClock` reload the draft and players).
+    - **Screen, mirroring the iOS `DraftRoomView`
+      (`App/FantasyMadness/FantasyMadness/Draft/`):**
+      - On-the-clock card with a countdown to `pickDeadline`, counted on the
+        device.
+      - Available players with search and a position filter, season
+        averages, and projected points.
+      - A Draft button on the user's turn (`makePick`). A refused pick shows
+        the server's reason and reloads.
+      - The board: up next from `snakeOrder`, then every pick.
+      - The user's picks.
+      - The commissioner's Force auto-pick (`forceAutoPick`).
+      - Desktop shows players, board, and picks side by side; phone width
+        uses sub-tabs.
+    - **Tests:** component tests for the user's turn vs another team's, a
+      refused pick, the countdown, and the commissioner's auto-pick. A
+      Playwright two-user draft against CPU teams, where each user sees the
+      other's pick arrive live. A full draft against CPU teams completes in
+      the browser.
+    - **Before starting,** read the iOS `DraftRoomView.swift` and
+      `DraftRoomModel.swift` for wording and behavior.
 
 ### W6a — My Team (view)
 - **Routes:** `team`, and `team/:teamID` for other teams.

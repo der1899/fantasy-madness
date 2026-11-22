@@ -1,11 +1,12 @@
 import { z } from '../zod'
 import { Id, IsoDate } from './common'
+import { DraftPickResponse, DraftSlot } from './draft'
 
 /**
  * Live update messages from `GET /ws` (docs/System_Architecture.md §4.4).
  * Mirrors FantasyCore `API/LiveAPI.swift`: `{"channel", "sequence", "type",
- * "payload"}`. Payloads the web app doesn't use yet (draft picks, bracket
- * games, schools) are accepted as-is; their slices add schemas.
+ * "payload"}`. Payloads the web app doesn't use yet (bracket games, schools)
+ * are accepted as-is; their slices add schemas.
  */
 
 /** `"league:<id>"` or `"tournament"`. */
@@ -22,13 +23,6 @@ export function leagueIDOf(channel: LiveChannel): Id | undefined {
 
 const TournamentRound = z.string()
 
-const DraftSlot = z.object({
-    round: z.number().int(),
-    pickInRound: z.number().int(),
-    overall: z.number().int(),
-    teamID: Id,
-})
-
 const empty = z.object({})
 
 /** Each event type and its payload. */
@@ -37,7 +31,7 @@ const events = {
     unsubscribed: z.object({ channel: z.string() }),
     error: z.object({ reason: z.string() }),
     draftStarted: z.object({ firstPick: DraftSlot.optional(), deadline: IsoDate.optional() }),
-    pickMade: z.unknown(),
+    pickMade: DraftPickResponse,
     onTheClock: z.object({ pick: DraftSlot, deadline: IsoDate.optional() }),
     draftComplete: empty,
     rosterChanged: z.object({ teamID: Id }),

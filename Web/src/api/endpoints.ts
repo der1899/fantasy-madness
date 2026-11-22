@@ -2,9 +2,10 @@ import { z } from './zod'
 import { AuthResponse, UserResponse, type LoginRequest, type SignupRequest } from './schemas/auth'
 import type { Id } from './schemas/common'
 import { InvitePreviewResponse, normalizedInviteCode } from './schemas/invite'
+import { DraftResponse, type MakePickRequest } from './schemas/draft'
+import { PlayerListResponse, type PlayerQuery } from './schemas/players'
 import {
     LeagueResponse,
-    LeagueStatus,
     type CreateLeagueRequest,
     type JoinLeagueRequest,
     type LeagueSettings,
@@ -111,18 +112,48 @@ export function joinLeague(code: string, request: JoinLeagueRequest): Endpoint<L
 
 // Draft
 
-/**
- * What the web app relies on from the draft room `POST …/draft/start` returns.
- * The full `DraftResponse` schema (and its contract fixture) comes with the
- * draft room in slice W5.
- */
-export const DraftStarted = z.object({ status: LeagueStatus })
+/** The draft room: order, picks so far, and who's on the clock. */
+export function draft(leagueID: Id): Endpoint<DraftResponse> {
+    return { method: 'GET', path: `/leagues/${segment(leagueID)}/draft`, response: DraftResponse }
+}
 
 /** Commissioner only, once every spot is filled and a tournament is loaded. */
-export function startDraft(leagueID: Id): Endpoint<z.infer<typeof DraftStarted>> {
+export function startDraft(leagueID: Id): Endpoint<DraftResponse> {
     return {
         method: 'POST',
         path: `/leagues/${segment(leagueID)}/draft/start`,
-        response: DraftStarted,
+        response: DraftResponse,
+    }
+}
+
+/** The owner of the team on the clock only (RULES.md §4). */
+export function makePick(playerID: Id, leagueID: Id): Endpoint<DraftResponse> {
+    const body: MakePickRequest = { playerID }
+    return {
+        method: 'POST',
+        path: `/leagues/${segment(leagueID)}/draft/picks`,
+        body,
+        response: DraftResponse,
+    }
+}
+
+/** Commissioner only: auto-picks for the team on the clock (RULES.md §4). */
+export function forceAutoPick(leagueID: Id): Endpoint<DraftResponse> {
+    return {
+        method: 'POST',
+        path: `/leagues/${segment(leagueID)}/draft/force-autopick`,
+        response: DraftResponse,
+    }
+}
+
+// Players
+
+/** Best projected tournament points first. */
+export function players(leagueID: Id, query: PlayerQuery = {}): Endpoint<PlayerListResponse> {
+    return {
+        method: 'GET',
+        path: `/leagues/${segment(leagueID)}/players`,
+        query: { ...query },
+        response: PlayerListResponse,
     }
 }
