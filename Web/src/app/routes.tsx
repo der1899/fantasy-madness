@@ -1,9 +1,15 @@
-import type { RouteObject } from 'react-router'
+import { Navigate, type RouteObject } from 'react-router'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireSignedIn } from '@/features/auth/RequireSignedIn'
 import { SignupPage } from '@/features/auth/SignupPage'
-import { HomePage } from '@/features/home/HomePage'
 import { NotFoundPage } from '@/features/home/NotFoundPage'
+import { CreateLeaguePage } from '@/features/leagues/CreateLeaguePage'
+import { HomePage } from '@/features/leagues/HomePage'
+import { JoinInvitePage } from '@/features/leagues/JoinInvitePage'
+import { JoinPage } from '@/features/leagues/JoinPage'
+import { LeagueLayout } from '@/features/leagues/LeagueLayout'
+import { DraftTab } from '@/features/leagues/tabs/DraftTab'
+import { PlaceholderTab } from '@/features/leagues/tabs/PlaceholderTab'
 
 /** Every screen (docs/Web_Client_Plan.md §1.3). */
 export const routes: RouteObject[] = [
@@ -11,7 +17,25 @@ export const routes: RouteObject[] = [
     { path: '/signup', element: <SignupPage /> },
     {
         element: <RequireSignedIn />,
-        children: [{ index: true, element: <HomePage /> }],
+        children: [
+            { index: true, element: <HomePage /> },
+            { path: '/leagues/new', element: <CreateLeaguePage /> },
+            { path: '/join', element: <JoinPage /> },
+            { path: '/join/:code', element: <JoinInvitePage /> },
+            {
+                path: '/leagues/:leagueID',
+                element: <LeagueLayout />,
+                children: [
+                    // Each league opens on My Team, as on iOS.
+                    { index: true, element: <Navigate to="team" replace /> },
+                    { path: 'team', element: <PlaceholderTab title="My Team" /> },
+                    { path: 'players', element: <PlaceholderTab title="Players" /> },
+                    { path: 'draft', element: <DraftTab /> },
+                    { path: 'bracket', element: <PlaceholderTab title="Bracket" /> },
+                    { path: 'more', element: <PlaceholderTab title="More" /> },
+                ],
+            },
+        ],
     },
     { path: '*', element: <NotFoundPage /> },
 ]

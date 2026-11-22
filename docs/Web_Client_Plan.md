@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **approved plan; W0–W2 done, W3a next.** Decisions are recorded
+> Status: **approved plan; W0–W3a done, W3b next.** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -413,7 +413,7 @@ More › Simulation screen or with `curl` against `/admin/sim`.
 | W0 | Project setup — **done** | none |
 | W1 | API layer and contract fixtures — **done** | a fixture-writing server test |
 | W2 | Accounts — **done** | plain-language error messages |
-| W3a | Leagues: list, create, switch, join | none |
+| W3a | Leagues: list, create, switch, join — **done** | none |
 | W3b | League settings, CPU teams, start draft | none |
 | W4 | Live connection | first-message websocket login |
 | W5 | Draft room | none |
@@ -607,6 +607,57 @@ More › Simulation screen or with `curl` against `/admin/sim`.
   - An invalid code shows the server's `invalid_invite` message.
 - **Done when:** a user creates a league, and a second browser profile joins it
   through the invite link and sees it in the switcher.
+- **As built (2026-11-21):**
+  - **Create league asks for the league and team names only.** The server's
+    10-team defaults apply until W3b adds the settings form to this page.
+    After creating, the commissioner lands on the Draft tab, where the
+    invite link is.
+  - **Joining:** `/join` takes a typed code (any case) and opens
+    `/join/:code`, which is also the invite link. It shows the league's
+    details, then asks for a team name, as on iOS. It also says when the
+    league is full, has started drafting, or already includes the user, and
+    shows the server's message for a code that doesn't work. A signed-out
+    visitor signs in or creates an account and comes back to the invite.
+  - **Invite link card (pulled in from W3b):** the commissioner sees the
+    code, the link, and a Copy invite link button on the Draft tab during
+    setup, because the "done when" needs a link to share. W3b still adds a
+    new code, CPU teams, and starting the draft.
+  - **Draft tab during setup** shows status, the teams (with You,
+    Commissioner, and CPU badges), open spots, and, for members, "Waiting
+    for the commissioner to start the draft," following iOS's
+    `LeagueSetupView`. It's titled Standings once the draft is over.
+  - **Each league opens on My Team**, as on iOS; the switcher goes there
+    too. Other tabs are "coming soon" placeholders.
+  - **The remembered league is kept per user** in `localStorage`, so two
+    people sharing a browser don't swap leagues. A league that returns 404
+    is forgotten.
+  - **Layout:** the league switcher and an account menu (Signed in as…,
+    Sign out) in the header. The tab bar sits under the header on wide
+    screens and along the bottom on phones. Pages outside a league share a
+    simple header with the app name and the account menu.
+  - **Tests:** 76 Vitest tests, using a new `fakeAPI` test helper with
+    handlers keyed by `'METHOD /path'`. Playwright, in all three browsers,
+    covers a commissioner creating a league while a friend in a second
+    browser session opens the invite link signed out, creates an account,
+    joins, and sees the league in the switcher. It also covers a code that
+    doesn't work, returning to the last league, and a league address the
+    user can't see.
+  - **Browser tests found a server bug:** two simultaneous writes could
+    deadlock SQLite ("database is locked", a 500 for the user). Fixed in its
+    own commit before W3a: transactions run one at a time
+    (`System_Architecture.md` §5, design choice 4). The earlier WebKit stalls
+    haven't recurred since; three full runs in a row passed with no server
+    errors.
+  - **Playwright limits, from measured runs** (whole run 34–55 s, typical
+    test 4 s, slowest 24 s): 10 s per click, fill, or check, so a stuck step
+    fails fast and names it; 30 s per test (the two-person invite test is
+    marked slow, getting 90 s); and 2 minutes for the whole run, to raise as
+    tests grow.
+  - **Bundle size:** the build now warns that the app's script is over
+    500 kB. Splitting it so pages load only what they need (lazy routes,
+    §1.3) is planned; do it when the bigger tabs arrive.
+  - **New shadcn components:** dropdown-menu and badge (component source
+    only, no new packages).
 
 ### W3b — League settings, CPU teams, start draft
 - **Routes:** `more/settings`, and the "setup" state of the Draft tab.

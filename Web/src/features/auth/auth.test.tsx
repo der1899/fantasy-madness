@@ -1,7 +1,11 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { authResponse, commish, json, renderApp, serverError } from '@/test/renderApp'
+import { authResponse, commish, json, renderApp, fakeAPI, serverError } from '@/test/renderApp'
+
+/** A signed-in user with no leagues lands on the welcome screen. */
+const noLeagues = { 'GET /me': () => json(commish), 'GET /leagues': () => json([]) }
+const welcome = { name: 'No leagues yet' }
 
 const signedOutNotice = "You've been signed out. Please sign in again."
 
@@ -15,7 +19,7 @@ describe('signing in', () => {
     it('signs in and returns to the page in ?next=', async () => {
         const { fetch, router } = renderApp({
             path: '/login?next=%2F',
-            server: () => json(authResponse()),
+            server: fakeAPI({ ...noLeagues, 'POST /auth/login': () => json(authResponse()) }),
         })
         const user = userEvent.setup()
 
@@ -23,7 +27,7 @@ describe('signing in', () => {
         await user.type(screen.getByLabelText('Password'), 'password123')
         await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
-        expect(await screen.findByText('commish')).toBeInTheDocument()
+        expect(await screen.findByRole('heading', welcome)).toBeInTheDocument()
         expect(router.state.location.pathname).toBe('/')
         expect(fetch).toHaveBeenCalledWith(
             '/auth/login',
@@ -95,14 +99,17 @@ describe('creating an account', () => {
     })
 
     it('signs in with the new account', async () => {
-        renderApp({ path: '/signup', server: () => json(authResponse(), 201) })
+        renderApp({
+            path: '/signup',
+            server: fakeAPI({ ...noLeagues, 'POST /auth/signup': () => json(authResponse(), 201) }),
+        })
         const user = userEvent.setup()
 
         await user.type(await screen.findByLabelText('Username'), 'commish')
         await user.type(screen.getByLabelText('Password'), 'password123')
         await user.click(screen.getByRole('button', { name: 'Create account' }))
 
-        expect(await screen.findByText('commish')).toBeInTheDocument()
+        expect(await screen.findByRole('heading', welcome)).toBeInTheDocument()
     })
 
     it('keeps ?next= when switching between sign in and create account', async () => {
@@ -117,20 +124,20 @@ describe('creating an account', () => {
 
 describe('launch', () => {
     it('stays signed in with a saved token', async () => {
-        renderApp({ token: 'saved', server: () => json(commish) })
+        renderApp({ token: 'saved', server: fakeAPI(noLeagues) })
 
-        expect(await screen.findByText('commish')).toBeInTheDocument()
+        expect(await screen.findByRole('heading', welcome)).toBeInTheDocument()
     })
 
     it('offers Retry when the server can’t be reached, keeping the login', async () => {
         let reachable = false
         renderApp({
             token: 'saved',
-            server: () => {
+            server: (_, path) => {
                 if (!reachable) {
                     throw new TypeError('Failed to fetch')
                 }
-                return json(commish)
+                return path === '/me' ? json(commish) : json([])
             },
         })
         const user = userEvent.setup()
@@ -143,14 +150,16 @@ describe('launch', () => {
         reachable = true
         await user.click(screen.getByRole('button', { name: 'Retry' }))
 
-        expect(await screen.findByText('commish')).toBeInTheDocument()
+        expect(await screen.findByRole('heading', welcome)).toBeInTheDocument()
     })
 
-    it('signs out from the home page', async () => {
-        const { tokens } = renderApp({ token: 'saved', server: () => json(commish) })
+    it('signs out from the account menu', async () => {
+        const { tokens } = renderApp({ token: 'saved', server: fakeAPI(noLeagues) })
         const user = userEvent.setup()
 
-        await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+        await user.click(await screen.findByRole('button', { name: 'Account' }))
+        expect(await screen.findByText('Signed in as commish')).toBeInTheDocument()
+        await user.click(screen.getByRole('menuitem', { name: 'Sign out' }))
 
         expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
         expect(screen.queryByRole('status')).not.toBeInTheDocument()

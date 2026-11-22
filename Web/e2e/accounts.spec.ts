@@ -1,21 +1,20 @@
 import { expect, test, type Page } from '@playwright/test'
-import { password, requireTestServer, uniqueUsername } from './support.ts'
+import {
+    password,
+    requireTestServer,
+    signedInUser,
+    uniqueUsername,
+    watchConsoleErrors,
+} from './support.ts'
 
 requireTestServer()
 
-/**
- * Errors the page logs, such as a Content Security Policy violation. Leaves
- * out the browser's own note for each 4xx answer, which these tests expect.
- */
-function watchConsoleErrors(page: Page): string[] {
-    const errors: string[] = []
-    page.on('console', (message) => {
-        if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) {
-            errors.push(message.text())
-        }
-    })
-    page.on('pageerror', (error) => errors.push(error.message))
-    return errors
+/** Signed in with no leagues yet: the welcome screen, and the account menu names the user. */
+async function expectSignedInAs(page: Page, username: string) {
+    await expect(page.getByRole('heading', { name: 'No leagues yet' })).toBeVisible()
+    await page.getByRole('button', { name: 'Account' }).click()
+    await expect(page.getByText(`Signed in as ${username}`)).toBeVisible()
+    await page.keyboard.press('Escape')
 }
 
 async function fillCredentials(page: Page, username: string, secret: string) {
@@ -45,7 +44,7 @@ test('sign-up checks come from the server, then the new account is signed in', a
 
     await fillCredentials(page, username, password)
     await page.getByRole('button', { name: 'Create account' }).click()
-    await expect(page.getByText(`Signed in as ${username}`)).toBeVisible()
+    await expectSignedInAs(page, username)
     await expect(page).toHaveURL('/')
     expect(errors).toEqual([])
 })
@@ -73,7 +72,7 @@ test('a wrong password is explained, then the right one signs in', async ({ page
 
     await page.getByLabel('Password').fill(password)
     await page.getByRole('button', { name: 'Sign in' }).click()
-    await expect(page.getByText(`Signed in as ${username}`)).toBeVisible()
+    await expectSignedInAs(page, username)
 })
 
 test('stays signed in after a refresh, and signing out sticks', async ({ page }) => {
@@ -83,12 +82,13 @@ test('stays signed in after a refresh, and signing out sticks', async ({ page })
     await page.goto('/login')
     await fillCredentials(page, username, password)
     await page.getByRole('button', { name: 'Sign in' }).click()
-    await expect(page.getByText(`Signed in as ${username}`)).toBeVisible()
+    await expectSignedInAs(page, username)
 
     await page.reload()
-    await expect(page.getByText(`Signed in as ${username}`)).toBeVisible()
+    await expectSignedInAs(page, username)
 
-    await page.getByRole('button', { name: 'Sign out' }).click()
+    await page.getByRole('button', { name: 'Account' }).click()
+    await page.getByRole('menuitem', { name: 'Sign out' }).click()
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
@@ -109,7 +109,17 @@ test('a saved login the server no longer accepts signs out with a plain notice',
 })
 
 test('a refresh on an unknown address shows the app’s own page', async ({ page }) => {
-    await page.goto('/leagues/not-a-league/team')
+    await page.goto('/no-such-page')
 
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+})
+
+test('a league address the user can’t see gets a plain message', async ({ page }) => {
+    await signedInUser(page)
+    // Shares the /leagues prefix with the API, so this also checks the proxy
+    // serves the page rather than the API's answer.
+    await page.goto('/leagues/not-a-league/team')
+
+    await expect(page.getByRole('heading', { name: 'We couldn’t find that league' })).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveText('League not found.')
 })

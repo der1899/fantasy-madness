@@ -27,6 +27,21 @@ export function serverError(status: number, reason: string, details: string[] = 
     return json({ error: true, reason, details }, status)
 }
 
+/**
+ * A fake server from `'METHOD /path'` handlers. Paths match without the query
+ * string; anything unlisted is a 404 with the server's usual body.
+ */
+export function fakeAPI(
+    handlers: Record<string, (body: unknown, path: string) => Response | Promise<Response>>,
+): FakeServer {
+    return (method, path, body) => {
+        const handler = handlers[`${method} ${path.split('?')[0]}`]
+        return handler
+            ? handler(body, path)
+            : serverError(404, "We couldn't find what you were looking for.")
+    }
+}
+
 export const commish = { id: '00000000-0000-0000-0000-000000000001', username: 'commish' }
 
 export function authResponse(user = commish) {
