@@ -43,6 +43,8 @@ test('a commissioner creates a league and a friend joins through the invite link
     await friendPage.goto(link ?? '')
     await expect(friendPage).toHaveURL(/\/login\?next=%2Fjoin%2F/)
     await friendPage.getByRole('link', { name: 'Create an account' }).click()
+    // The sign-in page has a Username field too; wait for the switch.
+    await expect(friendPage.getByRole('heading', { name: 'Create an account' })).toBeVisible()
     await friendPage.getByLabel('Username').fill(uniqueUsername('friend'))
     await friendPage.getByLabel('Password').fill(password)
     await friendPage.getByRole('button', { name: 'Create account' }).click()

@@ -8,12 +8,11 @@ import { SimplePage } from '@/components/SimplePage'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { LeagueSettingsFields } from './LeagueSettingsFields'
 import { storeLeague } from './queries'
+import { defaultSettings } from './settings'
 
-/**
- * A new league with the user as commissioner (RULES.md §1). It starts with
- * the server's settings for 10 teams; the settings form comes in slice W3b.
- */
+/** A new league with the user as commissioner (RULES.md §1). */
 export function CreateLeaguePage() {
     const client = useApiClient()
     const queryClient = useQueryClient()
@@ -21,16 +20,19 @@ export function CreateLeaguePage() {
     const id = useId()
     const [name, setName] = useState('')
     const [teamName, setTeamName] = useState('')
+    const [settings, setSettings] = useState(() => defaultSettings(10))
+    const [statsAreValid, setStatsAreValid] = useState(true)
     const create = useMutation({
         mutationFn: () =>
-            client.send(createLeague({ name: name.trim(), teamName: teamName.trim() })),
+            client.send(createLeague({ name: name.trim(), teamName: teamName.trim(), settings })),
         onSuccess: (league) => {
             storeLeague(queryClient, league)
             // The Draft tab holds the invite link while the league fills up.
             void navigate(`/leagues/${league.id}/draft`)
         },
     })
-    const canCreate = name.trim() !== '' && teamName.trim() !== '' && !create.isPending
+    const canCreate =
+        name.trim() !== '' && teamName.trim() !== '' && statsAreValid && !create.isPending
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
@@ -60,9 +62,14 @@ export function CreateLeaguePage() {
                         onChange={(event) => setTeamName(event.target.value)}
                     />
                 </div>
+                <LeagueSettingsFields
+                    settings={settings}
+                    onChange={setSettings}
+                    onValidityChange={setStatsAreValid}
+                />
                 <p className="text-sm text-muted-foreground">
-                    New leagues start with the standard settings for 10 teams. You can change them
-                    until the draft starts.
+                    Settings lock when the draft starts. Until then you can change them in More ›
+                    League settings.
                 </p>
                 <div className="flex gap-2">
                     <Button type="submit" disabled={!canCreate}>

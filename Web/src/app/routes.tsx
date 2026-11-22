@@ -8,7 +8,9 @@ import { HomePage } from '@/features/leagues/HomePage'
 import { JoinInvitePage } from '@/features/leagues/JoinInvitePage'
 import { JoinPage } from '@/features/leagues/JoinPage'
 import { LeagueLayout } from '@/features/leagues/LeagueLayout'
+import { LeagueSettingsPage } from '@/features/leagues/more/LeagueSettingsPage'
 import { DraftTab } from '@/features/leagues/tabs/DraftTab'
+import { MoreTab } from '@/features/leagues/tabs/MoreTab'
 import { PlaceholderTab } from '@/features/leagues/tabs/PlaceholderTab'
 
 /** Every screen (docs/Web_Client_Plan.md §1.3). */
@@ -32,7 +34,8 @@ export const routes: RouteObject[] = [
                     { path: 'players', element: <PlaceholderTab title="Players" /> },
                     { path: 'draft', element: <DraftTab /> },
                     { path: 'bracket', element: <PlaceholderTab title="Bracket" /> },
-                    { path: 'more', element: <PlaceholderTab title="More" /> },
+                    { path: 'more', element: <MoreTab /> },
+                    { path: 'more/settings', element: <LeagueSettingsPage /> },
                 ],
             },
         ],

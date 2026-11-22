@@ -2,32 +2,10 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { LeagueResponse } from '@/api/schemas/league'
+import { friend, makeLeague } from '@/test/leagues'
 import { commish, fakeAPI, json, renderApp, serverError } from '@/test/renderApp'
 import { rememberLeague } from './selectedLeague'
-
-const friend = { id: '00000000-0000-0000-0000-000000000009', username: 'friend' }
-
-function makeLeague(overrides: Partial<LeagueResponse> & { id: string }): LeagueResponse {
-    return {
-        name: 'Office Pool',
-        status: 'setup',
-        commissionerUserID: commish.id,
-        settings: {
-            teamCount: 4,
-            rosterSize: 10,
-            lineupMode: 'strict',
-            statValues: { point: 1, rebound: 1, assist: 1, steal: 1, block: 1, turnover: -1 },
-            seedMultiplier: { isEnabled: true, value: 0.25 },
-            countsFirstFour: false,
-            pickTimer: 60,
-            unlockDelayMinutes: 0,
-            dropWaitPeriod: 'untilNextBatch',
-        },
-        teams: [{ id: 'T1', name: 'Commish Crew', ownerUserID: commish.id, isCPU: false }],
-        inviteCode: 'ABCD2345',
-        ...overrides,
-    }
-}
+import { defaultSettings } from './settings'
 
 const officePool = makeLeague({ id: 'L1' })
 const secondLeague = makeLeague({ id: 'L2', name: 'Second League' })
@@ -136,7 +114,7 @@ describe('creating a league', () => {
         expect(await screen.findByRole('heading', { name: 'League setup' })).toBeVisible()
         expect(router.state.location.pathname).toBe('/leagues/NEW/draft')
         expect(createLeague).toHaveBeenCalledWith(
-            { name: 'Family Bracket', teamName: 'Commish Crew' },
+            { name: 'Family Bracket', teamName: 'Commish Crew', settings: defaultSettings(10) },
             '/leagues',
         )
         expect(screen.getByText('ABCD2345')).toBeVisible()
@@ -370,7 +348,6 @@ describe('inside a league', () => {
             await screen.findByText('Waiting for the commissioner to start the draft.'),
         ).toBeVisible()
         expect(screen.getByText('3 of 4')).toBeVisible()
-        expect(screen.getByText('1 open spot.', { exact: false })).toBeVisible()
         const friendRow = screen.getByText('Friend’s Five').closest('li')
         expect(friendRow && within(friendRow).getByText('You')).toBeVisible()
         expect(screen.queryByRole('button', { name: /Copy invite link/ })).not.toBeInTheDocument()

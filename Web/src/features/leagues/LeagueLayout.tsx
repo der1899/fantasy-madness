@@ -93,7 +93,8 @@ export function LeagueLayout() {
                     ))}
                 </ul>
             </nav>
-            <main className="mx-auto max-w-5xl p-4">
+            {/* Keyed by league, so switching leagues starts each page fresh. */}
+            <main key={league.data.id} className="mx-auto max-w-5xl p-4">
                 <Outlet context={context} />
             </main>
         </div>

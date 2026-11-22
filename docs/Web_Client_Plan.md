@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **approved plan; W0–W3a done, W3b next.** Decisions are recorded
+> Status: **approved plan; W0–W3b done, W4 next.** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -414,7 +414,7 @@ More › Simulation screen or with `curl` against `/admin/sim`.
 | W1 | API layer and contract fixtures — **done** | a fixture-writing server test |
 | W2 | Accounts — **done** | plain-language error messages |
 | W3a | Leagues: list, create, switch, join — **done** | none |
-| W3b | League settings, CPU teams, start draft | none |
+| W3b | League settings, CPU teams, start draft — **done** | none |
 | W4 | Live connection | first-message websocket login |
 | W5 | Draft room | none |
 | W6a | My Team (view) | none |
@@ -674,6 +674,46 @@ More › Simulation screen or with `curl` against `/admin/sim`.
     W10, it shows the message only.
 - **Done when:** the commissioner edits settings, fills with CPU teams, and
   starts the draft, and the league's status becomes drafting.
+- **As built (2026-11-21):**
+  - **One settings form** (`LeagueSettingsFields`) on Create league and More
+    › League settings, following the iOS sections and labels (teams and
+    rosters, points per stat, scoring with the seed-multiplier worked
+    example, draft, rounds and waivers). Members see a read-only summary,
+    and so does everyone once the draft starts.
+  - **Controls stay in range** instead of the web checking every rule.
+    Teams go from 2 to 64 and never below the teams already in. Rosters go
+    from the starter count to 20, or 6 above 16 teams. The unlock delay goes
+    0–360 in 15-minute steps, and the seed multiplier has its fixed choices.
+    A stat value that isn't a number blocks saving. The server checks
+    everything and its `details` appear above the form. The ranges, defaults,
+    and labels are ported in `src/features/leagues/settings.ts`.
+  - **Setup actions for the commissioner:** fill open spots with CPU teams,
+    a new invite code, and Start draft with a confirmation ("League settings
+    lock and the draft order is set at random"). Starting with no tournament
+    shows the server's message and, until W10, points to the iOS app's
+    Simulation screen.
+  - **The start-draft response** is checked only for `status`; the full
+    `DraftResponse` schema and its contract fixture come with the draft room
+    (W5).
+  - **More tab:** a menu with League settings for now.
+  - **Switching leagues resets each tab's page**, so unsaved settings edits
+    don't carry over to another league.
+  - **Server fix found by these tests:** a transaction could still deadlock
+    against a write outside any transaction (a signup during a draft start).
+    Decided: retry the transaction, up to 5 tries; writes outside
+    transactions stay as they are (`System_Architecture.md` §5, design
+    choice 4). This is its own commit before W3b.
+  - **Tests:**
+    - 97 Vitest tests, with a shared `makeLeague` helper.
+    - Playwright: the commissioner creates a 4-team league with custom
+      settings, changes a setting, fills with CPU teams, and starts the
+      draft, in all three browsers.
+    - A one-time setup step (`e2e/global-setup.ts`) loads a fresh
+      tournament on the test server before the run.
+    - Fixed a race in the W3a invite test: it typed into the sign-in page's
+      Username field while the page was switching to sign-up.
+  - **New shadcn component:** alert-dialog (component source only, no new
+    packages).
 
 ### W4 — Live connection
 - **FantasyCore:**

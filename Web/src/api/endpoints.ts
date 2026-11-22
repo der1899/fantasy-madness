@@ -4,6 +4,7 @@ import type { Id } from './schemas/common'
 import { InvitePreviewResponse, normalizedInviteCode } from './schemas/invite'
 import {
     LeagueResponse,
+    LeagueStatus,
     type CreateLeagueRequest,
     type JoinLeagueRequest,
     type LeagueSettings,
@@ -105,5 +106,23 @@ export function joinLeague(code: string, request: JoinLeagueRequest): Endpoint<L
         path: `/invites/${segment(normalizedInviteCode(code))}/join`,
         body: request,
         response: LeagueResponse,
+    }
+}
+
+// Draft
+
+/**
+ * What the web app relies on from the draft room `POST …/draft/start` returns.
+ * The full `DraftResponse` schema (and its contract fixture) comes with the
+ * draft room in slice W5.
+ */
+export const DraftStarted = z.object({ status: LeagueStatus })
+
+/** Commissioner only, once every spot is filled and a tournament is loaded. */
+export function startDraft(leagueID: Id): Endpoint<z.infer<typeof DraftStarted>> {
+    return {
+        method: 'POST',
+        path: `/leagues/${segment(leagueID)}/draft/start`,
+        response: DraftStarted,
     }
 }

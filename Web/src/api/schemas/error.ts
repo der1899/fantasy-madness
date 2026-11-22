@@ -4,6 +4,8 @@ import { z } from '../zod'
 export const APIErrorCode = {
     invalidSettings: 'invalid_settings',
     invalidInvite: 'invalid_invite',
+    noTournament: 'no_tournament',
+    tournamentStarted: 'tournament_started',
 } as const
 
 /**
