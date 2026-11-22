@@ -8,6 +8,9 @@ import { routes } from '@/app/routes'
 import { Session } from '@/auth/session'
 import { SessionProvider } from '@/auth/SessionProvider'
 import { createTokenStore } from '@/auth/tokenStore'
+import { LiveConnection } from '@/live/LiveConnection'
+import { LiveProvider } from '@/live/LiveProvider'
+import type { LiveTransport } from '@/live/transport'
 
 /** Answers a request the way the server would, or throws to simulate a network failure. */
 export type FakeServer = (
@@ -52,7 +55,17 @@ export function authResponse(user = commish) {
  * Renders the whole app (real session, API client, and routes) at `path`,
  * talking to `server` instead of the network.
  */
-export function renderApp(options: { path?: string; token?: string; server: FakeServer }) {
+/** A live transport whose sockets never open, for tests that don't use live updates. */
+export const silentTransport: LiveTransport = {
+    connect: () => ({ send: () => {}, close: () => {} }),
+}
+
+export function renderApp(options: {
+    path?: string
+    token?: string
+    server: FakeServer
+    liveTransport?: LiveTransport
+}) {
     const storage = new Map<string, string>()
     const tokens = createTokenStore({
         getItem: (key) => storage.get(key) ?? null,
@@ -78,16 +91,23 @@ export function renderApp(options: { path?: string; token?: string; server: Fake
         fetch,
     })
     void session.restore(client)
+    const live = new LiveConnection({
+        transport: options.liveTransport ?? silentTransport,
+        url: 'ws://localhost/ws',
+        getToken: tokens.get,
+    })
     const router = createMemoryRouter(routes, { initialEntries: [options.path ?? '/'] })
 
     render(
         <QueryClientProvider client={queryClient}>
             <ApiProvider client={client}>
                 <SessionProvider session={session}>
-                    <RouterProvider router={router} />
+                    <LiveProvider connection={live}>
+                        <RouterProvider router={router} />
+                    </LiveProvider>
                 </SessionProvider>
             </ApiProvider>
         </QueryClientProvider>,
     )
-    return { session, tokens, fetch, router, client }
+    return { session, tokens, fetch, router, client, queryClient, live }
 }

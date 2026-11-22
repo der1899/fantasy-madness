@@ -278,7 +278,10 @@ rounds, and final standings, checking the roster rules after every round.
 ### 4.4 Websocket events
 `GET /ws`, one connection per app. Every action is still a REST call; the
 websocket only pushes updates. Types live in FantasyCore `LiveAPI.swift`.
-- **Login:** the usual `Authorization: Bearer` header on connect (§4.5).
+- **Login:** the usual `Authorization: Bearer` header on connect (the iOS
+  app), or, for clients that can't set websocket headers (web browsers),
+  `{"action": "authenticate", "token": ...}` as the first message within 5
+  seconds (§4.5). Subscribing before logging in gets `error`.
 - **Subscribe:** send `{"action": "subscribe" | "unsubscribe", "channel": ...}`.
   Channels are `"league:<id>"` (members only) or `"tournament"`. The reply is
   `subscribed` with the channel's current sequence; bad requests get `error`.
@@ -324,10 +327,16 @@ Decisions to revisit before production (see also `docs/Future_Ideas.md`):
 - Without `JWT_SECRET`, non-production servers use a built-in development secret
   (with a warning); production refuses to start.
 - Admin and simulation routes are open to any logged-in user in simulation mode.
-- **Websockets** log in with the same token in the `Authorization` header when
-  connecting to `GET /ws`. Tokens are never accepted in the URL, which can end up
-  in logs. A connection stays logged in until it closes, even if the token
-  expires meanwhile.
+- **Websockets** log in with the same token, two ways. The `Authorization`
+  header when connecting to `GET /ws` logs in at once; a header token that
+  doesn't verify is refused at connect (401). Without a header, the first
+  message must be `{"action": "authenticate", "token": ...}` within 5
+  seconds, or the connection closes (`policyViolation`); a token that
+  doesn't verify gets the signed-out `error` and the connection closes. So
+  `/ws` sits outside the routes that require a login and checks it itself.
+  Tokens are never accepted in the URL, which can end up in logs. A
+  connection stays logged in until it closes, even if the token expires
+  meanwhile.
 
 ## 5. Database (SQLite now, PostgreSQL later)
 

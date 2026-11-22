@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **approved plan; W0–W3b done, W4 next.** Decisions are recorded
+> Status: **approved plan; W0–W4 done, W5 next.** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -415,7 +415,7 @@ More › Simulation screen or with `curl` against `/admin/sim`.
 | W2 | Accounts — **done** | plain-language error messages |
 | W3a | Leagues: list, create, switch, join — **done** | none |
 | W3b | League settings, CPU teams, start draft — **done** | none |
-| W4 | Live connection | first-message websocket login |
+| W4 | Live connection — **done** | first-message websocket login |
 | W5 | Draft room | none |
 | W6a | My Team (view) | none |
 | W6b | My Team (lineup editing, drops) | none |
@@ -748,6 +748,60 @@ More › Simulation screen or with `curl` against `/admin/sim`.
     everything.
   - The iOS app and its UI tests still pass.
 
+- **As built (2026-11-21):**
+  - **FantasyCore:** `LiveRequest` gains `.authenticate(token:)`. `channel`
+    is optional, and `LiveRequest(action:channel:)` still builds subscribe
+    and unsubscribe, so the iOS app is unchanged. The iOS app builds; its
+    74 unit tests and both UI tests (accounts, full season, against the
+    8081 test server) pass.
+  - **Server:** `/ws` moved out of the login-required routes but still reads
+    the header.
+    - A valid header logs in at once.
+    - A header token that doesn't verify is refused at connect (401), as
+      before.
+    - Without a header, the first message must be `authenticate` within 5
+      seconds, or the connection closes (1008).
+    - A bad token gets "You've been signed out. Please sign in again." and
+      the connection closes.
+    - Subscribing first gets "Sign in before following live updates."
+    - 5 new `LiveTests`; `System_Architecture.md` §4.4–4.5 updated.
+  - **Web, mirroring the iOS `LiveConnection`:**
+    - One socket, opened when the first screen listens and closed when none
+      do.
+    - Backoff of 1, 2, 4, 8, 15, then 30 seconds, starting over after a
+      message arrives.
+    - Every (re)subscribe or gap tells listeners to resync.
+    - `LeagueLayout` follows its league's channel. The bracket and team
+      pages will follow `tournament` when they arrive (W6, W9).
+  - **Each update reloads only what it changes** (`src/live/invalidation.ts`,
+    the §6 table). A resync reloads the whole league.
+  - **Live messages are checked with Zod** (`src/api/schemas/live.ts`).
+    Unknown event types are skipped, so a newer server can add events.
+    Payloads not used yet (picks, bracket games, schools) are accepted
+    as-is until their slices.
+  - **A hidden tab keeps its connection for 60 seconds,** then pauses and
+    resyncs on return. iOS pauses as soon as it goes to the background, but
+    browser tabs are switched constantly.
+  - **A refused live login** (close 1008) rechecks the saved login over
+    REST, which signs out with the usual notice if the token stopped working.
+  - **"Reconnecting…"** shows in the league header only after a drop, not on
+    the first connect.
+  - **Tests:**
+    - Web: 117 Vitest tests, using a `FakeTransport`. They cover the iOS
+      tracker cases, logging in by first message, subscribe and unsubscribe,
+      the backoff steps and cap, pause and resume, a refused login, unreadable
+      messages, the invalidation table, and a page test: `draftStarted`
+      reloads the league, and a drop shows Reconnecting.
+    - Playwright, in three browsers: two windows on one league; starting the
+      draft in one switches the other to the draft tab with no refresh.
+  - **Server restart, checked once by script** (`Done when`): stopping the
+    server shows "Reconnecting…" once it closes connections (about 10 s
+    after the stop; Vapor waits that long for open connections before
+    shutting down). After the restart, the notice clears within about 1 s
+    and the league reloads.
+  - **Known:** WebKit tabs closing at the end of a test make the Vite
+    preview proxy log `ws proxy error: ECONNRESET`. It's harmless, only in
+    the local proxy, and production serves the app from Vapor (W11).
 ### W5 — Draft room
 - **Route:** the Draft tab while drafting.
 - **Endpoints:**

@@ -66,4 +66,24 @@ struct LiveAPITests {
         let json = Data(#"{"action":"subscribe","channel":"tournament"}"#.utf8)
         #expect(try JSONDecoder().decode(LiveRequest.self, from: json) == LiveRequest(action: .subscribe, channel: .tournament))
     }
+
+    @Test("Authenticate carries the token and no channel")
+    func authenticate() throws {
+        let request = LiveRequest.authenticate(token: "abc")
+        let json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any])
+        #expect(json["action"] as? String == "authenticate")
+        #expect(json["token"] as? String == "abc")
+        #expect(json["channel"] == nil)
+
+        let decoded = try JSONDecoder().decode(LiveRequest.self, from: Data(#"{"action":"authenticate","token":"abc"}"#.utf8))
+        #expect(decoded == request)
+    }
+
+    @Test("Subscribe requests don't send a token")
+    func subscribeHasNoToken() throws {
+        let data = try JSONEncoder().encode(LiveRequest(action: .subscribe, channel: .tournament))
+        let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(json["token"] == nil)
+        #expect(json["channel"] as? String == "tournament")
+    }
 }

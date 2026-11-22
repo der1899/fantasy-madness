@@ -42,11 +42,19 @@ export function watchConsoleErrors(page: Page): string[] {
  * saving the token where the app looks for it. Returns the username.
  */
 export async function signedInUser(page: Page, prefix = 'web'): Promise<string> {
+    return (await signedInAccount(page, prefix)).username
+}
+
+/** Like `signedInUser`, also returning the token for API calls in the test. */
+export async function signedInAccount(
+    page: Page,
+    prefix = 'web',
+): Promise<{ username: string; token: string }> {
     const username = uniqueUsername(prefix)
     const response = await page.request.post('/auth/signup', { data: { username, password } })
     expect(response.status()).toBe(201)
     const { token } = (await response.json()) as { token: string }
     await page.goto('/login')
     await page.evaluate((saved) => localStorage.setItem('fantasyMadness.token', saved), token)
-    return username
+    return { username, token }
 }

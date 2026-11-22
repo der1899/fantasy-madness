@@ -43,18 +43,37 @@ extension LiveChannel: Codable, CustomStringConvertible {
 }
 
 /// Sent by the app.
+///
+/// `{"action": "subscribe" | "unsubscribe", "channel": ...}`, or
+/// `{"action": "authenticate", "token": ...}` as the first message from a
+/// client that can't send an `Authorization` header when connecting, like a
+/// web browser (docs/System_Architecture.md §4.5).
 public struct LiveRequest: Codable, Sendable, Hashable {
     public enum Action: String, Codable, Sendable {
         case subscribe
         case unsubscribe
+        case authenticate
     }
 
     public var action: Action
-    public var channel: LiveChannel
+    /// Set for subscribe and unsubscribe.
+    public var channel: LiveChannel?
+    /// The login token, for authenticate.
+    public var token: String?
 
+    /// Subscribe or unsubscribe.
     public init(action: Action, channel: LiveChannel) {
+        self.init(action: action, channel: channel, token: nil)
+    }
+
+    public static func authenticate(token: String) -> LiveRequest {
+        LiveRequest(action: .authenticate, channel: nil, token: token)
+    }
+
+    private init(action: Action, channel: LiveChannel?, token: String?) {
         self.action = action
         self.channel = channel
+        self.token = token
     }
 }
 

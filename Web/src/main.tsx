@@ -9,6 +9,9 @@ import { routes } from '@/app/routes'
 import { Session } from '@/auth/session'
 import { SessionProvider } from '@/auth/SessionProvider'
 import { createTokenStore } from '@/auth/tokenStore'
+import { LiveConnection } from '@/live/LiveConnection'
+import { LiveProvider } from '@/live/LiveProvider'
+import { browserTransport, liveSocketURL } from '@/live/transport'
 import './index.css'
 
 const root = document.getElementById('root')
@@ -24,6 +27,14 @@ const apiClient = new APIClient({
     onUnauthorized: session.handleUnauthorized,
 })
 void session.restore(apiClient)
+const live = new LiveConnection({
+    transport: browserTransport,
+    url: liveSocketURL(),
+    getToken: tokens.get,
+    // The server refused the live login: check the token over REST, which
+    // signs out with a notice if it no longer works.
+    onLoginRejected: () => void session.restore(apiClient),
+})
 const router = createBrowserRouter(routes)
 
 createRoot(root).render(
@@ -31,7 +42,9 @@ createRoot(root).render(
         <QueryClientProvider client={queryClient}>
             <ApiProvider client={apiClient}>
                 <SessionProvider session={session}>
-                    <RouterProvider router={router} />
+                    <LiveProvider connection={live}>
+                        <RouterProvider router={router} />
+                    </LiveProvider>
                 </SessionProvider>
             </ApiProvider>
         </QueryClientProvider>

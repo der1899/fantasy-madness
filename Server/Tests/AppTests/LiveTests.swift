@@ -27,8 +27,10 @@ func withLiveServer(_ test: (Application, Int) async throws -> Void) async throw
 final class LiveClient: Sendable {
     private let received = Mutex<[LiveMessage]>([])
     private let socket = Mutex<WebSocket?>(nil)
+    private let closed = Mutex(false)
 
     var messages: [LiveMessage] { received.withLock { $0 } }
+    var isClosed: Bool { closed.withLock { $0 } }
 
     static func connect(port: Int, token: String?, on app: Application) async throws -> LiveClient {
         let client = LiveClient()
@@ -38,6 +40,7 @@ final class LiveClient: Sendable {
         decoder.dateDecodingStrategy = .iso8601
         try await WebSocket.connect(to: "ws://127.0.0.1:\(port)/ws", headers: headers, on: app.eventLoopGroup) { ws in
             client.socket.withLock { $0 = ws }
+            ws.onClose.whenComplete { _ in client.closed.withLock { $0 = true } }
             ws.onText { _, text in
                 if let message = try? decoder.decode(LiveMessage.self, from: Data(text.utf8)) {
                     client.received.withLock { $0.append(message) }
@@ -118,11 +121,69 @@ struct LiveTests {
 
     // MARK: Connecting and subscribing
 
-    @Test("Connecting needs a login token")
+    /// Waits until the server closes `client`'s connection.
+    func waitForClose(_ client: LiveClient, timeout: Duration) async throws {
+        let deadline = ContinuousClock.now + timeout
+        while !client.isClosed, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
+    @Test("Without a header, a connection that doesn't log in closes after the login window")
     func needsLogin() async throws {
         try await withLiveServer { app, port in
+            let client = try await LiveClient.connect(port: port, token: nil, on: app)
+            try await waitForClose(client, timeout: LiveController.loginWindow + .seconds(2))
+            #expect(client.isClosed)
+            #expect(await app.events.connectionCount == 0)
+        }
+    }
+
+    @Test("A browser logs in with its first message, then subscribes")
+    func firstMessageLogin() async throws {
+        try await withLiveServer { app, port in
+            let auth = try await app.signup("browser")
+            let client = try await LiveClient.connect(port: port, token: nil, on: app)
+            try await client.send(.authenticate(token: auth.token))
+            try await client.subscribe(.tournament)
+
+            let messages = try await client.wait { $0.contains { $0.event == .subscribed(.tournament) } }
+            #expect(!messages.contains { if case .error = $0.event { true } else { false } })
+            try await Task.sleep(for: LiveController.loginWindow + .milliseconds(500))
+            #expect(!client.isClosed)
+            try await client.close()
+        }
+    }
+
+    @Test("Subscribing before logging in gets an error")
+    func subscribeBeforeLogin() async throws {
+        try await withLiveServer { app, port in
+            let client = try await LiveClient.connect(port: port, token: nil, on: app)
+            try await client.subscribe(.tournament)
+
+            let messages = try await client.wait { !$0.isEmpty }
+            #expect(messages.first?.event == .error(reason: "Sign in before following live updates."))
+            try await client.close()
+        }
+    }
+
+    @Test("A token that doesn't work gets the signed-out message and the connection closes")
+    func badTokenMessage() async throws {
+        try await withLiveServer { app, port in
+            let client = try await LiveClient.connect(port: port, token: nil, on: app)
+            try await client.send(.authenticate(token: "not-a-real-token"))
+
+            try await waitForClose(client, timeout: .seconds(2))
+            #expect(client.isClosed)
+            #expect(client.messages.first?.event == .error(reason: "You've been signed out. Please sign in again."))
+        }
+    }
+
+    @Test("A header token that doesn't work is refused at connect, as before")
+    func badHeaderToken() async throws {
+        try await withLiveServer { app, port in
             await #expect(throws: (any Error).self) {
-                _ = try await LiveClient.connect(port: port, token: nil, on: app)
+                _ = try await LiveClient.connect(port: port, token: "not-a-real-token", on: app)
             }
         }
     }

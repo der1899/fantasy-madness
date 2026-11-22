@@ -7,6 +7,9 @@ import { SimplePage } from '@/components/SimplePage'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { LoadingScreen } from '@/features/auth/LoadingScreen'
+import { leagueChannel } from '@/api/schemas/live'
+import { useLiveChannel } from '@/live/liveContext'
+import { ReconnectingNotice } from '@/live/ReconnectingNotice'
 import { draftTabLabel } from './labels'
 import type { LeagueContext } from './leagueContext'
 import { LeagueSwitcher } from './LeagueSwitcher'
@@ -24,6 +27,8 @@ export function LeagueLayout() {
     const user = useSignedInUser()
     const league = useLeague(leagueID)
     const notFound = league.error instanceof APIClientError && league.error.status === 404
+    // Live updates for this league reload what they change (§6).
+    useLiveChannel(leagueChannel(leagueID))
 
     useEffect(() => {
         if (league.data) {
@@ -66,7 +71,10 @@ export function LeagueLayout() {
             <header className="sticky top-0 z-10 border-b bg-background">
                 <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-2 py-1">
                     <LeagueSwitcher current={league.data} />
-                    <AccountMenu />
+                    <div className="flex items-center gap-2">
+                        <ReconnectingNotice />
+                        <AccountMenu />
+                    </div>
                 </div>
             </header>
             <nav

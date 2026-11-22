@@ -1,5 +1,6 @@
 import FantasyCore
 import Fluent
+import Synchronization
 import Vapor
 
 /// Live update connections and what each one is subscribed to
@@ -81,28 +82,36 @@ actor EventHub {
     }
 }
 
-/// `GET /ws`: the live update connection. Log in with the usual
-/// `Authorization: Bearer <token>` header; tokens in the URL aren't accepted
-/// (docs/System_Architecture.md §4.5).
+/// `GET /ws`: the live update connection (docs/System_Architecture.md §4.4–4.5).
 ///
-/// Send `{"action": "subscribe" | "unsubscribe", "channel": "league:<id>" | "tournament"}`.
+/// Logging in: a valid `Authorization: Bearer <token>` header logs in at
+/// connect (the iOS app). A client that can't send headers on a websocket
+/// (a web browser) sends `{"action": "authenticate", "token": "…"}` first,
+/// within `loginWindow`, or the connection closes. Tokens in the URL aren't
+/// accepted, since URLs end up in logs.
+///
+/// Then send `{"action": "subscribe" | "unsubscribe", "channel": "league:<id>" | "tournament"}`.
 /// League channels are members only.
 struct LiveController: RouteCollection {
+    static let loginWindow: Duration = .seconds(5)
+
     func boot(routes: any RoutesBuilder) throws {
         // The non-async handler runs during the upgrade, before any message
-        // is read, so the app's first subscribe can't arrive before
-        // `onText` is set.
+        // is read, so the app's first request can't arrive before `onText`
+        // is set.
         routes.webSocket("ws") { req, socket in
             Self.connected(req, socket)
         }
     }
 
     private static func connected(_ req: Request, _ socket: WebSocket) {
-        guard let userID = try? req.authenticatedUserID() else {
-            socket.close(code: .policyViolation, promise: nil)
-            return
-        }
         socket.pingInterval = .seconds(30)
+        // From the header, when there is one; `nil` until the first message
+        // logs in otherwise.
+        // A header token that doesn't verify never gets here: the route's
+        // authenticator refuses the upgrade with a 401.
+        let headerUserID = try? req.authenticatedUserID()
+        let loggedIn = Mutex(headerUserID != nil)
 
         // One task handles this connection's messages in the order they
         // arrived, then removes the connection once it closes.
@@ -111,34 +120,76 @@ struct LiveController: RouteCollection {
         socket.onClose.whenComplete { _ in continuation.finish() }
 
         let app = req.application
+        if headerUserID == nil {
+            Task {
+                try? await Task.sleep(for: loginWindow)
+                if !loggedIn.withLock({ $0 }) {
+                    try? await socket.close(code: .policyViolation)
+                }
+            }
+        }
         Task {
             let hub = app.events
-            let id = await hub.add(socket, userID: userID)
-            for await text in requests {
-                await handle(text, connection: id, userID: userID, hub: hub, db: app.db)
+            var connection: (id: UUID, userID: UUID)?
+            if let headerUserID {
+                connection = (await hub.add(socket, userID: headerUserID), headerUserID)
             }
-            await hub.remove(id)
+            for await text in requests {
+                guard let request = try? JSONDecoder().decode(LiveRequest.self, from: Data(text.utf8)) else {
+                    try? await socket.send(errorText("Live updates couldn't start. Try reloading the page or reopening the app."))
+                    continue
+                }
+                if request.action == .authenticate {
+                    guard connection == nil else { continue }
+                    guard let token = request.token,
+                          let userID = try? await app.jwt.keys.verify(token, as: UserToken.self).userID
+                    else {
+                        try? await socket.send(errorText(APIError.userFacingReason(for: .unauthorized)))
+                        try? await socket.close(code: .policyViolation)
+                        break
+                    }
+                    loggedIn.withLock { $0 = true }
+                    connection = (await hub.add(socket, userID: userID), userID)
+                    continue
+                }
+                guard let connection else {
+                    try? await socket.send(errorText("Sign in before following live updates."))
+                    continue
+                }
+                await handle(request, connection: connection.id, userID: connection.userID, hub: hub, db: app.db)
+            }
+            if let connection {
+                await hub.remove(connection.id)
+            }
         }
     }
 
-    private static func handle(_ text: String, connection id: UUID, userID: UUID, hub: EventHub, db: any Database) async {
-        guard let request = try? JSONDecoder().decode(LiveRequest.self, from: Data(text.utf8)) else {
+    private static func handle(_ request: LiveRequest, connection id: UUID, userID: UUID, hub: EventHub, db: any Database) async {
+        guard let channel = request.channel else {
             await hub.reject(id, reason: "Live updates couldn't start. Try reloading the page or reopening the app.")
             return
         }
         switch request.action {
+        case .authenticate:
+            return
         case .unsubscribe:
-            await hub.unsubscribe(id, from: request.channel)
+            await hub.unsubscribe(id, from: channel)
         case .subscribe:
-            if case .league(let leagueID) = request.channel {
+            if case .league(let leagueID) = channel {
                 let isMember = (try? await LeagueController.loadLeague(leagueID, forMember: userID, on: db)) != nil
                 guard isMember else {
                     await hub.reject(id, reason: "League not found.")
                     return
                 }
             }
-            await hub.subscribe(id, to: request.channel)
+            await hub.subscribe(id, to: channel)
         }
+    }
+
+    /// An `error` message for a connection that isn't in the hub yet.
+    private static func errorText(_ reason: String) -> String {
+        let message = LiveMessage(channel: nil, sequence: nil, event: .error(reason: reason))
+        return (try? JSONEncoder().encode(message)).map { String(decoding: $0, as: UTF8.self) } ?? ""
     }
 }
 
