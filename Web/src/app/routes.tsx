@@ -11,6 +11,8 @@ import { LeagueLayout } from '@/features/leagues/LeagueLayout'
 import { LeagueSettingsPage } from '@/features/leagues/more/LeagueSettingsPage'
 import { DraftTab } from '@/features/leagues/tabs/DraftTab'
 import { MoreTab } from '@/features/leagues/tabs/MoreTab'
+import { PlayerDetailPage } from '@/features/players/PlayerDetailPage'
+import { PlayersPage } from '@/features/players/PlayersPage'
 import { TeamPage } from '@/features/team/TeamPage'
 import { PlaceholderTab } from '@/features/leagues/tabs/PlaceholderTab'
 
@@ -33,7 +35,8 @@ export const routes: RouteObject[] = [
                     { index: true, element: <Navigate to="team" replace /> },
                     { path: 'team', element: <TeamPage /> },
                     { path: 'team/:teamID', element: <TeamPage /> },
-                    { path: 'players', element: <PlaceholderTab title="Players" /> },
+                    { path: 'players', element: <PlayersPage /> },
+                    { path: 'players/:playerID', element: <PlayerDetailPage /> },
                     { path: 'draft', element: <DraftTab /> },
                     { path: 'bracket', element: <PlaceholderTab title="Bracket" /> },
                     { path: 'more', element: <MoreTab /> },

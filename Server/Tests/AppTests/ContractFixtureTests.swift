@@ -197,9 +197,17 @@ struct ContractFixtureTests {
             try fixtures.write("team-show", try await app.body(.GET, "leagues/\(league.id)/teams/\(commishTeam.id)", expecting: .ok) {
                 $0.authorize(friend)
             })
-            try fixtures.write("team-rounds", try await app.body(
+            let roundsBody = try await app.body(
                 .GET, "leagues/\(league.id)/teams/\(commishTeam.id)/rounds", expecting: .ok
-            ) { $0.authorize(commish) })
+            ) { $0.authorize(commish) }
+            try fixtures.write("team-rounds", roundsBody)
+
+            // A player who played in the First Four, so his game log has a box score.
+            let rounds = try JSONDecoder.api.decode(TeamRoundsResponse.self, from: roundsBody)
+            let played = try #require(rounds.rounds.first?.players.first { $0.points != nil })
+            try fixtures.write("player-detail", try await app.body(
+                .GET, "leagues/\(league.id)/players/\(played.player.id)", expecting: .ok
+            ) { $0.authorize(friend) })
         }
     }
 }

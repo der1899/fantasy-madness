@@ -5,7 +5,7 @@ import { APIErrorResponse } from './schemas/error'
 import { DraftResponse } from './schemas/draft'
 import { InvitePreviewResponse } from './schemas/invite'
 import { LeagueResponse } from './schemas/league'
-import { PlayerListResponse } from './schemas/players'
+import { PlayerDetailResponse, PlayerListResponse } from './schemas/players'
 import { TeamDetailResponse, TeamRoundsResponse } from './schemas/teams'
 
 /**
@@ -35,6 +35,7 @@ const schemas: Record<string, z.ZodType> = {
     'players-fits-team': PlayerListResponse,
     'team-show': TeamDetailResponse,
     'team-rounds': TeamRoundsResponse,
+    'player-detail': PlayerDetailResponse,
 }
 
 const fixtures = Object.fromEntries(

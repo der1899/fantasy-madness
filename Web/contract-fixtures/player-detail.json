@@ -1,0 +1,71 @@
+{
+  "gameLog" : [
+    {
+      "fantasyPoints" : 104.5,
+      "gameID" : "00000000-0000-0000-0000-000000000011",
+      "opponent" : {
+        "id" : "00000000-0000-0000-0000-000000000012",
+        "isEliminated" : true,
+        "name" : "Sandstone A&M",
+        "region" : "East",
+        "seed" : 16
+      },
+      "round" : "firstFour",
+      "stats" : {
+        "assists" : 3,
+        "blocks" : 2,
+        "points" : 16,
+        "rebounds" : 3,
+        "steals" : 1,
+        "turnovers" : 3
+      },
+      "status" : "final",
+      "tipOff" : "2026-03-17T18:00:00Z"
+    },
+    {
+      "gameID" : "00000000-0000-0000-0000-000000000013",
+      "opponent" : {
+        "id" : "00000000-0000-0000-0000-000000000014",
+        "isEliminated" : false,
+        "name" : "University of Oak Harbor",
+        "region" : "East",
+        "seed" : 1
+      },
+      "round" : "roundOf64",
+      "status" : "scheduled",
+      "tipOff" : "2026-03-17T18:00:00Z"
+    }
+  ],
+  "player" : {
+    "fantasyTeamID" : "00000000-0000-0000-0000-000000000005",
+    "id" : "00000000-0000-0000-0000-000000000004",
+    "isClaimOnly" : false,
+    "name" : "Carter James",
+    "position" : "SG",
+    "projectedPointsPerGame" : 133.47499999999999,
+    "projectedTournamentPoints" : 136.81187499999999,
+    "school" : {
+      "id" : "00000000-0000-0000-0000-000000000008",
+      "isEliminated" : false,
+      "name" : "Silver Lake University",
+      "region" : "East",
+      "seed" : 16
+    },
+    "seasonAverages" : {
+      "assists" : 3.7999999999999998,
+      "blocks" : 1.3,
+      "points" : 20,
+      "rebounds" : 4.4000000000000004,
+      "steals" : 1,
+      "turnovers" : 2.3999999999999999
+    }
+  },
+  "pointsByTeam" : [
+    {
+      "benchPoints" : 0,
+      "starterPoints" : 104.5,
+      "teamID" : "00000000-0000-0000-0000-000000000005",
+      "teamName" : "commish's team"
+    }
+  ]
+}

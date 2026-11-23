@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **approved plan; W0–W6 done, W7a next. The WebKit stall and the browser lock test are deferred to the end (see W6a).** Decisions are recorded
+> Status: **approved plan; W0–W7a done, W7b next. The WebKit stall and the browser lock test are deferred to the end (see W6a).** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -419,7 +419,7 @@ More › Simulation screen or with `curl` against `/admin/sim`.
 | W5 | Draft room — **done** (W5a, W5b) | none |
 | W6a | My Team (view) — **done** | none |
 | W6b | My Team (lineup editing, drops) — **done** | none |
-| W7a | Players list and player detail | none |
+| W7a | Players list and player detail — **done** | none |
 | W7b | Add, add with a drop, claims | none |
 | W8 | Waivers | none |
 | W9 | Bracket and Standings | none |
@@ -1001,6 +1001,30 @@ More › Simulation screen or with `curl` against `/admin/sim`.
     fantasy points.
 - **Done when:** filters survive a refresh and the Back button, and paging
   loads past the first 50.
+- **As built (2026-11-22): done.**
+  - **Schemas:** `StatLine`, `GameStatus`, `GameLogEntry`, `PlayerTeamPoints`,
+    and `PlayerDetailResponse` in `src/api/schemas/players.ts`, plus the
+    endpoint `playerDetail`.
+  - **Fixture:** a `player-detail` contract fixture from the `team()` test,
+    for a player who played in the First Four.
+  - **`PlayersPage`:**
+    - Filters: Free agents, All, or On rosters; position; Hide eliminated;
+      and search, which waits for typing to pause.
+    - All filters live in the URL (`show`, `position`, `hideEliminated`,
+      `search`), and updates build on the latest URL.
+    - 50 players at a time with Load more (`useInfiniteQuery`), and
+      "Showing N of total".
+    - Each row says who has the player: a team name, "Free agent", or
+      "Waiver claim only".
+  - **`PlayerDetailPage`:** owner, projections, season averages, the
+    tournament game log with stat lines and fantasy points, and points by
+    fantasy team.
+  - **Tests:**
+    - 163 Vitest tests, 4 of them for the players pages.
+    - `e2e/players.spec.ts`: filters survive a refresh and Back, and Load
+      more reaches 100.
+    - Chromium and Firefox: 30 passed, 1 skipped. The only failure was the
+      deferred W6a lock test. WebKit wasn't run.
 
 ### W7b — Add, add with a drop, claims
 - **Endpoints:** `POST …/teams/{teamID}/add`, `POST /leagues/{id}/waiver-claims`,

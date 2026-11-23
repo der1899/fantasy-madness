@@ -3,7 +3,7 @@ import { AuthResponse, UserResponse, type LoginRequest, type SignupRequest } fro
 import type { Id } from './schemas/common'
 import { InvitePreviewResponse, normalizedInviteCode } from './schemas/invite'
 import { DraftResponse, type MakePickRequest } from './schemas/draft'
-import { PlayerListResponse, type PlayerQuery } from './schemas/players'
+import { PlayerDetailResponse, PlayerListResponse, type PlayerQuery } from './schemas/players'
 import { TeamDetailResponse, TeamRoundsResponse } from './schemas/teams'
 import {
     LeagueResponse,
@@ -200,5 +200,14 @@ export function dropPlayer(leagueID: Id, teamID: Id, playerID: Id): Endpoint<Tea
         path: `/leagues/${segment(leagueID)}/teams/${segment(teamID)}/drop`,
         body: { playerID },
         response: TeamDetailResponse,
+    }
+}
+
+/** A player's details, tournament game log, and points by fantasy team. Members only. */
+export function playerDetail(leagueID: Id, playerID: Id): Endpoint<PlayerDetailResponse> {
+    return {
+        method: 'GET',
+        path: `/leagues/${segment(leagueID)}/players/${segment(playerID)}`,
+        response: PlayerDetailResponse,
     }
 }
