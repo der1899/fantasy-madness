@@ -8,12 +8,12 @@ const port = 5174
 export default defineConfig({
     testDir: './e2e',
     globalSetup: './e2e/global-setup.ts',
-    // Limits, from measured runs (2026-11-21: whole run 40–55 s, typical
-    // test 4 s, slowest 24 s). A stuck click or a page that never shows what
-    // a check expects fails in 10 s, naming the step; under load a page can
-    // take over 5 s (two server round trips while other tests sign up). The
-    // whole run stops at 2 minutes. Raise the run limit as tests grow.
-    globalTimeout: 2 * 60 * 1000,
+    // Limits, from measured runs (2026-11-21: typical test 4 s, slowest 24 s;
+    // by W6a the whole run takes up to 2 minutes). A stuck click or a page
+    // that never shows what a check expects fails in 10 s, naming the step;
+    // under load a page can take over 5 s. The whole run stops at 4 minutes.
+    // Raise the run limit as tests grow.
+    globalTimeout: 4 * 60 * 1000,
     expect: { timeout: 10 * 1000 },
     outputDir: '../tmp/playwright/results',
     reporter: [['list'], ['html', { outputFolder: '../tmp/playwright/report', open: 'never' }]],

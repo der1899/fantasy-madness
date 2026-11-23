@@ -1,0 +1,197 @@
+{
+  "contributions" : [
+    {
+      "benchPoints" : 0,
+      "isOnRoster" : true,
+      "player" : {
+        "id" : "00000000-0000-0000-0000-000000000001",
+        "name" : "Justin Sanders"
+      },
+      "starterPoints" : 204.25
+    },
+    {
+      "benchPoints" : 0,
+      "isOnRoster" : true,
+      "player" : {
+        "id" : "00000000-0000-0000-0000-000000000002",
+        "name" : "Zach Mitchell"
+      },
+      "starterPoints" : 114
+    },
+    {
+      "benchPoints" : 0,
+      "isOnRoster" : true,
+      "player" : {
+        "id" : "00000000-0000-0000-0000-000000000003",
+        "name" : "Jaylen Perry"
+      },
+      "starterPoints" : 109.25
+    },
+    {
+      "benchPoints" : 0,
+      "isOnRoster" : true,
+      "player" : {
+        "id" : "00000000-0000-0000-0000-000000000004",
+        "name" : "Carter James"
+      },
+      "starterPoints" : 104.5
+    }
+  ],
+  "openSpots" : 0,
+  "players" : [
+    {
+      "isLocked" : false,
+      "player" : {
+        "fantasyTeamID" : "00000000-0000-0000-0000-000000000005",
+        "id" : "00000000-0000-0000-0000-000000000006",
+        "isClaimOnly" : false,
+        "name" : "Kai Morgan",
+        "position" : "PG",
+        "projectedPointsPerGame" : 77.849999999999994,
+        "projectedTournamentPoints" : 169.16804999999999,
+        "school" : {
+          "id" : "00000000-0000-0000-0000-000000000007",
+          "isEliminated" : false,
+          "name" : "Ashford A&M",
+          "region" : "East",
+          "seed" : 6
+        },
+        "seasonAverages" : {
+          "assists" : 4.5999999999999996,
+          "blocks" : 1,
+          "points" : 18.699999999999999,
+          "rebounds" : 9,
+          "steals" : 1.8,
+          "turnovers" : 0.5
+        }
+      },
+      "starterIndex" : 0
+    },
+    {
+      "isLocked" : false,
+      "player" : {
+        "fantasyTeamID" : "00000000-0000-0000-0000-000000000005",
+        "id" : "00000000-0000-0000-0000-000000000004",
+        "isClaimOnly" : false,
+        "name" : "Carter James",
+        "position" : "SG",
+        "projectedPointsPerGame" : 133.47499999999999,
+        "projectedTournamentPoints" : 136.81187499999999,
+        "school" : {
+          "id" : "00000000-0000-0000-0000-000000000008",
+          "isEliminated" : false,
+          "name" : "Silver Lake University",
+          "region" : "East",
+          "seed" : 16
+        },
+        "seasonAverages" : {
+          "assists" : 3.7999999999999998,
+          "blocks" : 1.3,
+          "points" : 20,
+          "rebounds" : 4.4000000000000004,
+          "steals" : 1,
+          "turnovers" : 2.3999999999999999
+        }
+      },
+      "starterIndex" : 1
+    },
+    {
+      "isLocked" : false,
+      "player" : {
+        "fantasyTeamID" : "00000000-0000-0000-0000-000000000005",
+        "id" : "00000000-0000-0000-0000-000000000002",
+        "isClaimOnly" : false,
+        "name" : "Zach Mitchell",
+        "position" : "SF",
+        "projectedPointsPerGame" : 105.925,
+        "projectedTournamentPoints" : 108.573125,
+        "school" : {
+          "id" : "00000000-0000-0000-0000-000000000008",
+          "isEliminated" : false,
+          "name" : "Silver Lake University",
+          "region" : "East",
+          "seed" : 16
+        },
+        "seasonAverages" : {
+          "assists" : 4.5,
+          "blocks" : 1.3999999999999999,
+          "points" : 9.8000000000000007,
+          "rebounds" : 8.3000000000000007,
+          "steals" : 1.2,
+          "turnovers" : 2.8999999999999999
+        }
+      },
+      "starterIndex" : 2
+    },
+    {
+      "isLocked" : false,
+      "player" : {
+        "fantasyTeamID" : "00000000-0000-0000-0000-000000000005",
+        "id" : "00000000-0000-0000-0000-000000000003",
+        "isClaimOnly" : false,
+        "name" : "Jaylen Perry",
+        "position" : "PF",
+        "projectedPointsPerGame" : 133.47499999999999,
+        "projectedTournamentPoints" : 136.81187499999999,
+        "school" : {
+          "id" : "00000000-0000-0000-0000-000000000009",
+          "isEliminated" : false,
+          "name" : "University of Briarwood",
+          "region" : "West",
+          "seed" : 16
+        },
+        "seasonAverages" : {
+          "assists" : 5.0999999999999996,
+          "blocks" : 1.3999999999999999,
+          "points" : 18.300000000000001,
+          "rebounds" : 4.5999999999999996,
+          "steals" : 0.20000000000000001,
+          "turnovers" : 1.5
+        }
+      },
+      "starterIndex" : 3
+    },
+    {
+      "isLocked" : false,
+      "player" : {
+        "fantasyTeamID" : "00000000-0000-0000-0000-000000000005",
+        "id" : "00000000-0000-0000-0000-000000000001",
+        "isClaimOnly" : false,
+        "name" : "Justin Sanders",
+        "position" : "C",
+        "projectedPointsPerGame" : 159.59999999999999,
+        "projectedTournamentPoints" : 163.59,
+        "school" : {
+          "id" : "00000000-0000-0000-0000-000000000009",
+          "isEliminated" : false,
+          "name" : "University of Briarwood",
+          "region" : "West",
+          "seed" : 16
+        },
+        "seasonAverages" : {
+          "assists" : 5.7999999999999998,
+          "blocks" : 1.3,
+          "points" : 19.600000000000001,
+          "rebounds" : 6.2000000000000002,
+          "steals" : 1.3999999999999999,
+          "turnovers" : 0.69999999999999996
+        }
+      },
+      "starterIndex" : 4
+    }
+  ],
+  "starterPositions" : [
+    "PG",
+    "SG",
+    "SF",
+    "PF",
+    "C"
+  ],
+  "team" : {
+    "draftPosition" : 1,
+    "id" : "00000000-0000-0000-0000-000000000005",
+    "isCPU" : false,
+    "name" : "commish's team",
+    "ownerUserID" : "00000000-0000-0000-0000-000000000010"
+  }
+}

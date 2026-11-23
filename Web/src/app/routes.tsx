@@ -11,6 +11,7 @@ import { LeagueLayout } from '@/features/leagues/LeagueLayout'
 import { LeagueSettingsPage } from '@/features/leagues/more/LeagueSettingsPage'
 import { DraftTab } from '@/features/leagues/tabs/DraftTab'
 import { MoreTab } from '@/features/leagues/tabs/MoreTab'
+import { TeamPage } from '@/features/team/TeamPage'
 import { PlaceholderTab } from '@/features/leagues/tabs/PlaceholderTab'
 
 /** Every screen (docs/Web_Client_Plan.md §1.3). */
@@ -30,7 +31,8 @@ export const routes: RouteObject[] = [
                 children: [
                     // Each league opens on My Team, as on iOS.
                     { index: true, element: <Navigate to="team" replace /> },
-                    { path: 'team', element: <PlaceholderTab title="My Team" /> },
+                    { path: 'team', element: <TeamPage /> },
+                    { path: 'team/:teamID', element: <TeamPage /> },
                     { path: 'players', element: <PlaceholderTab title="Players" /> },
                     { path: 'draft', element: <DraftTab /> },
                     { path: 'bracket', element: <PlaceholderTab title="Bracket" /> },

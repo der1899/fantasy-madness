@@ -4,6 +4,7 @@ import type { Id } from './schemas/common'
 import { InvitePreviewResponse, normalizedInviteCode } from './schemas/invite'
 import { DraftResponse, type MakePickRequest } from './schemas/draft'
 import { PlayerListResponse, type PlayerQuery } from './schemas/players'
+import { TeamDetailResponse, TeamRoundsResponse } from './schemas/teams'
 import {
     LeagueResponse,
     type CreateLeagueRequest,
@@ -155,5 +156,49 @@ export function players(leagueID: Id, query: PlayerQuery = {}): Endpoint<PlayerL
         path: `/leagues/${segment(leagueID)}/players`,
         query: { ...query },
         response: PlayerListResponse,
+    }
+}
+
+// Teams
+
+/** A team's roster, locks, and points by player. Members only. */
+export function team(leagueID: Id, teamID: Id): Endpoint<TeamDetailResponse> {
+    return {
+        method: 'GET',
+        path: `/leagues/${segment(leagueID)}/teams/${segment(teamID)}`,
+        response: TeamDetailResponse,
+    }
+}
+
+/** Each scoring round that has started: the lineup at tip-off and points. */
+export function teamRounds(leagueID: Id, teamID: Id): Endpoint<TeamRoundsResponse> {
+    return {
+        method: 'GET',
+        path: `/leagues/${segment(leagueID)}/teams/${segment(teamID)}/rounds`,
+        response: TeamRoundsResponse,
+    }
+}
+
+/** The owner only: every player with a starter slot or the bench. Unlocked players only (RULES.md §6). */
+export function setLineup(
+    leagueID: Id,
+    teamID: Id,
+    request: { entries: { playerID: Id; starterIndex?: number }[] },
+): Endpoint<TeamDetailResponse> {
+    return {
+        method: 'PUT',
+        path: `/leagues/${segment(leagueID)}/teams/${segment(teamID)}/lineup`,
+        body: request,
+        response: TeamDetailResponse,
+    }
+}
+
+/** The owner only: drops an unlocked player (RULES.md §7). */
+export function dropPlayer(leagueID: Id, teamID: Id, playerID: Id): Endpoint<TeamDetailResponse> {
+    return {
+        method: 'POST',
+        path: `/leagues/${segment(leagueID)}/teams/${segment(teamID)}/drop`,
+        body: { playerID },
+        response: TeamDetailResponse,
     }
 }

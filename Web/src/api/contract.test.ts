@@ -6,6 +6,7 @@ import { DraftResponse } from './schemas/draft'
 import { InvitePreviewResponse } from './schemas/invite'
 import { LeagueResponse } from './schemas/league'
 import { PlayerListResponse } from './schemas/players'
+import { TeamDetailResponse, TeamRoundsResponse } from './schemas/teams'
 
 /**
  * Contract tests (docs/Web_Client_Plan.md §4). The server's
@@ -32,6 +33,8 @@ const schemas: Record<string, z.ZodType> = {
     'draft-pick': DraftResponse,
     'players-available': PlayerListResponse,
     'players-fits-team': PlayerListResponse,
+    'team-show': TeamDetailResponse,
+    'team-rounds': TeamRoundsResponse,
 }
 
 const fixtures = Object.fromEntries(

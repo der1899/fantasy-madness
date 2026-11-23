@@ -1,0 +1,79 @@
+{
+  "rounds" : [
+    {
+      "benchPoints" : 0,
+      "players" : [
+        {
+          "isOnRoster" : true,
+          "isStarter" : true,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000004",
+            "name" : "Carter James"
+          },
+          "points" : 104.5,
+          "position" : "SG",
+          "school" : {
+            "id" : "00000000-0000-0000-0000-000000000008",
+            "isEliminated" : false,
+            "name" : "Silver Lake University",
+            "region" : "East",
+            "seed" : 16
+          }
+        },
+        {
+          "isOnRoster" : true,
+          "isStarter" : true,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000002",
+            "name" : "Zach Mitchell"
+          },
+          "points" : 114,
+          "position" : "SF",
+          "school" : {
+            "id" : "00000000-0000-0000-0000-000000000008",
+            "isEliminated" : false,
+            "name" : "Silver Lake University",
+            "region" : "East",
+            "seed" : 16
+          }
+        },
+        {
+          "isOnRoster" : true,
+          "isStarter" : true,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000003",
+            "name" : "Jaylen Perry"
+          },
+          "points" : 109.25,
+          "position" : "PF",
+          "school" : {
+            "id" : "00000000-0000-0000-0000-000000000009",
+            "isEliminated" : false,
+            "name" : "University of Briarwood",
+            "region" : "West",
+            "seed" : 16
+          }
+        },
+        {
+          "isOnRoster" : true,
+          "isStarter" : true,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000001",
+            "name" : "Justin Sanders"
+          },
+          "points" : 204.25,
+          "position" : "C",
+          "school" : {
+            "id" : "00000000-0000-0000-0000-000000000009",
+            "isEliminated" : false,
+            "name" : "University of Briarwood",
+            "region" : "West",
+            "seed" : 16
+          }
+        }
+      ],
+      "round" : "firstFour",
+      "starterPoints" : 532
+    }
+  ]
+}

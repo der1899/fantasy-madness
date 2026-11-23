@@ -157,6 +157,51 @@ struct ContractFixtureTests {
             })
         }
     }
+
+    @Test("Team page and round responses")
+    func team() async throws {
+        try await withTestApp { app in
+            var fixtures = FixtureWriter()
+            let commish = try await app.signup("commish")
+            let friend = try await app.signup("friend")
+            fixtures.replace(commish.token, with: "fixture-token")
+            var settings = LeagueSettings.defaults(teamCount: 2)
+            settings.rosterSize = 5
+            settings.countsFirstFour = true
+            let league = try await app.createLeague(as: commish, name: "Team League", settings: settings)
+            fixtures.replace(try #require(league.inviteCode), with: "ABCD2345")
+            try await app.join(league, as: friend, teamName: "Friend's Five")
+            try await app.startSimulation(as: commish, seed: 7)
+            app.draftClock = SimulatedClock(start: Date(timeIntervalSince1970: 1_800_000_000), speed: 0)
+
+            // A fixed draft order, then best-available picks to the end, so
+            // the rosters are the same every run.
+            _ = try await app.body(.POST, "leagues/\(league.id)/draft/start", expecting: .ok) { $0.authorize(commish) }
+            for team in try await LeagueTeam.query(on: app.db).filter(\.$league.$id == league.id).all() {
+                team.draftPosition = team.$owner.id == commish.user.id ? 1 : 2
+                try await team.save(on: app.db)
+            }
+            for _ in 0..<10 {
+                _ = try await app.body(.POST, "leagues/\(league.id)/draft/force-autopick", expecting: .ok) {
+                    $0.authorize(commish)
+                }
+            }
+
+            // Play the First Four (it counts here), so rounds have lineups and points.
+            _ = try await app.body(.POST, "admin/sim/advance", expecting: .ok) { req in
+                req.authorize(commish)
+                try req.content.encode(AdvanceSimulationRequest(mode: .endOfRound))
+            }
+
+            let commishTeam = try #require(league.teams.first { $0.ownerUserID == commish.user.id })
+            try fixtures.write("team-show", try await app.body(.GET, "leagues/\(league.id)/teams/\(commishTeam.id)", expecting: .ok) {
+                $0.authorize(friend)
+            })
+            try fixtures.write("team-rounds", try await app.body(
+                .GET, "leagues/\(league.id)/teams/\(commishTeam.id)/rounds", expecting: .ok
+            ) { $0.authorize(commish) })
+        }
+    }
 }
 
 private extension Application {

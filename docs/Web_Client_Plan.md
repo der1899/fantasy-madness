@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **approved plan; W0–W5 done, W6a next.** Decisions are recorded
+> Status: **approved plan; W0–W6 done, W7a next. The WebKit stall and the browser lock test are deferred to the end (see W6a).** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -417,8 +417,8 @@ More › Simulation screen or with `curl` against `/admin/sim`.
 | W3b | League settings, CPU teams, start draft — **done** | none |
 | W4 | Live connection — **done** | first-message websocket login |
 | W5 | Draft room — **done** (W5a, W5b) | none |
-| W6a | My Team (view) | none |
-| W6b | My Team (lineup editing, drops) | none |
+| W6a | My Team (view) — **done** | none |
+| W6b | My Team (lineup editing, drops) — **done** | none |
 | W7a | Players list and player detail | none |
 | W7b | Add, add with a drop, claims | none |
 | W8 | Waivers | none |
@@ -906,6 +906,45 @@ More › Simulation screen or with `curl` against `/admin/sim`.
   and points by player, including players since dropped.
 - **Done when:** after the simulation tips off a game, that game's players show
   as locked without a refresh.
+- **As built (2026-11-22): done.**
+  - **Built (uncommitted):**
+    - `src/api/schemas/teams.ts` (`TournamentRound`, `PlayerReference`,
+      `RosterPlayer`, `PlayerContribution`, `TeamDetailResponse`,
+      `RoundLineupPlayer`, `TeamRoundResponse`, `TeamRoundsResponse`) and
+      endpoints `team` and `teamRounds`.
+    - Contract fixtures `team-show` and `team-rounds`, from a new `team()`
+      test in `ContractFixtureTests`: a fixed draft order, auto-picks to
+      the end, then the First Four played. Identical across runs.
+    - `src/features/team/TeamPage.tsx` for `team` and `team/:teamID`:
+      starters by slot ("Empty" for an open slot), the bench, a lock icon
+      (`role="img"`, named "Locked"), eliminated schools, points for this
+      team, dropped players, and points by round. It follows the
+      `tournament` live channel. `roundLabels` and `points()` are in
+      `src/features/leagues/labels.ts`.
+    - 141 Vitest tests pass, including 3 for the team page (one checks that
+      a live `gameStarted` shows a lock). Lint and type-check pass.
+    - `playwright.config.ts`: the whole-run limit is now 4 minutes (a run
+      takes up to 2).
+  - **Deferred to the end of the web client (decided 2026-11-22),** for
+    analysis then, alongside the planned move to PostgreSQL:
+    1. **`e2e/team.spec.ts`, a lock after a tip-off (Chromium only, since
+       it moves the shared simulation):** it passes alone and failed once
+       in two full runs. Several First Four games share a tip-off time, so
+       the test now rosters a player from every school playing at the
+       earliest time; check whether the failing run still picked the wrong
+       game (look at its screenshot), or whether the lock arrives later
+       than 10 s under load.
+    2. **WebKit-wide stall:** in both full runs on 2026-11-22, nearly every
+       WebKit test failed with clicks waiting forever for "visible, enabled
+       and stable", including untouched pages like sign-up. It's the same
+       symptom as the W3a stall, now widespread. Chromium and Firefox pass,
+       and the server logs had no errors. Investigate:
+       - Run WebKit alone (`npm run e2e -- --project=webkit --workers=1`).
+       - Check machine load.
+       - Reinstall the browsers (`npm run e2e:install`).
+       - Check for a Playwright or WebKit update.
+  - **Next:** W6b builds on this; W6a is reviewed and committed together with
+    it (as separate commits).
 
 ### W6b — My Team (lineup editing, drops)
 - **Endpoints:** `PUT …/lineup`, `POST …/drop`.
@@ -921,6 +960,35 @@ More › Simulation screen or with `curl` against `/admin/sim`.
   - The user edits and saves a lineup.
   - An illegal lineup shows the server's details.
   - A drop updates Players and My Team.
+- **As built (2026-11-22): done.**
+  - `src/features/team/positions.ts` ports `Position.canFill`, and
+    `lineupDraft.ts` ports the iOS `LineupDraft`:
+    - Candidates for a slot are unlocked players who can play it.
+    - Moving a player swaps with the occupant when he can play the old
+      slot; otherwise the occupant goes to the bench.
+    - Locked players stay put.
+    - Both are tested with their own cases.
+  - `LineupEditor.tsx` is on My Team for the owner while the league is in
+    progress:
+    - Each starter slot has a "Change…" or "Fill…" menu of candidates, plus
+      "Move to bench".
+    - Save lineup and Discard changes appear once something changes.
+    - The server checks the roster rules on save, and its reasons appear
+      above.
+    - Unlocked players have Drop, with a confirmation explaining the waiver
+      wait.
+    - A save, a drop, or a live update replaces the draft unless there are
+      unsaved changes.
+  - `PlayerRow.tsx` was split out of `TeamPage.tsx`, and the endpoints
+    `setLineup` and `dropPlayer` were added.
+  - **Tests:**
+    - 158 Vitest tests pass, including 12 for the lineup rules and 5 for the
+      editor.
+    - `e2e/lineup.spec.ts` builds a finished draft through the API. It saves
+      an illegal lineup and sees the server's reason, discards the change,
+      and drops a bench player, who stays gone after a reload.
+    - Chromium and Firefox: the full suite passed (29 passed, 1 skipped, no
+      server errors). WebKit wasn't run, per the deferral under W6a.
 
 ### W7a — Players list and player detail
 - **Routes:** `players` (filters in the URL), `players/:playerID`.

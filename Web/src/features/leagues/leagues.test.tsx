@@ -55,7 +55,12 @@ describe('home', () => {
         expect(
             await screen.findByRole('button', { name: 'League: Second League. Switch league' }),
         ).toBeVisible()
-        expect(await screen.findByRole('heading', { name: 'My Team' })).toBeVisible()
+        await waitFor(() =>
+            expect(screen.getByRole('link', { name: 'My Team' })).toHaveAttribute(
+                'aria-current',
+                'page',
+            ),
+        )
         expect(router.state.location.pathname).toBe('/leagues/L2/team')
     })
 

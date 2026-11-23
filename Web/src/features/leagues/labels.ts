@@ -1,3 +1,4 @@
+import type { TournamentRound } from '@/api/schemas/teams'
 import type {
     LeagueResponse,
     LeagueStatus,
@@ -38,4 +39,20 @@ export const inviteCodeLength = 8
 /** A link that opens the join page for `code` on this site. */
 export function inviteLink(code: string): string {
     return `${window.location.origin}/join/${code}`
+}
+
+/** Mirrors the iOS `TournamentRound.label`. */
+export const roundLabels: Record<TournamentRound, string> = {
+    firstFour: 'First Four',
+    roundOf64: 'Round of 64',
+    roundOf32: 'Round of 32',
+    sweet16: 'Sweet 16',
+    elite8: 'Elite 8',
+    finalFour: 'Final Four',
+    championship: 'Championship',
+}
+
+/** Points to one decimal place, like the iOS app: "104.5". */
+export function points(value: number): string {
+    return value.toFixed(1)
 }
