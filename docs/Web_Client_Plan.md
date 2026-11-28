@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **approved plan; W0–W7a done, W7b next. The WebKit stall and the browser lock test are deferred to the end (see W6a).** Decisions are recorded
+> Status: **approved plan; W0–W7 done, W8 next. The WebKit stall and the browser lock test are deferred to the end (see W6a).** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -420,7 +420,7 @@ More › Simulation screen or with `curl` against `/admin/sim`.
 | W6a | My Team (view) — **done** | none |
 | W6b | My Team (lineup editing, drops) — **done** | none |
 | W7a | Players list and player detail — **done** | none |
-| W7b | Add, add with a drop, claims | none |
+| W7b | Add, add with a drop, claims — **done** | none |
 | W8 | Waivers | none |
 | W9 | Bracket and Standings | none |
 | W10 | Simulation panel | none |
@@ -1036,6 +1036,28 @@ More › Simulation screen or with `curl` against `/admin/sim`.
   - Players in a drop wait show Claim instead of Add (RULES.md §7).
 - **Done when:** both kinds of add work, and a claim appears in Waivers (W8),
   or in the API until then.
+- **As built (2026-11-22): done.**
+  - **Schemas and endpoints:** `src/api/schemas/waivers.ts`
+    (`ClaimStatus`, `WaiverClaimResponse`, `AddPlayerRequest`) and the
+    endpoints `addPlayer` and `submitClaim`.
+  - **Fixture:** a `waiver-claim` contract fixture from the `team()` test.
+    The commissioner drops a player, and the friend claims him while
+    dropping one of their own.
+  - **`Pickup.tsx`:** Add or Claim on each Players row, for free agents
+    from schools still in the tournament, once the draft is done.
+    - **With an open spot,** Add confirms: "He goes into an open starting
+      spot he can play, or the bench."
+    - **With a full roster,** a picker lists droppable players, bench first;
+      locked players are left out, and if everyone is locked it says so.
+    - **Claims** explain the drop wait and show "Claim submitted" with when
+      claims are processed.
+    - Each pickup reloads the player lists and the team.
+  - **Tests:**
+    - 169 Vitest tests, 5 of them for pickups.
+    - `e2e/pickup.spec.ts`: an add with a drop from a full roster, then a
+      claim for a player in a drop wait, checked through the API.
+    - Chromium and Firefox: 32 passed, 1 skipped. The only failure was the
+      deferred W6a lock test.
 
 ### W8 — Waivers
 - **Route:** `more/waivers`.

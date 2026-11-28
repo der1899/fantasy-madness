@@ -5,6 +5,7 @@ import { InvitePreviewResponse, normalizedInviteCode } from './schemas/invite'
 import { DraftResponse, type MakePickRequest } from './schemas/draft'
 import { PlayerDetailResponse, PlayerListResponse, type PlayerQuery } from './schemas/players'
 import { TeamDetailResponse, TeamRoundsResponse } from './schemas/teams'
+import { WaiverClaimResponse, type AddPlayerRequest } from './schemas/waivers'
 import {
     LeagueResponse,
     type CreateLeagueRequest,
@@ -209,5 +210,32 @@ export function playerDetail(leagueID: Id, playerID: Id): Endpoint<PlayerDetailR
         method: 'GET',
         path: `/leagues/${segment(leagueID)}/players/${segment(playerID)}`,
         response: PlayerDetailResponse,
+    }
+}
+
+/** The owner only: adds a free agent now, optionally dropping someone (RULES.md §7). */
+export function addPlayer(
+    leagueID: Id,
+    teamID: Id,
+    request: AddPlayerRequest,
+): Endpoint<TeamDetailResponse> {
+    return {
+        method: 'POST',
+        path: `/leagues/${segment(leagueID)}/teams/${segment(teamID)}/add`,
+        body: request,
+        response: TeamDetailResponse,
+    }
+}
+
+/** A waiver claim for a player in a drop wait, processed in the next batch (RULES.md §7). */
+export function submitClaim(
+    leagueID: Id,
+    request: AddPlayerRequest,
+): Endpoint<WaiverClaimResponse> {
+    return {
+        method: 'POST',
+        path: `/leagues/${segment(leagueID)}/waiver-claims`,
+        body: request,
+        response: WaiverClaimResponse,
     }
 }

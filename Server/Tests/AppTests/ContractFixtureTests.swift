@@ -170,7 +170,7 @@ struct ContractFixtureTests {
             settings.countsFirstFour = true
             let league = try await app.createLeague(as: commish, name: "Team League", settings: settings)
             fixtures.replace(try #require(league.inviteCode), with: "ABCD2345")
-            try await app.join(league, as: friend, teamName: "Friend's Five")
+            let joined = try await app.join(league, as: friend, teamName: "Friend's Five")
             try await app.startSimulation(as: commish, seed: 7)
             app.draftClock = SimulatedClock(start: Date(timeIntervalSince1970: 1_800_000_000), speed: 0)
 
@@ -208,6 +208,26 @@ struct ContractFixtureTests {
             try fixtures.write("player-detail", try await app.body(
                 .GET, "leagues/\(league.id)/players/\(played.player.id)", expecting: .ok
             ) { $0.authorize(friend) })
+
+            // The commissioner drops a player; he's in a drop wait, so the
+            // friend claims him, dropping one of their own.
+            let commishDetail = try JSONDecoder.api.decode(TeamDetailResponse.self, from: try await app.body(
+                .GET, "leagues/\(league.id)/teams/\(commishTeam.id)", expecting: .ok
+            ) { $0.authorize(commish) })
+            let dropped = try #require(commishDetail.players.first { !$0.isLocked })
+            _ = try await app.body(.POST, "leagues/\(league.id)/teams/\(commishTeam.id)/drop", expecting: .ok) { req in
+                req.authorize(commish)
+                try req.content.encode(DropPlayerRequest(playerID: dropped.player.id))
+            }
+            let friendTeam = try #require(joined.teams.first { $0.ownerUserID == friend.user.id })
+            let friendDetail = try JSONDecoder.api.decode(TeamDetailResponse.self, from: try await app.body(
+                .GET, "leagues/\(league.id)/teams/\(friendTeam.id)", expecting: .ok
+            ) { $0.authorize(friend) })
+            let friendDrop = try #require(friendDetail.players.first { !$0.isLocked })
+            try fixtures.write("waiver-claim", try await app.body(.POST, "leagues/\(league.id)/waiver-claims", expecting: .created) { req in
+                req.authorize(friend)
+                try req.content.encode(AddPlayerRequest(playerID: dropped.player.id, dropPlayerID: friendDrop.player.id))
+            })
         }
     }
 }

@@ -8,8 +8,10 @@ import { useApiClient } from '@/app/apiContext'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { points } from '@/features/leagues/labels'
+import { myTeam, points } from '@/features/leagues/labels'
 import { useCurrentLeague } from '@/features/leagues/leagueContext'
+import { useSignedInUser } from '@/features/leagues/useSignedInUser'
+import { Pickup } from './Pickup'
 import { starterPositions } from '@/features/leagues/settings'
 
 const pageSize = 50
@@ -28,6 +30,9 @@ const showLabels: Record<Show, string> = {
 export function PlayersPage() {
     const league = useCurrentLeague()
     const client = useApiClient()
+    const user = useSignedInUser()
+    // Rosters change only once the draft is done (RULES.md §6).
+    const pickupTeamID = league.status === 'active' ? myTeam(league, user.id)?.id : undefined
     const [params, setParams] = useSearchParams()
     const show = (params.get('show') as Show | null) ?? 'available'
     const position = (params.get('position') as Position | null) ?? undefined
@@ -142,10 +147,10 @@ export function PlayersPage() {
             )}
             <ul className="divide-y rounded-lg border" aria-label="Players">
                 {shown.map((player) => (
-                    <li key={player.id}>
+                    <li key={player.id} className="flex items-center gap-2 pr-3">
                         <Link
                             to={player.id}
-                            className="flex items-center gap-3 px-3 py-2 text-foreground no-underline hover:bg-muted"
+                            className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-foreground no-underline hover:bg-muted"
                         >
                             <div className="min-w-0 flex-1">
                                 <p className="font-medium">
@@ -178,6 +183,9 @@ export function PlayersPage() {
                                 <p className="text-xs text-muted-foreground">projected</p>
                             </div>
                         </Link>
+                        {pickupTeamID && !player.fantasyTeamID && !player.school.isEliminated && (
+                            <Pickup leagueID={league.id} myTeamID={pickupTeamID} player={player} />
+                        )}
                     </li>
                 ))}
             </ul>
