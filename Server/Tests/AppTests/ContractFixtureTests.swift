@@ -228,6 +228,9 @@ struct ContractFixtureTests {
                 req.authorize(friend)
                 try req.content.encode(AddPlayerRequest(playerID: dropped.player.id, dropPlayerID: friendDrop.player.id))
             })
+            try fixtures.write("waivers-show", try await app.body(.GET, "leagues/\(league.id)/waivers", expecting: .ok) {
+                $0.authorize(friend)
+            })
         }
     }
 }

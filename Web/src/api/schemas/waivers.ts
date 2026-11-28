@@ -1,5 +1,6 @@
 import { z } from '../zod'
 import { Id, IsoDate } from './common'
+import { TeamResponse } from './league'
 import { PlayerReference } from './teams'
 
 /** Waiver claim bodies. Mirrors FantasyCore `API/RosterAPI.swift`. */
@@ -26,3 +27,15 @@ export interface AddPlayerRequest {
     playerID: string
     dropPlayerID?: string
 }
+
+/** `GET /leagues/{id}/waivers`: the order, your pending claims, and the last batch. */
+export const WaiversResponse = z.object({
+    /** Who gets first pick of claims, first to last (RULES.md §7). */
+    order: z.array(TeamResponse),
+    /** Left out until a batch has run. */
+    lastRunAt: IsoDate.optional(),
+    /** In the order they'll be tried. */
+    myClaims: z.array(WaiverClaimResponse),
+    lastResults: z.array(WaiverClaimResponse),
+})
+export type WaiversResponse = z.infer<typeof WaiversResponse>

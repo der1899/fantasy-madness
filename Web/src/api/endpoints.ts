@@ -5,7 +5,7 @@ import { InvitePreviewResponse, normalizedInviteCode } from './schemas/invite'
 import { DraftResponse, type MakePickRequest } from './schemas/draft'
 import { PlayerDetailResponse, PlayerListResponse, type PlayerQuery } from './schemas/players'
 import { TeamDetailResponse, TeamRoundsResponse } from './schemas/teams'
-import { WaiverClaimResponse, type AddPlayerRequest } from './schemas/waivers'
+import { WaiverClaimResponse, WaiversResponse, type AddPlayerRequest } from './schemas/waivers'
 import {
     LeagueResponse,
     type CreateLeagueRequest,
@@ -237,5 +237,35 @@ export function submitClaim(
         path: `/leagues/${segment(leagueID)}/waiver-claims`,
         body: request,
         response: WaiverClaimResponse,
+    }
+}
+
+// Waivers
+
+/** The waiver order, the user's pending claims, and the last batch's results. */
+export function waivers(leagueID: Id): Endpoint<WaiversResponse> {
+    return {
+        method: 'GET',
+        path: `/leagues/${segment(leagueID)}/waivers`,
+        response: WaiversResponse,
+    }
+}
+
+/** Cancels one of the user's pending claims. */
+export function cancelClaim(leagueID: Id, claimID: Id): Endpoint<undefined> {
+    return {
+        method: 'DELETE',
+        path: `/leagues/${segment(leagueID)}/waiver-claims/${segment(claimID)}`,
+        response: NoContent,
+    }
+}
+
+/** Sets the order the user's pending claims are tried in. */
+export function reorderClaims(leagueID: Id, claimIDs: Id[]): Endpoint<WaiverClaimResponse[]> {
+    return {
+        method: 'PUT',
+        path: `/leagues/${segment(leagueID)}/waiver-claims/order`,
+        body: { claimIDs },
+        response: z.array(WaiverClaimResponse),
     }
 }

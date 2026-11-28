@@ -1,0 +1,38 @@
+{
+  "lastResults" : [
+
+  ],
+  "lastRunAt" : "2026-03-17T18:00:00Z",
+  "myClaims" : [
+    {
+      "addPlayer" : {
+        "id" : "00000000-0000-0000-0000-000000000006",
+        "name" : "Kai Morgan"
+      },
+      "dropPlayer" : {
+        "id" : "00000000-0000-0000-0000-000000000015",
+        "name" : "Adrian Lewis"
+      },
+      "id" : "00000000-0000-0000-0000-000000000016",
+      "status" : "pending",
+      "submittedAt" : "2026-03-17T18:00:00Z",
+      "teamID" : "00000000-0000-0000-0000-000000000017"
+    }
+  ],
+  "order" : [
+    {
+      "draftPosition" : 1,
+      "id" : "00000000-0000-0000-0000-000000000005",
+      "isCPU" : false,
+      "name" : "commish's team",
+      "ownerUserID" : "00000000-0000-0000-0000-000000000010"
+    },
+    {
+      "draftPosition" : 2,
+      "id" : "00000000-0000-0000-0000-000000000017",
+      "isCPU" : false,
+      "name" : "Friend's Five",
+      "ownerUserID" : "00000000-0000-0000-0000-000000000018"
+    }
+  ]
+}

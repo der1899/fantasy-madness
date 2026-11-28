@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { useCurrentLeague } from '../leagueContext'
 
-/** More: league settings for now; simulation, waivers, and account come in later slices. */
+/** More: waivers and league settings; simulation and account come in later slices. */
 export function MoreTab() {
     const league = useCurrentLeague()
     return (
@@ -10,6 +10,15 @@ export function MoreTab() {
             <title>{`More · ${league.name}`}</title>
             <h1 className="text-2xl font-bold">More</h1>
             <ul className="divide-y rounded-lg border">
+                <li>
+                    <Link
+                        to="waivers"
+                        className="flex items-center justify-between px-3 py-3 text-foreground no-underline hover:bg-muted"
+                    >
+                        Waivers
+                        <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                    </Link>
+                </li>
                 <li>
                     <Link
                         to="settings"

@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **approved plan; W0–W7 done, W8 next. The WebKit stall and the browser lock test are deferred to the end (see W6a).** Decisions are recorded
+> Status: **approved plan; W0–W8 done, W9 next. The WebKit stall and the simulation-moving browser tests are deferred to the end (see W6a, W8).** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -421,7 +421,7 @@ More › Simulation screen or with `curl` against `/admin/sim`.
 | W6b | My Team (lineup editing, drops) — **done** | none |
 | W7a | Players list and player detail — **done** | none |
 | W7b | Add, add with a drop, claims — **done** | none |
-| W8 | Waivers | none |
+| W8 | Waivers — **done** | none |
 | W9 | Bracket and Standings | none |
 | W10 | Simulation panel | none |
 | W11 | Full-season end-to-end, production hosting | serve the built app (`FileMiddleware`) |
@@ -1069,6 +1069,32 @@ More › Simulation screen or with `curl` against `/admin/sim`.
   - The waiver order and the last batch's results.
 - **Done when:** after reordering and a round unlock, the results match the
   claim order.
+- **As built (2026-11-28): done.**
+  - **Schemas and endpoints:** `WaiversResponse` in
+    `src/api/schemas/waivers.ts`, and the endpoints `waivers`,
+    `cancelClaim` (204), and `reorderClaims`.
+  - **Fixture:** a `waivers-show` contract fixture from the `team()` test,
+    taken after the friend's claim.
+  - **`more/waivers`** (`WaiversPage.tsx`), linked from the More tab:
+    - **My claims,** numbered in the order they'll be tried, with Up and
+      Down buttons that save the new order, and Cancel with a confirmation.
+      With no claims: "No pending claims. Claim players from the Players
+      tab."
+    - **The waiver order,** with "(you)" on your team.
+    - **The last batch:** its time, and each claim Awarded or Not awarded
+      with the server's reason.
+    - It reloads after each batch through the live `waiversProcessed`
+      update, which is already mapped.
+  - **Tests:**
+    - 174 Vitest tests, 4 of them for the Waivers page.
+    - `e2e/waivers.spec.ts`: drop two players, claim both, reorder in the
+      page (the API confirms the new order), and cancel one, which stays
+      cancelled after a reload.
+    - Chromium and Firefox: 34 passed, 1 skipped. The only failure was the
+      deferred W6a lock test.
+  - **Deferred with the other simulation-moving browser tests:** checking
+    that a round unlock awards claims in the set order. It moves the shared
+    simulation; the page tests cover how results display.
 
 ### W9 — Bracket and Standings
 - **Routes:**

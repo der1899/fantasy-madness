@@ -9,6 +9,7 @@ import { JoinInvitePage } from '@/features/leagues/JoinInvitePage'
 import { JoinPage } from '@/features/leagues/JoinPage'
 import { LeagueLayout } from '@/features/leagues/LeagueLayout'
 import { LeagueSettingsPage } from '@/features/leagues/more/LeagueSettingsPage'
+import { WaiversPage } from '@/features/leagues/more/WaiversPage'
 import { DraftTab } from '@/features/leagues/tabs/DraftTab'
 import { MoreTab } from '@/features/leagues/tabs/MoreTab'
 import { PlayerDetailPage } from '@/features/players/PlayerDetailPage'
@@ -41,6 +42,7 @@ export const routes: RouteObject[] = [
                     { path: 'bracket', element: <PlaceholderTab title="Bracket" /> },
                     { path: 'more', element: <MoreTab /> },
                     { path: 'more/settings', element: <LeagueSettingsPage /> },
+                    { path: 'more/waivers', element: <WaiversPage /> },
                 ],
             },
         ],

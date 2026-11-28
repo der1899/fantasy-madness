@@ -7,7 +7,7 @@ import { InvitePreviewResponse } from './schemas/invite'
 import { LeagueResponse } from './schemas/league'
 import { PlayerDetailResponse, PlayerListResponse } from './schemas/players'
 import { TeamDetailResponse, TeamRoundsResponse } from './schemas/teams'
-import { WaiverClaimResponse } from './schemas/waivers'
+import { WaiverClaimResponse, WaiversResponse } from './schemas/waivers'
 
 /**
  * Contract tests (docs/Web_Client_Plan.md §4). The server's
@@ -38,6 +38,7 @@ const schemas: Record<string, z.ZodType> = {
     'team-rounds': TeamRoundsResponse,
     'player-detail': PlayerDetailResponse,
     'waiver-claim': WaiverClaimResponse,
+    'waivers-show': WaiversResponse,
 }
 
 const fixtures = Object.fromEntries(
