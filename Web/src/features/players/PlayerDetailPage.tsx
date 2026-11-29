@@ -5,7 +5,7 @@ import { useApiClient } from '@/app/apiContext'
 import { Details } from '@/components/Details'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { LoadingScreen } from '@/features/auth/LoadingScreen'
-import { points, roundLabels } from '@/features/leagues/labels'
+import { points, roundLabels, statLine } from '@/features/leagues/labels'
 import { useCurrentLeague } from '@/features/leagues/leagueContext'
 
 const statusLabels = { scheduled: 'Upcoming', inProgress: 'Live', final: 'Final' } as const
@@ -76,8 +76,7 @@ export function PlayerDetailPage() {
                                     </p>
                                     <p className="text-sm text-muted-foreground">
                                         {statusLabels[game.status]}
-                                        {game.stats &&
-                                            ` · ${game.stats.points} PTS, ${game.stats.rebounds} REB, ${game.stats.assists} AST, ${game.stats.steals} STL, ${game.stats.blocks} BLK, ${game.stats.turnovers} TO`}
+                                        {game.stats && ` · ${statLine(game.stats)}`}
                                     </p>
                                 </div>
                                 <p className="font-semibold tabular-nums">

@@ -1,0 +1,962 @@
+{
+  "rounds" : [
+    {
+      "games" : [
+        {
+          "id" : "00000000-0000-0000-0000-000000000011",
+          "round" : "firstFour",
+          "status" : "final",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000012",
+                "isEliminated" : true,
+                "name" : "Sandstone A&M",
+                "region" : "East",
+                "seed" : 16
+              },
+              "score" : 113
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000008",
+                "isEliminated" : false,
+                "name" : "Silver Lake University",
+                "region" : "East",
+                "seed" : 16
+              },
+              "score" : 134
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z",
+          "winnerID" : "00000000-0000-0000-0000-000000000008"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000019",
+          "round" : "firstFour",
+          "status" : "final",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000020",
+                "isEliminated" : true,
+                "name" : "Eastbrook University",
+                "region" : "West",
+                "seed" : 16
+              },
+              "score" : 106
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000009",
+                "isEliminated" : false,
+                "name" : "University of Briarwood",
+                "region" : "West",
+                "seed" : 16
+              },
+              "score" : 135
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z",
+          "winnerID" : "00000000-0000-0000-0000-000000000009"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000021",
+          "round" : "firstFour",
+          "status" : "final",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000022",
+                "isEliminated" : false,
+                "name" : "Fox Hollow University",
+                "region" : "South",
+                "seed" : 11
+              },
+              "score" : 145
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000023",
+                "isEliminated" : true,
+                "name" : "Fox Hollow A&M",
+                "region" : "South",
+                "seed" : 11
+              },
+              "score" : 140
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z",
+          "winnerID" : "00000000-0000-0000-0000-000000000022"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000024",
+          "round" : "firstFour",
+          "status" : "final",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000025",
+                "isEliminated" : true,
+                "name" : "University of Sandstone",
+                "region" : "Midwest",
+                "seed" : 11
+              },
+              "score" : 107
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000026",
+                "isEliminated" : false,
+                "name" : "University of Highland Park",
+                "region" : "Midwest",
+                "seed" : 11
+              },
+              "score" : 141
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z",
+          "winnerID" : "00000000-0000-0000-0000-000000000026"
+        }
+      ],
+      "round" : "firstFour"
+    },
+    {
+      "games" : [
+        {
+          "id" : "00000000-0000-0000-0000-000000000013",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000014",
+                "isEliminated" : false,
+                "name" : "University of Oak Harbor",
+                "region" : "East",
+                "seed" : 1
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000008",
+                "isEliminated" : false,
+                "name" : "Silver Lake University",
+                "region" : "East",
+                "seed" : 16
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000027",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000028",
+                "isEliminated" : false,
+                "name" : "Harbor City College",
+                "region" : "East",
+                "seed" : 8
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000029",
+                "isEliminated" : false,
+                "name" : "Ashford University",
+                "region" : "East",
+                "seed" : 9
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000030",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000031",
+                "isEliminated" : false,
+                "name" : "Wyndham College",
+                "region" : "East",
+                "seed" : 5
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000032",
+                "isEliminated" : false,
+                "name" : "Riverbend A&M",
+                "region" : "East",
+                "seed" : 12
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000033",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000034",
+                "isEliminated" : false,
+                "name" : "Lakeshore Tech",
+                "region" : "East",
+                "seed" : 4
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000035",
+                "isEliminated" : false,
+                "name" : "Copper Valley A&M",
+                "region" : "East",
+                "seed" : 13
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000036",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000007",
+                "isEliminated" : false,
+                "name" : "Ashford A&M",
+                "region" : "East",
+                "seed" : 6
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000037",
+                "isEliminated" : false,
+                "name" : "Elm Grove University",
+                "region" : "East",
+                "seed" : 11
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000038",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000039",
+                "isEliminated" : false,
+                "name" : "Fairhaven A&M",
+                "region" : "East",
+                "seed" : 3
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000040",
+                "isEliminated" : false,
+                "name" : "Willow Creek State",
+                "region" : "East",
+                "seed" : 14
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000041",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000042",
+                "isEliminated" : false,
+                "name" : "Bayview University",
+                "region" : "East",
+                "seed" : 7
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000043",
+                "isEliminated" : false,
+                "name" : "Maple Grove State",
+                "region" : "East",
+                "seed" : 10
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000044",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000045",
+                "isEliminated" : false,
+                "name" : "Blue Ridge University",
+                "region" : "East",
+                "seed" : 2
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000046",
+                "isEliminated" : false,
+                "name" : "Granite Falls A&M",
+                "region" : "East",
+                "seed" : 15
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000047",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000048",
+                "isEliminated" : false,
+                "name" : "Pine Valley College",
+                "region" : "West",
+                "seed" : 1
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000009",
+                "isEliminated" : false,
+                "name" : "University of Briarwood",
+                "region" : "West",
+                "seed" : 16
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000049",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000050",
+                "isEliminated" : false,
+                "name" : "Sunset Bay State",
+                "region" : "West",
+                "seed" : 8
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000051",
+                "isEliminated" : false,
+                "name" : "Prairie View College",
+                "region" : "West",
+                "seed" : 9
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000052",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000053",
+                "isEliminated" : false,
+                "name" : "University of Riverbend",
+                "region" : "West",
+                "seed" : 5
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000054",
+                "isEliminated" : false,
+                "name" : "Sunset Bay College",
+                "region" : "West",
+                "seed" : 12
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000055",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000056",
+                "isEliminated" : false,
+                "name" : "Riverbend College",
+                "region" : "West",
+                "seed" : 4
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000057",
+                "isEliminated" : false,
+                "name" : "Summit City A&M",
+                "region" : "West",
+                "seed" : 13
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000058",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000059",
+                "isEliminated" : false,
+                "name" : "Eastbrook College",
+                "region" : "West",
+                "seed" : 6
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000060",
+                "isEliminated" : false,
+                "name" : "Stonebridge A&M",
+                "region" : "West",
+                "seed" : 11
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000061",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000062",
+                "isEliminated" : false,
+                "name" : "Rockport University",
+                "region" : "West",
+                "seed" : 3
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000063",
+                "isEliminated" : false,
+                "name" : "Stonebridge University",
+                "region" : "West",
+                "seed" : 14
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000064",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000065",
+                "isEliminated" : false,
+                "name" : "Timberline Tech",
+                "region" : "West",
+                "seed" : 7
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000066",
+                "isEliminated" : false,
+                "name" : "Stonebridge Tech",
+                "region" : "West",
+                "seed" : 10
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000067",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000068",
+                "isEliminated" : false,
+                "name" : "University of Copper Valley",
+                "region" : "West",
+                "seed" : 2
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000069",
+                "isEliminated" : false,
+                "name" : "University of Meadowbrook",
+                "region" : "West",
+                "seed" : 15
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000070",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000071",
+                "isEliminated" : false,
+                "name" : "Timberline State",
+                "region" : "South",
+                "seed" : 1
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000072",
+                "isEliminated" : false,
+                "name" : "Granite Falls University",
+                "region" : "South",
+                "seed" : 16
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000073",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000074",
+                "isEliminated" : false,
+                "name" : "Cedar Ridge University",
+                "region" : "South",
+                "seed" : 8
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000075",
+                "isEliminated" : false,
+                "name" : "Ashford State",
+                "region" : "South",
+                "seed" : 9
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000076",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000077",
+                "isEliminated" : false,
+                "name" : "Willow Creek College",
+                "region" : "South",
+                "seed" : 5
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000078",
+                "isEliminated" : false,
+                "name" : "Kingsport State",
+                "region" : "South",
+                "seed" : 12
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000079",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000080",
+                "isEliminated" : false,
+                "name" : "Copper Valley Tech",
+                "region" : "South",
+                "seed" : 4
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000081",
+                "isEliminated" : false,
+                "name" : "Highland Park College",
+                "region" : "South",
+                "seed" : 13
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000082",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000083",
+                "isEliminated" : false,
+                "name" : "Stonebridge College",
+                "region" : "South",
+                "seed" : 6
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000022",
+                "isEliminated" : false,
+                "name" : "Fox Hollow University",
+                "region" : "South",
+                "seed" : 11
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000084",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000085",
+                "isEliminated" : false,
+                "name" : "Oak Harbor Tech",
+                "region" : "South",
+                "seed" : 3
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000086",
+                "isEliminated" : false,
+                "name" : "Juniper Hills University",
+                "region" : "South",
+                "seed" : 14
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000087",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000088",
+                "isEliminated" : false,
+                "name" : "Clearwater University",
+                "region" : "South",
+                "seed" : 7
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000089",
+                "isEliminated" : false,
+                "name" : "Timberline University",
+                "region" : "South",
+                "seed" : 10
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000090",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000091",
+                "isEliminated" : false,
+                "name" : "Fox Hollow State",
+                "region" : "South",
+                "seed" : 2
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000092",
+                "isEliminated" : false,
+                "name" : "Pine Valley A&M",
+                "region" : "South",
+                "seed" : 15
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000093",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000094",
+                "isEliminated" : false,
+                "name" : "Kingsport College",
+                "region" : "Midwest",
+                "seed" : 1
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000095",
+                "isEliminated" : false,
+                "name" : "University of Pine Valley",
+                "region" : "Midwest",
+                "seed" : 16
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000096",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000097",
+                "isEliminated" : false,
+                "name" : "Millbrook Tech",
+                "region" : "Midwest",
+                "seed" : 8
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000098",
+                "isEliminated" : false,
+                "name" : "Cedar Ridge College",
+                "region" : "Midwest",
+                "seed" : 9
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000099",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000100",
+                "isEliminated" : false,
+                "name" : "Silver Lake College",
+                "region" : "Midwest",
+                "seed" : 5
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000101",
+                "isEliminated" : false,
+                "name" : "Fairhaven University",
+                "region" : "Midwest",
+                "seed" : 12
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000102",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000103",
+                "isEliminated" : false,
+                "name" : "Millbrook College",
+                "region" : "Midwest",
+                "seed" : 4
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000104",
+                "isEliminated" : false,
+                "name" : "University of Eastbrook",
+                "region" : "Midwest",
+                "seed" : 13
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000105",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000106",
+                "isEliminated" : false,
+                "name" : "Highland Park A&M",
+                "region" : "Midwest",
+                "seed" : 6
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000026",
+                "isEliminated" : false,
+                "name" : "University of Highland Park",
+                "region" : "Midwest",
+                "seed" : 11
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000107",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000108",
+                "isEliminated" : false,
+                "name" : "Meadowbrook College",
+                "region" : "Midwest",
+                "seed" : 3
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000109",
+                "isEliminated" : false,
+                "name" : "Bayview A&M",
+                "region" : "Midwest",
+                "seed" : 14
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000110",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000111",
+                "isEliminated" : false,
+                "name" : "Riverbend Tech",
+                "region" : "Midwest",
+                "seed" : 7
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000112",
+                "isEliminated" : false,
+                "name" : "Lone Pine State",
+                "region" : "Midwest",
+                "seed" : 10
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        },
+        {
+          "id" : "00000000-0000-0000-0000-000000000113",
+          "round" : "roundOf64",
+          "status" : "scheduled",
+          "teams" : [
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000114",
+                "isEliminated" : false,
+                "name" : "University of Sunset Bay",
+                "region" : "Midwest",
+                "seed" : 2
+              }
+            },
+            {
+              "school" : {
+                "id" : "00000000-0000-0000-0000-000000000115",
+                "isEliminated" : false,
+                "name" : "North Haven Tech",
+                "region" : "Midwest",
+                "seed" : 15
+              }
+            }
+          ],
+          "tipOff" : "2026-03-17T18:00:00Z"
+        }
+      ],
+      "round" : "roundOf64"
+    }
+  ]
+}

@@ -1,0 +1,483 @@
+{
+  "game" : {
+    "id" : "00000000-0000-0000-0000-000000000011",
+    "round" : "firstFour",
+    "status" : "final",
+    "teams" : [
+      {
+        "school" : {
+          "id" : "00000000-0000-0000-0000-000000000012",
+          "isEliminated" : true,
+          "name" : "Sandstone A&M",
+          "region" : "East",
+          "seed" : 16
+        },
+        "score" : 113
+      },
+      {
+        "school" : {
+          "id" : "00000000-0000-0000-0000-000000000008",
+          "isEliminated" : false,
+          "name" : "Silver Lake University",
+          "region" : "East",
+          "seed" : 16
+        },
+        "score" : 134
+      }
+    ],
+    "tipOff" : "2026-03-17T18:00:00Z",
+    "winnerID" : "00000000-0000-0000-0000-000000000008"
+  },
+  "teams" : [
+    {
+      "players" : [
+        {
+          "fantasyPoints" : 133,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000116",
+            "name" : "Mason Walker"
+          },
+          "position" : "PG",
+          "stats" : {
+            "assists" : 2,
+            "blocks" : 0,
+            "points" : 24,
+            "rebounds" : 4,
+            "steals" : 0,
+            "turnovers" : 2
+          }
+        },
+        {
+          "fantasyPoints" : 114,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000117",
+            "name" : "Jamal Lewis"
+          },
+          "position" : "SG",
+          "stats" : {
+            "assists" : 4,
+            "blocks" : 0,
+            "points" : 11,
+            "rebounds" : 7,
+            "steals" : 3,
+            "turnovers" : 1
+          }
+        },
+        {
+          "fantasyPoints" : 109.25,
+          "fantasyTeamID" : "00000000-0000-0000-0000-000000000017",
+          "isStarter" : true,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000118",
+            "name" : "Bryce Edwards"
+          },
+          "position" : "SG",
+          "stats" : {
+            "assists" : 3,
+            "blocks" : 1,
+            "points" : 15,
+            "rebounds" : 3,
+            "steals" : 3,
+            "turnovers" : 2
+          }
+        },
+        {
+          "fantasyPoints" : 109.25,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000119",
+            "name" : "Owen Walker"
+          },
+          "position" : "PF",
+          "stats" : {
+            "assists" : 1,
+            "blocks" : 0,
+            "points" : 16,
+            "rebounds" : 6,
+            "steals" : 1,
+            "turnovers" : 1
+          }
+        },
+        {
+          "fantasyPoints" : 104.5,
+          "fantasyTeamID" : "00000000-0000-0000-0000-000000000017",
+          "isStarter" : true,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000120",
+            "name" : "Nate Hughes"
+          },
+          "position" : "C",
+          "stats" : {
+            "assists" : 8,
+            "blocks" : 1,
+            "points" : 6,
+            "rebounds" : 6,
+            "steals" : 2,
+            "turnovers" : 1
+          }
+        },
+        {
+          "fantasyPoints" : 85.5,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000121",
+            "name" : "Ethan Reed"
+          },
+          "position" : "PF",
+          "stats" : {
+            "assists" : 1,
+            "blocks" : 1,
+            "points" : 11,
+            "rebounds" : 5,
+            "steals" : 2,
+            "turnovers" : 2
+          }
+        },
+        {
+          "fantasyPoints" : 80.75,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000122",
+            "name" : "Tommy James"
+          },
+          "position" : "SF",
+          "stats" : {
+            "assists" : 3,
+            "blocks" : 1,
+            "points" : 9,
+            "rebounds" : 6,
+            "steals" : 2,
+            "turnovers" : 4
+          }
+        },
+        {
+          "fantasyPoints" : 52.25,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000123",
+            "name" : "Dylan Ellis"
+          },
+          "position" : "C",
+          "stats" : {
+            "assists" : 0,
+            "blocks" : 0,
+            "points" : 8,
+            "rebounds" : 4,
+            "steals" : 2,
+            "turnovers" : 3
+          }
+        },
+        {
+          "fantasyPoints" : 42.75,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000124",
+            "name" : "Elijah Parker"
+          },
+          "position" : "SF",
+          "stats" : {
+            "assists" : 1,
+            "blocks" : 1,
+            "points" : 3,
+            "rebounds" : 4,
+            "steals" : 3,
+            "turnovers" : 3
+          }
+        },
+        {
+          "fantasyPoints" : 38,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000125",
+            "name" : "Landon Reed"
+          },
+          "position" : "SF",
+          "stats" : {
+            "assists" : 3,
+            "blocks" : 2,
+            "points" : 2,
+            "rebounds" : 1,
+            "steals" : 1,
+            "turnovers" : 1
+          }
+        },
+        {
+          "fantasyPoints" : 33.25,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000126",
+            "name" : "Kyle Bailey"
+          },
+          "position" : "SG",
+          "stats" : {
+            "assists" : 0,
+            "blocks" : 0,
+            "points" : 4,
+            "rebounds" : 3,
+            "steals" : 1,
+            "turnovers" : 1
+          }
+        },
+        {
+          "fantasyPoints" : 23.75,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000127",
+            "name" : "Cole Hughes"
+          },
+          "position" : "PG",
+          "stats" : {
+            "assists" : 2,
+            "blocks" : 1,
+            "points" : 2,
+            "rebounds" : 2,
+            "steals" : 2,
+            "turnovers" : 4
+          }
+        },
+        {
+          "fantasyPoints" : 19,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000128",
+            "name" : "Elijah Diaz"
+          },
+          "position" : "PF",
+          "stats" : {
+            "assists" : 1,
+            "blocks" : 0,
+            "points" : 2,
+            "rebounds" : 2,
+            "steals" : 1,
+            "turnovers" : 2
+          }
+        }
+      ],
+      "school" : {
+        "id" : "00000000-0000-0000-0000-000000000012",
+        "isEliminated" : true,
+        "name" : "Sandstone A&M",
+        "region" : "East",
+        "seed" : 16
+      }
+    },
+    {
+      "players" : [
+        {
+          "fantasyPoints" : 166.25,
+          "fantasyTeamID" : "00000000-0000-0000-0000-000000000017",
+          "isStarter" : true,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000129",
+            "name" : "Mason Hughes"
+          },
+          "position" : "PF",
+          "stats" : {
+            "assists" : 4,
+            "blocks" : 1,
+            "points" : 22,
+            "rebounds" : 10,
+            "steals" : 1,
+            "turnovers" : 3
+          }
+        },
+        {
+          "fantasyPoints" : 137.75,
+          "fantasyTeamID" : "00000000-0000-0000-0000-000000000017",
+          "isStarter" : true,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000015",
+            "name" : "Adrian Lewis"
+          },
+          "position" : "PG",
+          "stats" : {
+            "assists" : 2,
+            "blocks" : 1,
+            "points" : 24,
+            "rebounds" : 3,
+            "steals" : 2,
+            "turnovers" : 3
+          }
+        },
+        {
+          "fantasyPoints" : 137.75,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000130",
+            "name" : "Derek Hayes"
+          },
+          "position" : "SG",
+          "stats" : {
+            "assists" : 6,
+            "blocks" : 1,
+            "points" : 19,
+            "rebounds" : 6,
+            "steals" : 1,
+            "turnovers" : 4
+          }
+        },
+        {
+          "fantasyPoints" : 128.25,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000131",
+            "name" : "Owen Carter"
+          },
+          "position" : "C",
+          "stats" : {
+            "assists" : 8,
+            "blocks" : 0,
+            "points" : 9,
+            "rebounds" : 11,
+            "steals" : 0,
+            "turnovers" : 1
+          }
+        },
+        {
+          "fantasyPoints" : 114,
+          "fantasyTeamID" : "00000000-0000-0000-0000-000000000005",
+          "isStarter" : true,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000002",
+            "name" : "Zach Mitchell"
+          },
+          "position" : "SF",
+          "stats" : {
+            "assists" : 3,
+            "blocks" : 1,
+            "points" : 10,
+            "rebounds" : 11,
+            "steals" : 2,
+            "turnovers" : 3
+          }
+        },
+        {
+          "fantasyPoints" : 104.5,
+          "fantasyTeamID" : "00000000-0000-0000-0000-000000000005",
+          "isStarter" : true,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000004",
+            "name" : "Carter James"
+          },
+          "position" : "SG",
+          "stats" : {
+            "assists" : 3,
+            "blocks" : 2,
+            "points" : 16,
+            "rebounds" : 3,
+            "steals" : 1,
+            "turnovers" : 3
+          }
+        },
+        {
+          "fantasyPoints" : 57,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000132",
+            "name" : "Noah Edwards"
+          },
+          "position" : "PF",
+          "stats" : {
+            "assists" : 7,
+            "blocks" : 0,
+            "points" : 3,
+            "rebounds" : 3,
+            "steals" : 1,
+            "turnovers" : 2
+          }
+        },
+        {
+          "fantasyPoints" : 52.25,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000133",
+            "name" : "Miles Brooks"
+          },
+          "position" : "PF",
+          "stats" : {
+            "assists" : 1,
+            "blocks" : 1,
+            "points" : 9,
+            "rebounds" : 3,
+            "steals" : 1,
+            "turnovers" : 4
+          }
+        },
+        {
+          "fantasyPoints" : 47.5,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000134",
+            "name" : "Marcus Parker"
+          },
+          "position" : "C",
+          "stats" : {
+            "assists" : 1,
+            "blocks" : 0,
+            "points" : 4,
+            "rebounds" : 3,
+            "steals" : 3,
+            "turnovers" : 1
+          }
+        },
+        {
+          "fantasyPoints" : 42.75,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000135",
+            "name" : "Mason Campbell"
+          },
+          "position" : "SF",
+          "stats" : {
+            "assists" : 2,
+            "blocks" : 0,
+            "points" : 8,
+            "rebounds" : 1,
+            "steals" : 1,
+            "turnovers" : 3
+          }
+        },
+        {
+          "fantasyPoints" : 33.25,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000136",
+            "name" : "Nate Thomas"
+          },
+          "position" : "SF",
+          "stats" : {
+            "assists" : 1,
+            "blocks" : 1,
+            "points" : 5,
+            "rebounds" : 1,
+            "steals" : 1,
+            "turnovers" : 2
+          }
+        },
+        {
+          "fantasyPoints" : 28.5,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000137",
+            "name" : "Logan Garcia"
+          },
+          "position" : "PG",
+          "stats" : {
+            "assists" : 2,
+            "blocks" : 0,
+            "points" : 2,
+            "rebounds" : 1,
+            "steals" : 2,
+            "turnovers" : 1
+          }
+        },
+        {
+          "fantasyPoints" : 23.75,
+          "player" : {
+            "id" : "00000000-0000-0000-0000-000000000138",
+            "name" : "Tyler Cooper"
+          },
+          "position" : "SG",
+          "stats" : {
+            "assists" : 1,
+            "blocks" : 1,
+            "points" : 3,
+            "rebounds" : 0,
+            "steals" : 2,
+            "turnovers" : 2
+          }
+        }
+      ],
+      "school" : {
+        "id" : "00000000-0000-0000-0000-000000000008",
+        "isEliminated" : false,
+        "name" : "Silver Lake University",
+        "region" : "East",
+        "seed" : 16
+      }
+    }
+  ]
+}

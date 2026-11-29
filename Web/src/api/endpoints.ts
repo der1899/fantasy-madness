@@ -4,7 +4,9 @@ import type { Id } from './schemas/common'
 import { InvitePreviewResponse, normalizedInviteCode } from './schemas/invite'
 import { DraftResponse, type MakePickRequest } from './schemas/draft'
 import { PlayerDetailResponse, PlayerListResponse, type PlayerQuery } from './schemas/players'
+import { StandingsResponse } from './schemas/standings'
 import { TeamDetailResponse, TeamRoundsResponse } from './schemas/teams'
+import { BracketResponse, GameDetailResponse, TournamentResponse } from './schemas/tournament'
 import { WaiverClaimResponse, WaiversResponse, type AddPlayerRequest } from './schemas/waivers'
 import {
     LeagueResponse,
@@ -267,5 +269,39 @@ export function reorderClaims(leagueID: Id, claimIDs: Id[]): Endpoint<WaiverClai
         path: `/leagues/${segment(leagueID)}/waiver-claims/order`,
         body: { claimIDs },
         response: z.array(WaiverClaimResponse),
+    }
+}
+
+// Tournament and standings
+
+/** The loaded tournament: current round, first tip-off, and whether it's over. */
+export const tournament: Endpoint<TournamentResponse> = {
+    method: 'GET',
+    path: '/tournament',
+    response: TournamentResponse,
+}
+
+/** Every game so far, by round. The same for every league. */
+export const bracket: Endpoint<BracketResponse> = {
+    method: 'GET',
+    path: '/tournament/bracket',
+    response: BracketResponse,
+}
+
+/** One game's box scores under the league's scoring. Members only. */
+export function game(leagueID: Id, gameID: Id): Endpoint<GameDetailResponse> {
+    return {
+        method: 'GET',
+        path: `/leagues/${segment(leagueID)}/games/${segment(gameID)}`,
+        response: GameDetailResponse,
+    }
+}
+
+/** Teams best first, and the champions once it's over (RULES.md §11). Members only. */
+export function standings(leagueID: Id): Endpoint<StandingsResponse> {
+    return {
+        method: 'GET',
+        path: `/leagues/${segment(leagueID)}/standings`,
+        response: StandingsResponse,
     }
 }

@@ -6,7 +6,9 @@ import { DraftResponse } from './schemas/draft'
 import { InvitePreviewResponse } from './schemas/invite'
 import { LeagueResponse } from './schemas/league'
 import { PlayerDetailResponse, PlayerListResponse } from './schemas/players'
+import { StandingsResponse } from './schemas/standings'
 import { TeamDetailResponse, TeamRoundsResponse } from './schemas/teams'
+import { BracketResponse, GameDetailResponse, TournamentResponse } from './schemas/tournament'
 import { WaiverClaimResponse, WaiversResponse } from './schemas/waivers'
 
 /**
@@ -39,6 +41,10 @@ const schemas: Record<string, z.ZodType> = {
     'player-detail': PlayerDetailResponse,
     'waiver-claim': WaiverClaimResponse,
     'waivers-show': WaiversResponse,
+    'tournament-show': TournamentResponse,
+    'tournament-bracket': BracketResponse,
+    'game-detail': GameDetailResponse,
+    'standings-show': StandingsResponse,
 }
 
 const fixtures = Object.fromEntries(

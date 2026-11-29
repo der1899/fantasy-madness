@@ -1,6 +1,8 @@
 import { Navigate, type RouteObject } from 'react-router'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RequireSignedIn } from '@/features/auth/RequireSignedIn'
+import { BracketPage } from '@/features/bracket/BracketPage'
+import { GameDetailPage } from '@/features/bracket/GameDetailPage'
 import { SignupPage } from '@/features/auth/SignupPage'
 import { NotFoundPage } from '@/features/home/NotFoundPage'
 import { CreateLeaguePage } from '@/features/leagues/CreateLeaguePage'
@@ -15,7 +17,6 @@ import { MoreTab } from '@/features/leagues/tabs/MoreTab'
 import { PlayerDetailPage } from '@/features/players/PlayerDetailPage'
 import { PlayersPage } from '@/features/players/PlayersPage'
 import { TeamPage } from '@/features/team/TeamPage'
-import { PlaceholderTab } from '@/features/leagues/tabs/PlaceholderTab'
 
 /** Every screen (docs/Web_Client_Plan.md §1.3). */
 export const routes: RouteObject[] = [
@@ -39,7 +40,8 @@ export const routes: RouteObject[] = [
                     { path: 'players', element: <PlayersPage /> },
                     { path: 'players/:playerID', element: <PlayerDetailPage /> },
                     { path: 'draft', element: <DraftTab /> },
-                    { path: 'bracket', element: <PlaceholderTab title="Bracket" /> },
+                    { path: 'bracket', element: <BracketPage /> },
+                    { path: 'bracket/games/:gameID', element: <GameDetailPage /> },
                     { path: 'more', element: <MoreTab /> },
                     { path: 'more/settings', element: <LeagueSettingsPage /> },
                     { path: 'more/waivers', element: <WaiversPage /> },

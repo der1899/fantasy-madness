@@ -1,10 +1,9 @@
 import { DraftRoom } from '@/features/draft/DraftRoom'
-import { draftTabLabel } from '../labels'
+import { StandingsView } from '@/features/standings/StandingsView'
 import { useCurrentLeague } from '../leagueContext'
 import { LeagueSetupView } from './LeagueSetupView'
-import { PlaceholderTab } from './PlaceholderTab'
 
-/** League setup before the draft, the draft room during it, standings after (W9). */
+/** League setup before the draft, the draft room during it, standings after. */
 export function DraftTab() {
     const league = useCurrentLeague()
     switch (league.status) {
@@ -13,6 +12,6 @@ export function DraftTab() {
         case 'drafting':
             return <DraftRoom league={league} />
         default:
-            return <PlaceholderTab title={draftTabLabel(league.status)} />
+            return <StandingsView league={league} />
     }
 }

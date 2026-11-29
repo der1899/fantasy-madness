@@ -51,6 +51,8 @@ export class LiveConnection {
     private readonly tracker = new SequenceTracker()
     private nextListenerID = 0
     private socket: LiveSocket | undefined
+    /** Open, with the login sent: subscribe requests can go out. */
+    private isOpen = false
     private subscribed = new Set<LiveChannel>()
     private retryTimer: ReturnType<typeof setTimeout> | undefined
     private attempt = 0
@@ -66,7 +68,10 @@ export class LiveConnection {
     listen(channel: LiveChannel, listener: Listener): () => void {
         const id = this.nextListenerID++
         this.listeners.set(id, { channel, listener })
-        if (this.state.status === 'connected') {
+        // As soon as the socket is open, not only once the server has
+        // answered: a listener added in between would otherwise never be
+        // subscribed.
+        if (this.isOpen) {
             this.subscribe(channel)
         }
         this.start()
@@ -117,6 +122,7 @@ export class LiveConnection {
             onOpen: () => {
                 if (this.socket !== socket) return
                 this.send({ action: 'authenticate', token })
+                this.isOpen = true
                 this.tracker.reset()
                 this.subscribed = new Set()
                 for (const channel of this.channels) {
@@ -132,6 +138,7 @@ export class LiveConnection {
             onClose: (code) => {
                 if (this.socket !== socket) return
                 this.socket = undefined
+                this.isOpen = false
                 this.subscribed = new Set()
                 if (code === policyViolation) {
                     this.options.onLoginRejected?.()
@@ -165,6 +172,7 @@ export class LiveConnection {
         const socket = this.socket
         // Cleared first, so this socket's close doesn't schedule a reconnect.
         this.socket = undefined
+        this.isOpen = false
         socket?.close()
         this.subscribed = new Set()
         this.attempt = 0
@@ -172,7 +180,7 @@ export class LiveConnection {
     }
 
     private subscribe(channel: LiveChannel): void {
-        if (!this.socket || this.subscribed.has(channel)) return
+        if (!this.isOpen || this.subscribed.has(channel)) return
         this.subscribed.add(channel)
         this.send({ action: 'subscribe', channel })
     }

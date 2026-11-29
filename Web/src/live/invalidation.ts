@@ -57,14 +57,20 @@ export function invalidationsFor(
         case 'onTheClock':
             return [{ queryKey: [...league, 'draft'] }, { queryKey: [...league, 'players'] }]
         case 'rosterChanged':
+            // Standings count players alive and starters' projected points.
             return [
                 { queryKey: [...league, 'team', event.payload.teamID] },
                 { queryKey: [...league, 'players'] },
+                { queryKey: [...league, 'standings'] },
             ]
         case 'waiversProcessed':
             return [{ queryKey: [...league, 'waivers'] }, { queryKey: [...league, 'players'] }]
         case 'lineupsUnlocked':
-            return [{ queryKey: [...league, 'team'] }, { queryKey: [...league, 'players'] }]
+            return [
+                { queryKey: [...league, 'team'] },
+                { queryKey: [...league, 'players'] },
+                { queryKey: [...league, 'standings'] },
+            ]
         case 'standingsChanged':
             // Also how a league hears it's complete.
             return [{ queryKey: [...league, 'standings'] }, { queryKey: league, exact: true }]

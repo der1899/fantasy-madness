@@ -1,3 +1,4 @@
+import type { StatLine } from '@/api/schemas/players'
 import type { TournamentRound } from '@/api/schemas/teams'
 import type {
     LeagueResponse,
@@ -55,4 +56,9 @@ export const roundLabels: Record<TournamentRound, string> = {
 /** Points to one decimal place, like the iOS app: "104.5". */
 export function points(value: number): string {
     return value.toFixed(1)
+}
+
+/** A box score line: "20 PTS, 7 REB, 5 AST, 2 STL, 1 BLK, 3 TO". */
+export function statLine(stats: StatLine): string {
+    return `${stats.points} PTS, ${stats.rebounds} REB, ${stats.assists} AST, ${stats.steals} STL, ${stats.blocks} BLK, ${stats.turnovers} TO`
 }

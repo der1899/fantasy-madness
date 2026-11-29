@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **approved plan; W0–W8 done, W9 next. The WebKit stall and the simulation-moving browser tests are deferred to the end (see W6a, W8).** Decisions are recorded
+> Status: **approved plan; W0–W9 done, W10 next. The WebKit stall and the W8 unlock-results browser test are deferred to the end (see W6a, W8).** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -934,6 +934,11 @@ More › Simulation screen or with `curl` against `/admin/sim`.
        earliest time; check whether the failing run still picked the wrong
        game (look at its screenshot), or whether the lock arrives later
        than 10 s under load.
+       - **Found and fixed in W9 (2026-11-28):** a real bug in the live
+         connection, not the test. A screen that started listening after
+         the connection opened, but before the server's first reply, was
+         never subscribed, so it missed every update. The test is now in
+         `e2e/simulation.spec.ts` and passed 12 runs in a row.
     2. **WebKit-wide stall:** in both full runs on 2026-11-22, nearly every
        WebKit test failed with clicks waiting forever for "visible, enabled
        and stable", including untouched pages like sign-up. It's the same
@@ -1116,6 +1121,68 @@ More › Simulation screen or with `curl` against `/admin/sim`.
   - A champion or co-champions banner appears at the end.
   - Team detail shows points by round.
 - **Done when:** playing a round updates the bracket and standings live.
+- **As built (2026-11-28): done.**
+  - **Schemas and endpoints:** `src/api/schemas/tournament.ts`
+    (`TournamentResponse`, `BracketGame`, `BracketResponse`,
+    `GamePlayerLine`, `GameDetailResponse`) and `standings.ts`
+    (`StandingRow`, `StandingsResponse`), plus the endpoints `tournament`,
+    `bracket`, `game`, and `standings`. `tournament` isn't on a page yet;
+    the Simulation panel (W10) can use it.
+  - **Fixtures:** `tournament-show`, `tournament-bracket`, `game-detail`
+    (a finished First Four game), and `standings-show`, from the `team()`
+    test. They came out the same in two runs.
+  - **`bracket`** (`features/bracket/BracketPage.tsx`):
+    - Each game shows its tip-off time, Live, or Final; the region before
+      the Final Four; and each school's seed, name, and score. The winner
+      is in bold and the loser greyed out.
+    - **Phone width:** one round at a time, with Previous and Next round
+      buttons and "Round N of M". Without `?round=`, it follows the current
+      round (the first with a game that isn't final). Picking another round
+      sets `?round=`; going back to the current round follows it again.
+    - **Wide screens (64rem and up):** the First Four in its own column,
+      then the Round of 64 through the championship as a tree with
+      connecting lines (`BracketTree.tsx`, drawn with plain styling, no
+      library; decided 2026-11-29). Each game has a fixed spot, worked out
+      from its region and seeds (`layout.ts`, standard NCAA seed order;
+      the regions that meet in the Final Four sit next to each other).
+      Spots whose game isn't known yet show "To be decided", so the lines
+      always make a full tree. The bracket scrolls sideways inside the
+      page.
+    - Cached under `['tournament', 'bracket']`, so the existing tournament
+      live updates reload it.
+  - **`bracket/games/:gameID`** (`GameDetailPage.tsx`): both schools' box
+    scores under the league's scoring, best first. The user's players are
+    in bold, tagged Starter or Bench. Other players show the fantasy team
+    they count for, and players without stats say "No stats yet". Names
+    link to player detail. A note explains what bold means, before and
+    after tip-off. The Bracket link goes back to the round the user was on.
+  - **Standings** (`features/standings/StandingsView.tsx`), the Draft tab
+    once the draft is over:
+    - A table of rank, team, points, bench, alive, and left. The user's
+      row is shaded and tagged "You". Each team links to its team page,
+      which already shows points by round.
+    - A Champion banner, or Co-Champions (tie), once the tournament ends.
+    - Standings now also reload when a roster changes or lineups unlock,
+      since players alive and projected points depend on them.
+  - **Fixed: missed live updates.** `LiveConnection` subscribed a new
+    channel only once the server had sent something. A screen that started
+    listening in the moment after the connection opened was never
+    subscribed: the bracket, My Team, and game pages could miss every
+    update until a reload. It now subscribes as soon as the connection is
+    open. A unit test covers it.
+  - The unused `PlaceholderTab` was removed; every tab is built.
+  - **Tests:**
+    - 193 Vitest tests, 14 of them new: the bracket, the tree layout, the
+      game page, standings, and the live connection fix.
+    - `e2e/bracket.spec.ts`: wide and phone bracket layouts, a game's box
+      scores and Back, and the standings linking to My Team.
+    - `e2e/simulation.spec.ts` (was `team.spec.ts`) holds every test that
+      moves the shared simulation, so they run one after another, Chromium
+      only. Its new test plays a First Four game while the standings and
+      bracket are open in two tabs. Both update without a refresh: the game
+      shows Final and the team's players alive drops.
+    - Chromium and Firefox: the full suite passed (38 passed, 2 skipped,
+      no failures). WebKit wasn't run.
 
 ### W10 — Simulation panel
 - **Route:** `more/simulation`, shown only when `GET /admin/sim` succeeds

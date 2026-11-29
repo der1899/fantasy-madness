@@ -231,6 +231,22 @@ struct ContractFixtureTests {
             try fixtures.write("waivers-show", try await app.body(.GET, "leagues/\(league.id)/waivers", expecting: .ok) {
                 $0.authorize(friend)
             })
+
+            // The bracket after the First Four, a finished First Four game's
+            // box scores, and the standings.
+            try fixtures.write("tournament-show", try await app.body(.GET, "tournament", expecting: .ok) {
+                $0.authorize(friend)
+            })
+            let bracketBody = try await app.body(.GET, "tournament/bracket", expecting: .ok) { $0.authorize(friend) }
+            try fixtures.write("tournament-bracket", bracketBody)
+            let bracket = try JSONDecoder.api.decode(BracketResponse.self, from: bracketBody)
+            let firstFourGame = try #require(bracket.rounds.first?.games.first { $0.status == .final })
+            try fixtures.write("game-detail", try await app.body(
+                .GET, "leagues/\(league.id)/games/\(firstFourGame.id)", expecting: .ok
+            ) { $0.authorize(friend) })
+            try fixtures.write("standings-show", try await app.body(.GET, "leagues/\(league.id)/standings", expecting: .ok) {
+                $0.authorize(friend)
+            })
         }
     }
 }

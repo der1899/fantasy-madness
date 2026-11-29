@@ -135,6 +135,21 @@ describe('LiveConnection', () => {
         expect(transport.sockets).toHaveLength(1)
     })
 
+    it('subscribes a channel added after the socket opens but before the server answers', () => {
+        const liveConnection = connection()
+        record(liveConnection)
+        transport.latest.open()
+
+        // A second screen starts listening before any message arrives.
+        record(liveConnection, 'tournament')
+
+        expect(transport.latest.sent).toEqual([
+            { action: 'authenticate', token: 'token-123' },
+            { action: 'subscribe', channel },
+            { action: 'subscribe', channel: 'tournament' },
+        ])
+    })
+
     it('reconnects after a drop, resubscribes, and resyncs, showing Reconnecting meanwhile', () => {
         const liveConnection = connection()
         const { updates } = record(liveConnection)
@@ -255,10 +270,11 @@ describe('invalidationsFor', () => {
         }
     })
 
-    it('reloads one team and the players list when a roster changes', () => {
+    it('reloads one team, the players list, and standings when a roster changes', () => {
         expect(invalidationsFor(channel, event('rosterChanged', { teamID: 'T9' }))).toEqual([
             { queryKey: ['league', 'L1', 'team', 'T9'] },
             { queryKey: ['league', 'L1', 'players'] },
+            { queryKey: ['league', 'L1', 'standings'] },
         ])
     })
 
