@@ -10,6 +10,9 @@ import Vapor
 /// - `POST /admin/sim/speed` — 0 pauses; 60 means one real minute per tournament hour
 /// - `POST /admin/sim/stat-correction` — replace a box score
 struct TournamentController: RouteCollection {
+    /// Random seeds, when the request has none, run from 1 to this.
+    static let maximumRandomSeed: UInt64 = 999_999
+
     let simulationMode: Bool
 
     func boot(routes: any RoutesBuilder) throws {
@@ -74,7 +77,9 @@ struct TournamentController: RouteCollection {
     @Sendable
     func startSimulation(req: Request) async throws -> Response {
         let body = try req.content.decode(StartSimulationRequest.self)
-        let seed = body.seed ?? UInt64.random(in: 0...UInt64.max)
+        // Short enough to read, type back in, and hold exactly in a browser
+        // (decided 2026-11-29).
+        let seed = body.seed ?? UInt64.random(in: 1...TournamentController.maximumRandomSeed)
         let data = try await req.application.simulation.start(
             seed: seed, force: body.force ?? false, on: req.db, logger: req.logger
         )

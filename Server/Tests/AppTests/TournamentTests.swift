@@ -42,6 +42,23 @@ struct TournamentTests {
         }
     }
 
+    @Test("Without a seed, the server picks a short random one")
+    func randomSeed() async throws {
+        try await withTestApp { app in
+            let auth = try await app.signup("admin")
+            var started: TournamentResponse?
+            try await app.testing().test(.POST, "admin/sim/start", beforeRequest: { req in
+                req.authorize(auth)
+                try req.content.encode(StartSimulationRequest())
+            }) { res in
+                #expect(res.status == .created)
+                started = try res.content.decode(TournamentResponse.self)
+            }
+            let seed = try #require(started?.seed)
+            #expect((1...TournamentController.maximumRandomSeed).contains(seed))
+        }
+    }
+
     @Test("Restarting replaces the tournament; the same seed gives the same players")
     func restart() async throws {
         try await withTestApp { app in

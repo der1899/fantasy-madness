@@ -4,7 +4,8 @@ import Foundation
 /// player lists. Shared by the server and the app.
 
 public struct StartSimulationRequest: Codable, Sendable, Hashable {
-    /// The same seed always produces the same tournament. Random when omitted.
+    /// The same seed always produces the same tournament. When omitted, the
+    /// server picks a random one from 1 to 999,999.
     public var seed: UInt64?
     /// Required to restart while a league is drafting or later. Those leagues
     /// go back to setup.
