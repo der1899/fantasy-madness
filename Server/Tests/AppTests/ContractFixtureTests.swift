@@ -158,6 +158,42 @@ struct ContractFixtureTests {
         }
     }
 
+    @Test("Simulation controls")
+    func simulation() async throws {
+        try await withTestApp { app in
+            var fixtures = FixtureWriter()
+            let commish = try await app.signup("commish")
+            fixtures.replace(commish.token, with: "fixture-token")
+
+            try fixtures.write("error-no-tournament", try await app.body(.GET, "admin/sim", expecting: .notFound) {
+                $0.authorize(commish)
+            })
+            try fixtures.write("sim-start", try await app.body(.POST, "admin/sim/start", expecting: .created) { req in
+                req.authorize(commish)
+                try req.content.encode(StartSimulationRequest(seed: 7))
+            })
+            try fixtures.write("sim-status", try await app.body(.GET, "admin/sim", expecting: .ok) { $0.authorize(commish) })
+            try fixtures.write("sim-speed", try await app.body(.POST, "admin/sim/speed", expecting: .ok) { req in
+                req.authorize(commish)
+                try req.content.encode(SetSimulationSpeedRequest(speed: 0))
+            })
+            try fixtures.write("sim-advance", try await app.body(.POST, "admin/sim/advance", expecting: .ok) { req in
+                req.authorize(commish)
+                try req.content.encode(AdvanceSimulationRequest(mode: .nextEvent))
+            })
+
+            // A league that's drafting blocks a restart unless it's forced.
+            let league = try await app.createLeague(as: commish, settings: .defaults(teamCount: 2))
+            fixtures.replace(try #require(league.inviteCode), with: "ABCD2345")
+            _ = try await app.body(.POST, "leagues/\(league.id)/cpu-teams", expecting: .ok) { $0.authorize(commish) }
+            _ = try await app.body(.POST, "leagues/\(league.id)/draft/start", expecting: .ok) { $0.authorize(commish) }
+            try fixtures.write("error-leagues-in-progress", try await app.body(.POST, "admin/sim/start", expecting: .conflict) { req in
+                req.authorize(commish)
+                try req.content.encode(StartSimulationRequest(seed: 7))
+            })
+        }
+    }
+
     @Test("Team page and round responses")
     func team() async throws {
         try await withTestApp { app in

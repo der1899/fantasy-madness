@@ -1,0 +1,8 @@
+{
+  "code" : "no_tournament",
+  "details" : [
+
+  ],
+  "error" : true,
+  "reason" : "No tournament has been loaded yet."
+}

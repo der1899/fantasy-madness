@@ -4,6 +4,12 @@ import type { Id } from './schemas/common'
 import { InvitePreviewResponse, normalizedInviteCode } from './schemas/invite'
 import { DraftResponse, type MakePickRequest } from './schemas/draft'
 import { PlayerDetailResponse, PlayerListResponse, type PlayerQuery } from './schemas/players'
+import {
+    SimulationStatusResponse,
+    type AdvanceSimulationRequest,
+    type StartSimulationRequest,
+    type StatCorrectionRequest,
+} from './schemas/simulation'
 import { StandingsResponse } from './schemas/standings'
 import { TeamDetailResponse, TeamRoundsResponse } from './schemas/teams'
 import { BracketResponse, GameDetailResponse, TournamentResponse } from './schemas/tournament'
@@ -303,5 +309,51 @@ export function standings(leagueID: Id): Endpoint<StandingsResponse> {
         method: 'GET',
         path: `/leagues/${segment(leagueID)}/standings`,
         response: StandingsResponse,
+    }
+}
+
+// Simulation (servers in simulation mode only; docs/System_Architecture.md §4.1)
+
+/** The simulated clock, speed, and progress. Not found outside simulation mode. */
+export const simulationStatus: Endpoint<SimulationStatusResponse> = {
+    method: 'GET',
+    path: '/admin/sim',
+    response: SimulationStatusResponse,
+}
+
+/** Loads a mock tournament. Without `force`, refused while a league is drafting or later. */
+export function startSimulation(request: StartSimulationRequest): Endpoint<TournamentResponse> {
+    return { method: 'POST', path: '/admin/sim/start', body: request, response: TournamentResponse }
+}
+
+/** Moves tournament time forward; everything in between happens in order. */
+export function advanceSimulation(
+    request: AdvanceSimulationRequest,
+): Endpoint<SimulationStatusResponse> {
+    return {
+        method: 'POST',
+        path: '/admin/sim/advance',
+        body: request,
+        response: SimulationStatusResponse,
+    }
+}
+
+/** 0 pauses the clock; 60 runs one tournament hour per real minute. */
+export function setSimulationSpeed(speed: number): Endpoint<SimulationStatusResponse> {
+    return {
+        method: 'POST',
+        path: '/admin/sim/speed',
+        body: { speed },
+        response: SimulationStatusResponse,
+    }
+}
+
+/** Replaces a box score; every league's points update (RULES.md §5.4). */
+export function correctStats(request: StatCorrectionRequest): Endpoint<undefined> {
+    return {
+        method: 'POST',
+        path: '/admin/sim/stat-correction',
+        body: request,
+        response: NoContent,
     }
 }

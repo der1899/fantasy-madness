@@ -45,6 +45,21 @@ export const routes: RouteObject[] = [
                     { path: 'more', element: <MoreTab /> },
                     { path: 'more/settings', element: <LeagueSettingsPage /> },
                     { path: 'more/waivers', element: <WaiversPage /> },
+                    // Testing tools: loaded only when opened (§1.3).
+                    {
+                        path: 'more/simulation',
+                        lazy: async () => ({
+                            Component: (await import('@/features/simulation/SimulationPage'))
+                                .SimulationPage,
+                        }),
+                    },
+                    {
+                        path: 'more/simulation/correct',
+                        lazy: async () => ({
+                            Component: (await import('@/features/simulation/StatCorrectionPage'))
+                                .StatCorrectionPage,
+                        }),
+                    },
                 ],
             },
         ],

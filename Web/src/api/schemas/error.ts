@@ -6,6 +6,7 @@ export const APIErrorCode = {
     invalidInvite: 'invalid_invite',
     noTournament: 'no_tournament',
     tournamentStarted: 'tournament_started',
+    leaguesInProgress: 'leagues_in_progress',
 } as const
 
 /**

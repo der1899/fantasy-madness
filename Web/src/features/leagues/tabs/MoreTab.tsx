@@ -1,10 +1,15 @@
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
+import { isSimulationServer, useSimulationStatus } from '@/features/simulation/simulation'
 import { useCurrentLeague } from '../leagueContext'
 
-/** More: waivers and league settings; simulation and account come in later slices. */
+/**
+ * More: waivers, league settings, and, on a server in simulation mode, the
+ * simulation tools. Account comes in a later slice.
+ */
 export function MoreTab() {
     const league = useCurrentLeague()
+    const simulation = useSimulationStatus()
     return (
         <section className="space-y-4">
             <title>{`More · ${league.name}`}</title>
@@ -28,6 +33,20 @@ export function MoreTab() {
                         <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
                     </Link>
                 </li>
+                {isSimulationServer(simulation) && (
+                    <li>
+                        <Link
+                            to="simulation"
+                            className="flex items-center justify-between px-3 py-3 text-foreground no-underline hover:bg-muted"
+                        >
+                            Simulation
+                            <ChevronRight
+                                aria-hidden="true"
+                                className="size-4 text-muted-foreground"
+                            />
+                        </Link>
+                    </li>
+                )}
             </ul>
         </section>
     )

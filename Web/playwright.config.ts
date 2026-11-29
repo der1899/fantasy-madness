@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test'
 // port 8081, its own database), never the everyday server on 8080. Tests skip
 // when 8081 isn't listening. Output goes to the repo's git-ignored tmp/ folder.
 const port = 5174
+/** The test that ends the tournament; see the `full-tournament` project. */
+const finale = /full-tournament\.spec\.ts/
 
 export default defineConfig({
     testDir: './e2e',
@@ -24,9 +26,20 @@ export default defineConfig({
         screenshot: 'only-on-failure',
     },
     projects: [
-        { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-        { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-        { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+        { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: finale },
+        { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testIgnore: finale },
+        { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: finale },
+        // Plays the shared tournament through the championship, which ends it
+        // for every other test, so it runs only after the Chromium and Firefox
+        // tests have finished (and is skipped if any failed). WebKit is left
+        // out while its tests are on hold (docs/Web_Client_Plan.md W6a); a
+        // run that includes WebKit can overlap with it.
+        {
+            name: 'full-tournament',
+            use: { ...devices['Desktop Chrome'] },
+            testMatch: finale,
+            dependencies: ['chromium', 'firefox'],
+        },
     ],
     webServer: {
         command: `npm run build && npm run preview -- --port ${port} --strictPort`,

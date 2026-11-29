@@ -1,0 +1,8 @@
+{
+  "code" : "leagues_in_progress",
+  "details" : [
+
+  ],
+  "error" : true,
+  "reason" : "A league has already started drafting. Loading a new tournament will send it back to setup."
+}

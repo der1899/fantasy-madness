@@ -8,8 +8,12 @@ import { PlayerReference, TournamentRound } from './teams'
 
 /** `GET /tournament`. */
 export const TournamentResponse = z.object({
-    /** Set for simulated tournaments. */
-    seed: z.number().int().optional(),
+    /**
+     * Set for simulated tournaments. A 64-bit number from the server: one
+     * above `Number.MAX_SAFE_INTEGER` arrives rounded, so it isn't an exact
+     * integer here.
+     */
+    seed: z.number().optional(),
     /** The earliest round with a game that isn't final; left out once it's over. */
     currentRound: TournamentRound.optional(),
     isComplete: z.boolean(),

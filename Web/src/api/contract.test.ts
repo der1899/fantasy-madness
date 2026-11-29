@@ -6,6 +6,7 @@ import { DraftResponse } from './schemas/draft'
 import { InvitePreviewResponse } from './schemas/invite'
 import { LeagueResponse } from './schemas/league'
 import { PlayerDetailResponse, PlayerListResponse } from './schemas/players'
+import { SimulationStatusResponse } from './schemas/simulation'
 import { StandingsResponse } from './schemas/standings'
 import { TeamDetailResponse, TeamRoundsResponse } from './schemas/teams'
 import { BracketResponse, GameDetailResponse, TournamentResponse } from './schemas/tournament'
@@ -45,6 +46,12 @@ const schemas: Record<string, z.ZodType> = {
     'tournament-bracket': BracketResponse,
     'game-detail': GameDetailResponse,
     'standings-show': StandingsResponse,
+    'error-no-tournament': APIErrorResponse,
+    'error-leagues-in-progress': APIErrorResponse,
+    'sim-start': TournamentResponse,
+    'sim-status': SimulationStatusResponse,
+    'sim-speed': SimulationStatusResponse,
+    'sim-advance': SimulationStatusResponse,
 }
 
 const fixtures = Object.fromEntries(

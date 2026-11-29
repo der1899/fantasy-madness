@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **approved plan; W0–W9 done, W10 next. The WebKit stall and the W8 unlock-results browser test are deferred to the end (see W6a, W8).** Decisions are recorded
+> Status: **approved plan; W0–W10 done, W11 next. The WebKit stall and the W8 unlock-results browser test are deferred to the end (see W6a, W8).** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -1198,6 +1198,64 @@ More › Simulation screen or with `curl` against `/admin/sim`.
   - Correcting a box score: pick a player, then a game, then edit.
   - Leagues reload after each step.
 - **Done when:** a whole tournament can be played from the browser alone.
+- **As built (2026-11-29): done.**
+  - **Schemas and endpoints:** `src/api/schemas/simulation.ts`
+    (`SimulationStatusResponse` and the request types) and the endpoints
+    `simulationStatus`, `startSimulation` (201), `advanceSimulation`,
+    `setSimulationSpeed`, and `correctStats` (204). The error code
+    `leaguesInProgress` was added.
+  - **Fixtures:** `sim-start`, `sim-status`, `sim-speed`, `sim-advance`,
+    `error-no-tournament`, and `error-leagues-in-progress`, from a new
+    `simulation()` contract test.
+  - **Seeds:** the server's own random seeds are 64-bit numbers, and the
+    larger ones arrive rounded in a browser. Seed schemas no longer require
+    an exact integer (a random seed would otherwise have made
+    `GET /tournament` fail), and such a seed shows as "Random (too long to
+    show)". When the seed box is left empty, the web page picks its own
+    random seed from 1 to 999,999, so it can be shown and reused. Typed
+    seeds must be whole numbers a browser holds exactly. The server's own
+    random seeds now also run from 1 to 999,999 (decided 2026-11-29), so
+    seeds started from the iOS app show too; the "too long" label is only
+    for older tournaments.
+  - **More › Simulation** (`features/simulation/SimulationPage.tsx`),
+    linked only when `GET /admin/sim` answers or says no tournament is
+    loaded. Outside simulation mode, the page says the tools aren't turned
+    on.
+    - **Tournament:** round (or Complete), tournament time, next tip-off
+      or final, events played, and seed.
+    - **Move time forward:** Next tip-off or final, End of this round,
+      Forward N hours (1–48), and Through the championship (asks first),
+      plus a clock speed menu. While the clock runs on its own, the status
+      reloads every 2 seconds.
+    - **Mock tournament:** an optional seed and Load tournament. If a
+      league has started, the server's reason appears in a "Restart the
+      tournament?" dialog, and "Restart and reset leagues" retries with
+      `force` and the same seed.
+    - After every step, all cached data reloads, so leagues, teams,
+      standings, and the bracket catch up.
+  - **Correct a box score** (`more/simulation/correct`,
+    `StatCorrectionPage.tsx`), shown once the league's draft is done: find
+    a player by name or school, pick a game he played, then edit his six
+    stats and save. `?player=` and `?game=` keep the steps, so Back works.
+  - **Lazy loading:** both pages download only when opened (6.4 kB and
+    4.8 kB). The main bundle is still 675 kB, a W11 item.
+  - **Tests:**
+    - 208 Vitest tests, 9 of them for the simulation pages.
+    - `e2e/full-tournament.spec.ts`: from the browser, finish the First
+      Four and the Round of 64, correct a box score (checked through the
+      API), play through the championship after confirming, and see the
+      champion in the standings. It ends the shared tournament, so it's in
+      its own `full-tournament` Playwright project, which runs only after
+      the Chromium and Firefox projects finish. Run everything with
+      `npm run e2e -- --project=full-tournament`. WebKit isn't one of its
+      dependencies while WebKit is on hold, so a run that includes WebKit
+      can overlap with it.
+    - Five full runs (Chromium, Firefox, then the full tournament): four
+      passed all 39 tests. One had a sign-in test time out while the
+      computer was very busy (load average around 20); it passed in every
+      other run. The "ws proxy error: write EPIPE" lines in the output
+      come from the test web server when a page closes with its live
+      connection open; they don't fail anything.
 
 ### W11 — Full season and production hosting
 - **Tests:**
