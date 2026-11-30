@@ -11,9 +11,14 @@ import Vapor
 /// - `DATABASE_PATH`: the SQLite file. Defaults to `fantasy-madness.sqlite`.
 /// - `SIMULATION_MODE`: `true` enables `/admin/sim` routes. Always on in tests
 ///   unless `simulationMode` says otherwise.
+/// - `WEB_ROOT`: the built web app to serve. Defaults to `../Web/dist` when
+///   it exists; without one, only the API is served.
 ///
-/// Tests use an in-memory database unless they pass `databasePath`.
-public func configure(_ app: Application, simulationMode: Bool? = nil, databasePath: String? = nil) async throws {
+/// Tests use an in-memory database unless they pass `databasePath`, and serve
+/// a web app only when they pass `webRoot`.
+public func configure(
+    _ app: Application, simulationMode: Bool? = nil, databasePath: String? = nil, webRoot: String? = nil
+) async throws {
     // Made before any request can ask for it, so there's only ever one
     // (docs/System_Architecture.md §5).
     _ = app.transactionGate
@@ -33,6 +38,9 @@ public func configure(_ app: Application, simulationMode: Bool? = nil, databaseP
     app.middleware = Middlewares()
     app.middleware.use(RouteLoggingMiddleware(logLevel: .info))
     app.middleware.use(APIErrorMiddleware())
+    if let root = WebApp.root(for: app, configured: webRoot) {
+        WebApp.use(root: root, on: app)
+    }
 
     // SQLite for now; switching to Postgres only changes this block
     // (docs/System_Architecture.md §5).
