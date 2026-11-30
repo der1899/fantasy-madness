@@ -12,6 +12,7 @@ import { useLiveChannel } from '@/live/liveContext'
 import { LineupEditor } from './LineupEditor'
 import { PlayerRow } from './PlayerRow'
 import { PositionBadge } from '@/components/PositionBadge'
+import { Page } from '@/components/Page'
 
 /**
  * My Team (`team`) or another team (`team/:teamID`): starters by slot and the
@@ -58,15 +59,11 @@ export function TeamPage() {
     const bench = data.players.filter((entry) => entry.starterIndex === undefined)
 
     return (
-        <section className="mx-auto max-w-2xl space-y-6">
-            <title>{`${title} · ${league.name}`}</title>
-            <div>
-                <h1 className="text-2xl font-bold">{title}</h1>
-                <p className="text-muted-foreground">
-                    {isMine ? data.team.name : 'Team'} · {points(total)} points
-                </p>
-            </div>
-
+        <Page
+            title={title}
+            documentTitle={`${title} · ${league.name}`}
+            subtitle={`${isMine ? data.team.name : 'Team'} · ${points(total)} points`}
+        >
             {isMine && league.status === 'active' && data.players.length > 0 ? (
                 <LineupEditor leagueID={league.id} detail={data} pointsFor={pointsFor} />
             ) : data.players.length === 0 ? (
@@ -141,7 +138,7 @@ export function TeamPage() {
             {rounds.data && rounds.data.rounds.length > 0 && (
                 <RoundPoints rounds={rounds.data.rounds} />
             )}
-        </section>
+        </Page>
     )
 }
 

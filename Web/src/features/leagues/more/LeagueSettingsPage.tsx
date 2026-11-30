@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
 import { updateSettings } from '@/api/endpoints'
 import type { LeagueSettings } from '@/api/schemas/league'
 import { useApiClient } from '@/app/apiContext'
@@ -10,6 +9,7 @@ import { useCurrentLeague } from '../leagueContext'
 import { LeagueSettingsFields, LeagueSettingsSummary } from '../LeagueSettingsFields'
 import { useLeagueAction } from '../useLeagueAction'
 import { useSignedInUser } from '../useSignedInUser'
+import { Page } from '@/components/Page'
 
 /**
  * The league's settings. The commissioner edits them until the draft starts
@@ -47,14 +47,11 @@ export function LeagueSettingsPage() {
     }
 
     return (
-        <section className="mx-auto max-w-lg space-y-6">
-            <title>{`League settings · ${league.name}`}</title>
-            <div className="space-y-1">
-                <Link to=".." relative="path" className="text-sm">
-                    More
-                </Link>
-                <h1 className="text-2xl font-bold">League settings</h1>
-            </div>
+        <Page
+            title="League settings"
+            documentTitle={`League settings · ${league.name}`}
+            back={{ to: '..', label: 'More' }}
+        >
             {canEdit ? (
                 <form onSubmit={submit} className="space-y-6" noValidate>
                     {save.error && <ErrorMessage error={save.error} />}
@@ -96,6 +93,6 @@ export function LeagueSettingsPage() {
                     <LeagueSettingsSummary settings={league.settings} />
                 </>
             )}
-        </section>
+        </Page>
     )
 }

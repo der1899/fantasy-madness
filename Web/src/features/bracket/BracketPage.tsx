@@ -14,6 +14,7 @@ import { useLiveChannel } from '@/live/liveContext'
 import { BracketTree } from './BracketTree'
 import { GameLink } from './GameCard'
 import { currentRound } from './rounds'
+import { Page } from '@/components/Page'
 
 /** Wide enough for the whole bracket (it scrolls sideways). Tailwind's `lg`. */
 const desktop = '(min-width: 64rem)'
@@ -38,19 +39,13 @@ export function BracketPage() {
         queryFn: ({ signal }) => client.send(bracketEndpoint, signal),
     })
 
-    const heading = (
-        <>
-            <title>{`Bracket · ${league.name}`}</title>
-            <h1 className="text-2xl font-bold">Bracket</h1>
-        </>
-    )
+    const page = { title: 'Bracket', documentTitle: `Bracket · ${league.name}` }
     if (bracket.isPending) return <LoadingScreen label="Loading the bracket…" />
     if (bracket.isError) {
         return (
-            <section className="mx-auto max-w-2xl space-y-4">
-                {heading}
+            <Page {...page}>
                 <ErrorMessage error={bracket.error} />
-            </section>
+            </Page>
         )
     }
 
@@ -64,10 +59,9 @@ export function BracketPage() {
         rounds[0]
     if (shown === undefined) {
         return (
-            <section className="mx-auto max-w-2xl space-y-4">
-                {heading}
+            <Page {...page}>
                 <p className="text-muted-foreground">No games yet.</p>
-            </section>
+            </Page>
         )
     }
     const index = rounds.indexOf(shown)
@@ -96,17 +90,15 @@ export function BracketPage() {
 
     if (isDesktop) {
         return (
-            <section className="space-y-4">
-                {heading}
+            <Page {...page} width="wide">
                 <BracketTree bracket={bracket.data} bracketSearch={bracketSearch} />
-            </section>
+            </Page>
         )
     }
 
     const label = roundLabels[shown.round]
     return (
-        <section className="mx-auto max-w-2xl space-y-4">
-            {heading}
+        <Page {...page}>
             <div className="flex items-center justify-between gap-2">
                 <Button
                     variant="outline"
@@ -145,6 +137,6 @@ export function BracketPage() {
                 ))}
             </ul>
             {shown.round === 'firstFour' && firstFourNote}
-        </section>
+        </Page>
     )
 }

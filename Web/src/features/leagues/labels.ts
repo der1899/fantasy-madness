@@ -27,6 +27,11 @@ export function draftTabLabel(status: LeagueStatus): string {
     return status === 'setup' || status === 'drafting' ? 'Draft' : 'Standings'
 }
 
+/** "10 teams · 13 players", as on iOS. */
+export function settingsSummary(settings: LeagueResponse['settings']): string {
+    return `${settings.teamCount} teams · ${settings.rosterSize} players`
+}
+
 export function myTeam(league: LeagueResponse, userID: string): TeamResponse | undefined {
     return league.teams.find((team) => team.ownerUserID === userID)
 }

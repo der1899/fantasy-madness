@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { playerDetail } from '@/api/endpoints'
 import { useApiClient } from '@/app/apiContext'
 import { Details } from '@/components/Details'
@@ -7,6 +7,9 @@ import { ErrorMessage } from '@/components/ErrorMessage'
 import { LoadingScreen } from '@/features/auth/LoadingScreen'
 import { points, roundLabels, statLine } from '@/features/leagues/labels'
 import { useCurrentLeague } from '@/features/leagues/leagueContext'
+import { Page } from '@/components/Page'
+import { PositionBadge } from '@/components/PositionBadge'
+import { cn } from '@/lib/utils'
 
 const statusLabels = { scheduled: 'Upcoming', inProgress: 'Live', final: 'Final' } as const
 
@@ -32,22 +35,20 @@ export function PlayerDetailPage() {
     const averages = player.seasonAverages
 
     return (
-        <section className="mx-auto max-w-2xl space-y-6">
-            <title>{`${player.name} · ${league.name}`}</title>
-            <div className="space-y-1">
-                <Link to=".." relative="path" className="text-sm">
-                    Players
-                </Link>
-                <h1 className="text-2xl font-bold">{player.name}</h1>
-                <p
-                    className={
-                        player.school.isEliminated ? 'text-destructive' : 'text-muted-foreground'
-                    }
-                >
-                    {player.position} · {player.school.name} · {player.school.seed} seed (
-                    {player.school.region}){player.school.isEliminated && ' · eliminated'}
-                </p>
-            </div>
+        <Page
+            title={player.name}
+            documentTitle={`${player.name} · ${league.name}`}
+            back={{ to: '..', label: 'Players' }}
+            subtitle={
+                <span className="flex items-center gap-2">
+                    <PositionBadge position={player.position} />
+                    <span className={cn(player.school.isEliminated && 'text-destructive')}>
+                        {player.school.name} · {player.school.seed} seed ({player.school.region})
+                        {player.school.isEliminated && ' · eliminated'}
+                    </span>
+                </span>
+            }
+        >
             <Details
                 rows={[
                     ['Owner', owner],
@@ -107,6 +108,6 @@ export function PlayerDetailPage() {
                     </ul>
                 </div>
             )}
-        </section>
+        </Page>
     )
 }

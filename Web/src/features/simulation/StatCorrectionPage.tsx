@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { LoadingScreen } from '@/features/auth/LoadingScreen'
 import { points, roundLabels } from '@/features/leagues/labels'
 import { useCurrentLeague } from '@/features/leagues/leagueContext'
+import { Page } from '@/components/Page'
 
 const statFields = [
     ['points', 'Points', 100],
@@ -35,16 +36,13 @@ export function StatCorrectionPage() {
     const gameID = searchParams.get('game')
 
     return (
-        <section className="mx-auto max-w-2xl space-y-4">
-            <title>{`Correct a box score · ${league.name}`}</title>
-            <div className="space-y-1">
-                <Link to=".." relative="path" className="text-sm">
-                    Simulation
-                </Link>
-                <h1 className="text-2xl font-bold">Correct a box score</h1>
-            </div>
+        <Page
+            title="Correct a box score"
+            documentTitle={`Correct a box score · ${league.name}`}
+            back={{ to: '..', label: 'Simulation' }}
+        >
             {playerID ? <PlayerGames playerID={playerID} gameID={gameID} /> : <PlayerSearch />}
-        </section>
+        </Page>
     )
 }
 

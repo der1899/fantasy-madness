@@ -24,6 +24,7 @@ import { inviteLink, myTeam, openSpots, statusLabels } from '../labels'
 import { leagueKeys } from '../queries'
 import { useLeagueAction } from '../useLeagueAction'
 import { useSignedInUser } from '../useSignedInUser'
+import { Page } from '@/components/Page'
 
 /**
  * Before the draft: who's in, the invite code, and, for the commissioner,
@@ -37,9 +38,7 @@ export function LeagueSetupView({ league }: { league: LeagueResponse }) {
     const spots = openSpots(league)
 
     return (
-        <section className="space-y-6">
-            <title>{`Draft · ${league.name}`}</title>
-            <h1 className="text-2xl font-bold">League setup</h1>
+        <Page title="League setup" documentTitle={`Draft · ${league.name}`}>
             <Details
                 rows={[
                     ['Status', statusLabels[league.status]],
@@ -77,7 +76,7 @@ export function LeagueSetupView({ league }: { league: LeagueResponse }) {
                     Waiting for the commissioner to start the draft.
                 </p>
             )}
-        </section>
+        </Page>
     )
 }
 

@@ -15,6 +15,7 @@ import { Pickup } from './Pickup'
 import { starterPositions } from '@/features/leagues/settings'
 import { PositionBadge } from '@/components/PositionBadge'
 import { PositionFilter } from '@/components/PositionFilter'
+import { Page } from '@/components/Page'
 
 const pageSize = 50
 type Show = 'available' | 'all' | 'rostered'
@@ -96,9 +97,7 @@ export function PlayersPage() {
     const positions = [...new Set(starterPositions[league.settings.lineupMode])] as Position[]
 
     return (
-        <section className="space-y-4">
-            <title>{`Players · ${league.name}`}</title>
-            <h1 className="text-2xl font-bold">Players</h1>
+        <Page title="Players" documentTitle={`Players · ${league.name}`} width="wide">
             <PositionFilter
                 positions={positions}
                 selection={position}
@@ -200,6 +199,6 @@ export function PlayersPage() {
                     )}
                 </div>
             )}
-        </section>
+        </Page>
     )
 }

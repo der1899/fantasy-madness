@@ -1,67 +1,86 @@
-import { ChevronRight } from 'lucide-react'
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { useSession, useSessionState } from '@/auth/sessionContext'
+import { ButtonRow, LinkRow, ListSection, ValueRow } from '@/components/ListSection'
+import { Page } from '@/components/Page'
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { isSimulationServer, useSimulationStatus } from '@/features/simulation/simulation'
 import { themes, useTheme } from '@/theme/theme'
+import { myTeam, settingsSummary } from '../labels'
 import { useCurrentLeague } from '../leagueContext'
 
 /**
- * More: waivers, league settings, and, on a server in simulation mode, the
- * simulation tools. Account comes in a later slice.
+ * More, in the iOS sections (`MoreView`): the league (Waivers once the draft
+ * is done, League settings, your team), Testing (Simulation, on a server in
+ * simulation mode), Account (who's signed in, Sign out), and App (Appearance).
  */
 export function MoreTab() {
     const league = useCurrentLeague()
+    const session = useSession()
+    const state = useSessionState()
     const simulation = useSimulationStatus()
     const theme = useTheme()
+    const [confirmingSignOut, setConfirmingSignOut] = useState(false)
+    const user = state.status === 'signedIn' ? state.user : undefined
+    const team = user ? myTeam(league, user.id) : undefined
+    const drafted = league.status === 'active' || league.status === 'complete'
+
     return (
-        <section className="space-y-4">
-            <title>{`More · ${league.name}`}</title>
-            <h1 className="text-2xl font-bold">More</h1>
-            <ul className="divide-y rounded-lg border bg-card">
-                <li>
-                    <Link
-                        to="waivers"
-                        className="flex items-center justify-between px-3 py-3 text-foreground no-underline hover:bg-muted"
-                    >
-                        Waivers
-                        <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
-                    </Link>
-                </li>
-                <li>
-                    <Link
-                        to="settings"
-                        className="flex items-center justify-between px-3 py-3 text-foreground no-underline hover:bg-muted"
-                    >
-                        League settings
-                        <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
-                    </Link>
-                </li>
-                <li>
-                    <Link
-                        to="appearance"
-                        className="flex items-center justify-between px-3 py-3 text-foreground no-underline hover:bg-muted"
-                    >
-                        Appearance
-                        <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                            {themes.find((option) => option.value === theme)?.label}
-                            <ChevronRight aria-hidden="true" className="size-4" />
-                        </span>
-                    </Link>
-                </li>
-                {isSimulationServer(simulation) && (
-                    <li>
-                        <Link
-                            to="simulation"
-                            className="flex items-center justify-between px-3 py-3 text-foreground no-underline hover:bg-muted"
-                        >
-                            Simulation
-                            <ChevronRight
-                                aria-hidden="true"
-                                className="size-4 text-muted-foreground"
-                            />
-                        </Link>
-                    </li>
-                )}
-            </ul>
-        </section>
+        <Page title="More" documentTitle={`More · ${league.name}`}>
+            <ListSection title={league.name}>
+                {drafted && <LinkRow to="waivers">Waivers</LinkRow>}
+                <LinkRow to="settings" value={settingsSummary(league.settings)}>
+                    League settings
+                </LinkRow>
+                {team && <ValueRow label="Your team" value={team.name} />}
+            </ListSection>
+
+            {isSimulationServer(simulation) && (
+                <ListSection title="Testing">
+                    <LinkRow to="simulation">Simulation</LinkRow>
+                </ListSection>
+            )}
+
+            <ListSection title="Account">
+                {user && <ValueRow label="Username" value={user.username} />}
+                <ButtonRow destructive onClick={() => setConfirmingSignOut(true)}>
+                    Sign out
+                </ButtonRow>
+            </ListSection>
+
+            <ListSection title="App">
+                <LinkRow
+                    to="appearance"
+                    value={themes.find((option) => option.value === theme)?.label}
+                >
+                    Appearance
+                </LinkRow>
+            </ListSection>
+
+            <AlertDialog open={confirmingSignOut} onOpenChange={setConfirmingSignOut}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Sign out of Fantasy Madness?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            You can sign back in any time with your username and password.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction variant="destructive" onClick={() => session.signOut()}>
+                            Sign out
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </Page>
     )
 }

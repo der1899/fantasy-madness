@@ -14,6 +14,7 @@ import { useLiveChannel } from '@/live/liveContext'
 import { GameCard } from './GameCard'
 import { matchup } from './rounds'
 import { PositionBadge } from '@/components/PositionBadge'
+import { Page } from '@/components/Page'
 
 /**
  * One bracket game under the league's scoring (`bracket/games/:gameID`):
@@ -35,21 +36,16 @@ export function GameDetailPage() {
         queryFn: ({ signal }) => client.send(gameEndpoint(league.id, gameID), signal),
     })
 
-    const back = (
-        <Link
-            to={{ pathname: `/leagues/${league.id}/bracket`, search: bracketSearch }}
-            className="text-sm"
-        >
-            Bracket
-        </Link>
-    )
+    const back = {
+        to: { pathname: `/leagues/${league.id}/bracket`, search: bracketSearch },
+        label: 'Bracket',
+    }
     if (detail.isPending) return <LoadingScreen label="Loading the game…" />
     if (detail.isError) {
         return (
-            <section className="mx-auto max-w-2xl space-y-4">
-                {back}
+            <Page title="Game" documentTitle={`Game · ${league.name}`} back={back}>
                 <ErrorMessage error={detail.error} />
-            </section>
+            </Page>
         )
     }
 
@@ -58,13 +54,12 @@ export function GameDetailPage() {
     const title = matchup(game)
 
     return (
-        <section className="mx-auto max-w-2xl space-y-6">
-            <title>{`${title} · ${league.name}`}</title>
-            <div className="space-y-1">
-                {back}
-                <h1 className="text-2xl font-bold">{title}</h1>
-                <p className="text-muted-foreground">{roundLabels[game.round]}</p>
-            </div>
+        <Page
+            title={title}
+            documentTitle={`${title} · ${league.name}`}
+            back={back}
+            subtitle={roundLabels[game.round]}
+        >
             <div className="rounded-lg border bg-card px-3 py-2">
                 <GameCard game={game} />
             </div>
@@ -98,7 +93,7 @@ export function GameDetailPage() {
                     ? 'Bold players are on your roster now.'
                     : 'Bold players were on your team when the game tipped off.'}
             </p>
-        </section>
+        </Page>
     )
 }
 

@@ -306,7 +306,7 @@ describe('More', () => {
         })
         const user = userEvent.setup()
 
-        await user.click(await screen.findByRole('link', { name: 'League settings' }))
+        await user.click(await screen.findByRole('link', { name: /^League settings/ }))
 
         expect(await screen.findByRole('heading', { name: 'League settings' })).toBeVisible()
         expect(router.state.location.pathname).toBe('/leagues/L1/more/settings')

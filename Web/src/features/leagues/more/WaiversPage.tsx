@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { cancelClaim, reorderClaims, waivers } from '@/api/endpoints'
 import type { WaiverClaimResponse } from '@/api/schemas/waivers'
 import { useApiClient } from '@/app/apiContext'
@@ -20,6 +19,7 @@ import { LoadingScreen } from '@/features/auth/LoadingScreen'
 import { myTeam } from '../labels'
 import { useCurrentLeague } from '../leagueContext'
 import { useSignedInUser } from '../useSignedInUser'
+import { Page } from '@/components/Page'
 
 /**
  * More › Waivers (RULES.md §7): the user's pending claims in the order
@@ -68,14 +68,11 @@ export function WaiversPage() {
     const error = reorder.error ?? cancel.error
 
     return (
-        <section className="mx-auto max-w-2xl space-y-6">
-            <title>{`Waivers · ${league.name}`}</title>
-            <div className="space-y-1">
-                <Link to=".." relative="path" className="text-sm">
-                    More
-                </Link>
-                <h1 className="text-2xl font-bold">Waivers</h1>
-            </div>
+        <Page
+            title="Waivers"
+            documentTitle={`Waivers · ${league.name}`}
+            back={{ to: '..', label: 'More' }}
+        >
             {error && <ErrorMessage error={error} />}
 
             <div className="space-y-2">
@@ -212,6 +209,6 @@ export function WaiversPage() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </section>
+        </Page>
     )
 }

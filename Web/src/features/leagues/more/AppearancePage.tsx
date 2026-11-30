@@ -1,7 +1,7 @@
-import { Link } from 'react-router'
 import { PositionBadge } from '@/components/PositionBadge'
 import { useCurrentLeague } from '@/features/leagues/leagueContext'
 import { setTheme, themes, useTheme } from '@/theme/theme'
+import { Page } from '@/components/Page'
 
 /**
  * More › Appearance: the theme, saved on this device. Mirrors the iOS
@@ -11,14 +11,11 @@ export function AppearancePage() {
     const league = useCurrentLeague()
     const theme = useTheme()
     return (
-        <section className="mx-auto max-w-2xl space-y-6">
-            <title>{`Appearance · ${league.name}`}</title>
-            <div className="space-y-1">
-                <Link to=".." relative="path" className="text-sm">
-                    More
-                </Link>
-                <h1 className="text-2xl font-bold">Appearance</h1>
-            </div>
+        <Page
+            title="Appearance"
+            documentTitle={`Appearance · ${league.name}`}
+            back={{ to: '..', label: 'More' }}
+        >
             <fieldset className="space-y-2">
                 <legend className="text-lg font-semibold">Theme</legend>
                 <div className="divide-y rounded-lg border bg-card">
@@ -52,6 +49,6 @@ export function AppearancePage() {
                     ))}
                 </div>
             </div>
-        </section>
+        </Page>
     )
 }

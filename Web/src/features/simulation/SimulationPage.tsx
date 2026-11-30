@@ -39,6 +39,7 @@ import {
     speedChoices,
     useSimulationStatus,
 } from './simulation'
+import { Page } from '@/components/Page'
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -103,26 +104,19 @@ export function SimulationPage() {
     if (status.isPending || tournament.isPending) {
         return <LoadingScreen label="Loading the simulation…" />
     }
-    const heading = (
-        <>
-            <title>{`Simulation · ${league.name}`}</title>
-            <div className="space-y-1">
-                <Link to=".." relative="path" className="text-sm">
-                    More
-                </Link>
-                <h1 className="text-2xl font-bold">Simulation</h1>
-            </div>
-        </>
-    )
+    const page = {
+        title: 'Simulation',
+        documentTitle: `Simulation · ${league.name}`,
+        back: { to: '..', label: 'More' },
+    }
     if (status.isError && isNotSimulationServer(status.error)) {
         return (
-            <section className="mx-auto max-w-2xl space-y-4">
-                {heading}
+            <Page {...page}>
                 <p className="text-muted-foreground">
                     Simulation tools aren’t turned on for this server. To use them, start the server
                     with SIMULATION_MODE=true.
                 </p>
-            </section>
+            </Page>
         )
     }
 
@@ -134,9 +128,7 @@ export function SimulationPage() {
     const problem = restartReason === undefined ? step.error : null
 
     return (
-        <section className="mx-auto max-w-2xl space-y-6">
-            {heading}
-
+        <Page {...page}>
             <div className="space-y-2">
                 <h2 className="text-lg font-semibold">Tournament</h2>
                 {loaded && sim ? (
@@ -342,6 +334,6 @@ export function SimulationPage() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </section>
+        </Page>
     )
 }

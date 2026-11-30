@@ -27,6 +27,7 @@ import { snakeOrder } from './snakeOrder'
 import { formatCountdown, useCountdown } from './useCountdown'
 import { PositionBadge } from '@/components/PositionBadge'
 import { PositionFilter } from '@/components/PositionFilter'
+import { Page } from '@/components/Page'
 
 type Pane = 'players' | 'board' | 'team'
 const paneLabels: Record<Pane, string> = { players: 'Players', board: 'Board', team: 'By team' }
@@ -105,9 +106,7 @@ export function DraftRoom({ league }: { league: LeagueResponse }) {
     const error = pick.error ?? autoPick.error
 
     return (
-        <section className="space-y-4">
-            <title>{`Draft · ${league.name}`}</title>
-            <h1 className="text-2xl font-bold">Draft</h1>
+        <Page title="Draft" documentTitle={`Draft · ${league.name}`} width="wide">
             <OnTheClockCard
                 draftRoom={room.data}
                 isMyTurn={isMyTurn}
@@ -202,7 +201,7 @@ export function DraftRoom({ league }: { league: LeagueResponse }) {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </section>
+        </Page>
     )
 }
 

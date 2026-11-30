@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **W0–W11 done (2026-11-29). W12 (match the iOS look, cleanup) in progress: W12a built, W12b next. Follow-ups are listed at the end of W11.** Decisions are recorded
+> Status: **W0–W11 done (2026-11-29). W12 (match the iOS look, cleanup) in progress: W12a done, W12b built, W12c next. Follow-ups are listed at the end of W11.** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -425,8 +425,8 @@ More › Simulation screen or with `curl` against `/admin/sim`.
 | W9 | Bracket and Standings — **done** | none |
 | W10 | Simulation panel — **done** | short random seeds |
 | W11 | Full-season end-to-end, production hosting — **done** | serve the built app (`FileMiddleware`); clock before announcing |
-| W12a | Hardwood theme, position badges, Appearance — **built** | none |
-| W12b | More page like iOS; page layout cleanup | none |
+| W12a | Hardwood theme, position badges, Appearance — **done** | none |
+| W12b | More page like iOS; page layout cleanup — **built** | none |
 | W12c | Cleanup: bundle size, waiver-order browser test, leftovers | none |
 
 ### W0 — Project setup
@@ -1455,6 +1455,25 @@ tidies up. Source of truth for the look: `App/FantasyMadness/FantasyMadness/Them
   repeating its own markup; consistent widths and spacing.
 - **Done when:** More matches the iOS sections; pages share the header;
   tests pass.
+- **As built (2026-11-29):**
+  - **More** (`tabs/MoreTab.tsx`) in the iOS sections: the league's name
+    (Waivers once the draft is done, League settings with "10 teams · 13
+    players", Your team), Testing (Simulation, on simulation servers only),
+    Account (Username, Sign out asking "Sign out of Fantasy Madness?"), and
+    App (Appearance with the current theme). The header's account menu
+    stays.
+  - **Shared pieces:** `components/Page.tsx` (the browser tab title, back
+    link, heading, an optional line under it, and a narrow or wide column)
+    and `components/ListSection.tsx` (a titled card of rows: `LinkRow`,
+    `ValueRow`, `ButtonRow`). Every league screen uses `Page` now: My Team,
+    Players (wide), player detail (with its position badge), the draft room
+    (wide), league setup, Standings, Bracket (wide on desktop), the game
+    page, League settings, Waivers, Appearance, Simulation, and box score
+    correction. Headings keep their text and level, so the tests that find
+    pages by heading didn't change.
+  - **Tests:** 215 Vitest (3 new for More: the sections, what's left out
+    before the draft and off simulation servers, and the sign-out
+    confirmation). Two complete browser runs passed all 77 (4 skipped).
 
 #### W12c — Cleanup
 - **Bundle size:** the main download is 675 kB. Load each tab's screens only

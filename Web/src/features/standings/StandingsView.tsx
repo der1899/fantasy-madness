@@ -10,6 +10,7 @@ import { LoadingScreen } from '@/features/auth/LoadingScreen'
 import { myTeam, points } from '@/features/leagues/labels'
 import { useSignedInUser } from '@/features/leagues/useSignedInUser'
 import { cn } from '@/lib/utils'
+import { Page } from '@/components/Page'
 
 const names = new Intl.ListFormat(undefined, { type: 'conjunction' })
 
@@ -28,19 +29,13 @@ export function StandingsView({ league }: { league: LeagueResponse }) {
         queryFn: ({ signal }) => client.send(standingsEndpoint(league.id), signal),
     })
 
-    const heading = (
-        <>
-            <title>{`Standings · ${league.name}`}</title>
-            <h1 className="text-2xl font-bold">Standings</h1>
-        </>
-    )
+    const page = { title: 'Standings', documentTitle: `Standings · ${league.name}` }
     if (standings.isPending) return <LoadingScreen label="Loading the standings…" />
     if (standings.isError) {
         return (
-            <section className="mx-auto max-w-2xl space-y-4">
-                {heading}
+            <Page {...page}>
                 <ErrorMessage error={standings.error} />
-            </section>
+            </Page>
         )
     }
 
@@ -51,8 +46,7 @@ export function StandingsView({ league }: { league: LeagueResponse }) {
         .map((row) => row.team.name)
 
     return (
-        <section className="mx-auto max-w-2xl space-y-4">
-            {heading}
+        <Page {...page}>
             {championNames.length > 0 && (
                 <div
                     role="status"
@@ -134,6 +128,6 @@ export function StandingsView({ league }: { league: LeagueResponse }) {
                 whose school is still in the tournament, and “Left” is projected points still to
                 come from current starters.
             </p>
-        </section>
+        </Page>
     )
 }
