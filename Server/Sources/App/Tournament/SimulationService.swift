@@ -217,10 +217,17 @@ actor SimulationService {
             let nextEvent = mock.nextEventDate.flatMap { $0 <= time ? $0 : nil }
             let nextUnlock = try await Self.nextPendingUnlock(in: mock, on: db).flatMap { $0.time <= time ? $0 : nil }
 
+            // The clock moves to each step's time before it's saved and
+            // announced. Locks and claim waits are judged against the clock,
+            // and apps reload as soon as they hear about a step, so a step
+            // announced before its time would still show players unlocked
+            // (found by the web client's tests, W11).
             if let unlock = nextUnlock, nextEvent.map({ unlock.time <= $0 }) ?? true {
+                clock.advance(to: unlock.time)
                 try await processUnlock(unlock, rosters: rosters, on: db, logger: logger)
-            } else if nextEvent != nil, let event = mock.advanceToNextEvent() {
+            } else if let eventDate = nextEvent, let event = mock.advanceToNextEvent() {
                 tournament = mock
+                clock.advance(to: eventDate)
                 let leagueIDs = try await save(event, mock: mock, on: db)
                 await publish(event, mock: mock, leagueIDs: leagueIDs)
             } else {
