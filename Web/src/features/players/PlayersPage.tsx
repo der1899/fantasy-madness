@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { players } from '@/api/endpoints'
 import type { Position } from '@/api/schemas/draft'
@@ -40,19 +40,23 @@ export function PlayersPage() {
     const hideEliminated = params.get('hideEliminated') === 'true'
     const [typed, setTyped] = useState(search)
 
-    // Builds on the latest URL, so quick changes don't overwrite each other.
+    // The filters asked for but not on screen yet. React Router's
+    // `setParams(current => …)` hands every change the URL as of the last
+    // screen update, so two changes before the next one would drop the first
+    // (found by the browser tests, W11). Each change builds on this instead.
+    const pending = useRef<URLSearchParams | undefined>(undefined)
+    useEffect(() => {
+        if (pending.current?.toString() === params.toString()) pending.current = undefined
+    }, [params])
+
     function update(changes: Record<string, string | undefined>) {
-        setParams(
-            (current) => {
-                const next = new URLSearchParams(current)
-                for (const [key, value] of Object.entries(changes)) {
-                    if (value) next.set(key, value)
-                    else next.delete(key)
-                }
-                return next
-            },
-            { replace: true },
-        )
+        const next = new URLSearchParams(pending.current ?? params)
+        for (const [key, value] of Object.entries(changes)) {
+            if (value) next.set(key, value)
+            else next.delete(key)
+        }
+        pending.current = next
+        setParams(next, { replace: true })
     }
 
     // Wait for typing to pause before searching.

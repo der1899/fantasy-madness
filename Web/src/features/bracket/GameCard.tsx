@@ -78,12 +78,13 @@ export function GameLink({
         <Link
             to={`games/${game.id}`}
             state={{ bracketSearch }}
-            aria-label={`${matchup(game)}, ${roundLabel}`}
             className={cn(
                 'block rounded-lg border bg-card px-3 py-2 text-card-foreground no-underline hover:bg-muted',
                 className,
             )}
         >
+            {/* Read first, ahead of the card's own text (which stays part of the name). */}
+            <span className="sr-only">{`${matchup(game)}, ${roundLabel}: `}</span>
             <GameCard game={game} />
         </Link>
     )

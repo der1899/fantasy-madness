@@ -13,7 +13,7 @@
         "format:check": "prettier --check .",
         "test": "vitest run",
         "test:watch": "vitest",
-        "e2e": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test",
+        "e2e": "npm run build && PLAYWRIGHT_BROWSERS_PATH=0 playwright test",
         "e2e:install": "PLAYWRIGHT_BROWSERS_PATH=0 playwright install chromium firefox webkit"
     },
     "dependencies": {
@@ -31,6 +31,7 @@
         "zod": "^4.6.7"
     },
     "devDependencies": {
+        "@axe-core/playwright": "4.14.1",
         "@eslint/js": "^10.0.1",
         "@playwright/test": "^1.65.0",
         "@tailwindcss/vite": "^4.3.5",

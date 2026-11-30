@@ -205,7 +205,9 @@ test('playing a game updates the bracket and standings live', async ({ page, bro
     const bracketPage = await page.context().newPage()
     const bracketLive = subscribed(bracketPage, 'tournament')
     await bracketPage.goto(`/leagues/${leagueID}/bracket`)
-    const card = bracketPage.getByRole('link', { name: `${matchup}, First Four`, exact: true })
+    const card = bracketPage.getByRole('link', {
+        name: new RegExp(`^${matchup.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}, First Four:`),
+    })
     await expect(card).toBeVisible()
     await expect(card).not.toContainText('Final')
     await Promise.all([standingsLive, bracketLive])

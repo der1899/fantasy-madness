@@ -42,8 +42,9 @@ test('the bracket, a game’s box scores, and the standings', async ({ page }) =
 
     // A game opens with both schools' box scores under this league's scoring.
     const game = page.getByRole('list', { name: 'Round of 64' }).getByRole('link').first()
-    const label = (await game.getAttribute('aria-label')) ?? ''
-    const matchup = label.replace(/, Round of 64$/, '')
+    // Each game's name starts with its matchup: "A vs B, Round of 64: …".
+    const label = (await game.locator('.sr-only').textContent()) ?? ''
+    const matchup = label.replace(/, Round of 64: $/, '')
     await game.click()
     await expect(page.getByRole('heading', { name: matchup, level: 1 })).toBeVisible()
     await expect(page.getByText('Bold players are on your roster now.')).toBeVisible()

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { friend, makeLeague } from '@/test/leagues'
@@ -118,6 +118,26 @@ describe('players page', () => {
         expect(screen.getByText('Showing 60 of 60')).toBeVisible()
         expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
         expect(requestedPaths(fetch).at(-1)).toContain('offset=50')
+    })
+
+    it('keeps every filter when several change before the page updates', async () => {
+        const { router } = playersPage()
+        await screen.findByText('Player 1')
+
+        // All in one go, with no screen update in between.
+        act(() => {
+            fireEvent.click(screen.getByRole('button', { name: 'All' }))
+            fireEvent.change(screen.getByLabelText('Position'), { target: { value: 'C' } })
+            fireEvent.click(screen.getByLabelText('Hide eliminated'))
+        })
+
+        await waitFor(() =>
+            expect(Object.fromEntries(new URLSearchParams(router.state.location.search))).toEqual({
+                show: 'all',
+                position: 'C',
+                hideEliminated: 'true',
+            }),
+        )
     })
 
     it('puts filters in the URL and sends them to the server', async () => {

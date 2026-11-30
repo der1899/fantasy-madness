@@ -9,6 +9,7 @@
 fantasy-madness/
 ├── App/                 # iOS Xcode project (SwiftUI)
 ├── Server/              # Vapor server (Swift package)
+├── Web/                 # Web client (React + TypeScript), served by the server
 ├── Packages/
 │   └── FantasyCore/     # Shared: models, API types, scoring rules, draft/waiver/lock logic
 └── docs/
@@ -19,6 +20,8 @@ fantasy-madness/
 - **The server is authoritative** for scores, player locks, waivers, and the draft.
 - **The app displays server state.** It uses `FantasyCore` only for instant previews
   (e.g., "this player is locked").
+- **The web client does the same in a browser**, with the same REST API and
+  live updates (§3.1). Its plan and slice notes are in `docs/Web_Client_Plan.md`.
 
 ## 2. FantasyCore (shared package)
 - Foundation only; must build on Linux (no SwiftUI, SwiftData, UIKit, Combine).
@@ -158,6 +161,31 @@ fantasy-madness/
 | Player pool, last-known leagues, rosters, standings | Fetched over REST on launch for now; a SwiftData read cache is deferred (docs/Future_Ideas.md) |
 | Anything the user changes (lineups, claims) | Not cached as truth — send to server, update from response |
 
+### 3.1 Web client (`Web/`)
+Every screen the iOS app has, in a browser (`docs/Web_Client_Plan.md` has the
+plan, decisions, and what each slice built).
+- **Stack:** Vite, React 19, TypeScript 6, TanStack Query (server data and its
+  cache), Zod (checks every response), React Router, Tailwind with shadcn/ui
+  (Radix) components. Tests: Vitest with React Testing Library, and Playwright
+  with axe accessibility scans.
+- **Types:** the Zod schemas in `Web/src/api/schemas/` mirror the FantasyCore API
+  types by hand. `ContractFixtureTests` on the server writes real responses to
+  `Web/contract-fixtures/`, and the web tests fail if a schema and a response
+  disagree, including a field the schema doesn't know.
+- **The server stays the judge.** The web client ports only the position rules
+  for lineup choices (`Position.canFill`); everything else is checked on save.
+- **Live updates:** one websocket per signed-in tab, logging in with its first
+  message (§4.5), subscribing to the league and tournament channels each screen
+  needs. Each event marks the matching cached data stale, and it reloads over
+  REST. Every (re)subscribe reloads everything that channel covers. A tab hidden
+  for a minute lets its connection go and catches up when shown.
+- **Login token:** kept in memory and `localStorage`, with a strict Content
+  Security Policy so only the site's own scripts run. Moving to an `HttpOnly`
+  cookie is on the before-production list (§4.5).
+- **Hosting:** the server serves the built app from the same address as the API
+  (§4.6), so no cross-origin setup is needed. In development, Vite serves the app
+  and forwards API calls (`Web/vite.config.ts`).
+
 ## 4. Backend / server
 - **Vapor** (Swift), Fluent ORM, **SQLite for now**, PostgreSQL later
   - SQLite needs no install (the driver includes it). Only `configure.swift`
@@ -182,6 +210,12 @@ fantasy-madness/
   - `WallClock`: real time.
   - `SimulatedClock`: runs at a chosen speed (e.g. 60 = one real minute per
     tournament hour), pauses at speed 0, or jumps ahead with `advance(to:)`.
+  - Moving time forward, the simulation sets the clock to each tip-off, final,
+    or unlock before saving and announcing it. Locks and claim waits are judged
+    against the clock, and apps reload the moment they hear about a step, so a
+    step announced early would still show players unlocked (fixed 2026-11-29).
+  - Random seeds, when none is given, run from 1 to 999,999, short enough to
+    read, retype, and hold exactly in a browser.
 - **`SimulatedLeague`** (in `FantasyCore`) — runs a whole CPU league through a
   mock tournament in memory, checking every roster change against the rules. Used
   by the end-to-end tests and as the model for the server's game loop.
@@ -337,6 +371,29 @@ Decisions to revisit before production (see also `docs/Future_Ideas.md`):
   Tokens are never accepted in the URL, which can end up in logs. A
   connection stays logged in until it closes, even if the token expires
   meanwhile.
+- **The web client's token** is in the browser's `localStorage`, protected by a
+  strict Content Security Policy. Before production, move it to an `HttpOnly;
+  Secure; SameSite` cookie with CSRF protection on write requests.
+
+### 4.6 Web app hosting
+The server serves the built web client (`Web/dist`, from `npm run build`) from
+the same address as the API (`Server/Sources/App/Web/WebApp.swift`).
+- **Where:** `WEB_ROOT`, or `../Web/dist` from the working directory when it has
+  been built. Without one, only the API is served, as before. Tests serve a web
+  app only when they pass one.
+- **Files** (`/assets/…`, `/favicon.svg`) are served as they are. Built file
+  names change with their contents, so `/assets/` files are cached for a year.
+- **Pages:** a `GET` that accepts `text/html` and isn't a file gets
+  `index.html`, so refreshing any web address works, including ones that share
+  a prefix with the API (`/leagues/:id/team` vs `GET /leagues/:id`). The API
+  never answers with HTML, and apps ask for JSON, so API answers and API 404s
+  stay JSON.
+- **Headers on pages:** `Cache-Control: no-cache` (always check for a new
+  build), `Content-Security-Policy: frame-ancestors 'none'` (the page's own CSP
+  meta tag can't set it), `X-Content-Type-Options: nosniff`, and
+  `Referrer-Policy: same-origin`.
+- `WebAppTests` cover pages, files, JSON staying JSON, files outside the folder,
+  and serving the API only.
 
 ## 5. Database (SQLite now, PostgreSQL later)
 
@@ -396,6 +453,10 @@ Decisions to revisit before production (see also `docs/Future_Ideas.md`):
 - Server: `vapor/vapor`, `vapor/fluent`, `vapor/fluent-postgres-driver`, `vapor/jwt`;
   later, optionally `vapor/queues`.
 - App: none.
+- Web (npm): React, Vite, TanStack Query, Zod, React Router, Tailwind and
+  shadcn/ui (Radix), and for development ESLint, Prettier, Vitest, React
+  Testing Library, Playwright, and `@axe-core/playwright` (approved in
+  `docs/Web_Client_Plan.md` §9).
 - Considered and deferred: `swift-openapi-generator` (the shared package covers API types).
 
 ## 8. Build order
@@ -404,6 +465,7 @@ Decisions to revisit before production (see also `docs/Future_Ideas.md`):
 3. Vapor server — REST
 4. Websockets
 5. iOS screens — done (slices 5a–5f)
+6. Web client — done (slices W0–W11, `docs/Web_Client_Plan.md`)
 
 ## 9. Open questions
 - External stats data source: paid NCAA basketball API vs. unofficial endpoints.

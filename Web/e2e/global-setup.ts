@@ -14,6 +14,16 @@ export default async function globalSetup() {
     if (!running) {
         return
     }
+    // By default the tests use the app as the server serves it, which the
+    // server picks up only if Web/dist existed when it started.
+    if (process.env.E2E_PREVIEW !== '1') {
+        const page = await fetch(`${testServer}/`, { headers: { Accept: 'text/html' } })
+        if (!(page.headers.get('content-type') ?? '').includes('text/html')) {
+            throw new Error(
+                'The UI test server isn’t serving the web app. Build it (npm run build in Web/), then restart Server/scripts/ui-test-server.sh. Or set E2E_PREVIEW=1 to use Vite’s preview server instead.',
+            )
+        }
+    }
 
     const username = `setup_${Date.now().toString(36)}`
     const signup = await fetch(`${testServer}/auth/signup`, {

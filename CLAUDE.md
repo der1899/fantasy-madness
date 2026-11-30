@@ -30,6 +30,11 @@ done by a single developer using CPU teams and a simulated tournament.
   - The app target defaults to `@MainActor` isolation; mark networking and
     other background types `nonisolated`.
   - `Config/Debug-Info.plist` allows plain http to the local server in Debug only.
+- `Web/` — web client (React + TypeScript; `docs/Web_Client_Plan.md`). The
+  server serves its build (`npm run build` → `Web/dist`) from the API's address.
+  Checks: `npm run lint`, `npx tsc -b`, `npx vitest run`; browser tests need the
+  UI test server, started after a build (it serves `Web/dist`), then
+  `npm run e2e -- --project=full-season-webkit` runs them all.
 - `docs/` — rules, architecture, decision history (`QandA.md`).
 
 ## Tech stack

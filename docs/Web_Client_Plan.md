@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **approved plan; W0–W10 done, W11 next. The WebKit stall and the W8 unlock-results browser test are deferred to the end (see W6a, W8).** Decisions are recorded
+> Status: **done: W0–W11 are built (2026-11-29). Follow-ups are listed at the end of W11.** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -934,6 +934,12 @@ More › Simulation screen or with `curl` against `/admin/sim`.
        earliest time; check whether the failing run still picked the wrong
        game (look at its screenshot), or whether the lock arrives later
        than 10 s under load.
+       - **Fixed for good in W11 (2026-11-29):** it still failed now and
+         then under full load. The real cause was on the server: the
+         simulation announced a tip-off before moving its clock to it, and
+         locks are judged against the clock, so a page that reloaded at once
+         still saw players unlocked. The clock now moves first
+         (docs/System_Architecture.md §4.1).
        - **Found and fixed in W9 (2026-11-28):** a real bug in the live
          connection, not the test. A screen that started listening after
          the connection opened, but before the server's first reply, was
@@ -948,6 +954,10 @@ More › Simulation screen or with `curl` against `/admin/sim`.
        - Check machine load.
        - Reinstall the browsers (`npm run e2e:install`).
        - Check for a Playwright or WebKit update.
+       - **Checked in W11 (2026-11-29): gone.** WebKit passed every test in
+         seven full runs. It came back only when the machine was heavily
+         loaded (load average over 70), in either test mode, so it follows
+         machine load rather than the app (see W11).
   - **Next:** W6b builds on this; W6a is reviewed and committed together with
     it (as separate commits).
 
@@ -1099,7 +1109,8 @@ More › Simulation screen or with `curl` against `/admin/sim`.
       deferred W6a lock test.
   - **Deferred with the other simulation-moving browser tests:** checking
     that a round unlock awards claims in the set order. It moves the shared
-    simulation; the page tests cover how results display.
+    simulation; the page tests cover how results display. Still open after
+    W11 (see its follow-ups); it could join `e2e/simulation.spec.ts`.
 
 ### W9 — Bracket and Standings
 - **Routes:**
@@ -1277,6 +1288,82 @@ More › Simulation screen or with `curl` against `/admin/sim`.
   - `npm run build` followed by `swift run App serve` serves the whole app and
     API from one address.
   - The full-season flow passes in all three browsers.
+- **As built (2026-11-29): done.**
+  - **Hosting** (`Server/Sources/App/Web/WebApp.swift`,
+    docs/System_Architecture.md §4.6): the server serves `Web/dist` (or
+    `WEB_ROOT`) when it has been built. Page loads that aren't files get
+    `index.html`, even under API prefixes; API answers and API 404s stay
+    JSON. Pages get `no-cache` and `frame-ancestors 'none'`; `/assets/` files
+    are cached for a year. Five `WebAppTests` cover it. Checked by hand:
+    the UI test server (run from `Server/`) serves the app, its files, and
+    the API from port 8081.
+  - **Browser tests now use the app as the server serves it** (port 8081),
+    as it ships; `npm run e2e` builds first, and the setup stops with a plain
+    message if the UI test server isn't serving the app (it looks for
+    `Web/dist` when it starts). `E2E_PREVIEW=1` brings back Vite's preview
+    server.
+  - **The WebKit stall follows the machine's load.** It came back in two
+    complete runs on 2026-11-29, once through Vite's preview server and once
+    served by the server itself: nearly every WebKit test failed with
+    "`<html>` intercepts pointer events" (the click lands on the page, not the
+    button), and some Chromium tests timed out. The load average was over 70
+    then (the iOS Simulator, already open, was busy), against about 20 during
+    the runs that passed. Earlier complete runs, in both modes, passed. So
+    it's the test machine being overloaded, not the app; run the suite on a
+    quiet machine.
+  - **Full season** (`e2e/full-season.spec.ts`, replacing W10's
+    full-tournament test): from the browser alone, sign up, create a 10-team
+    league, load a new tournament (restarting other leagues if asked), fill
+    with CPU teams, start the draft, pick once by hand, auto-pick the rest,
+    add a free agent with a drop, play the First Four, open a First Four box
+    score, correct a player's box score and see it in his game log, play
+    through the championship, and see the champion. It runs in Chromium,
+    Firefox, and WebKit, one after another, in the `full-season-*`
+    projects, after every other test (it resets leagues). Run everything:
+    `npm run e2e -- --project=full-season-webkit`. The run limit is now 10
+    minutes.
+  - **Accessibility** (`e2e/accessibility.spec.ts`, `@axe-core/playwright`
+    4.14.1, test-only): WCAG 2.1 A and AA scans of 21 screens in each browser:
+    sign in, sign up, home, create, join, setup, settings, draft room, My Team,
+    Players, player detail, Standings, Bracket (wide and phone), a game, More,
+    Waivers, Simulation, box score correction. One problem found and fixed:
+    bracket game links had a hidden name ("A vs B, Round of 64") that
+    replaced the card's visible text, so screen readers didn't hear the
+    scores and voice control couldn't use what's on screen. The matchup is
+    now read first, followed by the card's own text.
+  - **Server fix:** the simulation now moves its clock to each step before
+    announcing it (the lock bug under W6a).
+  - **Players filters fix:** React Router's `setParams(current => …)` hands
+    each change the URL as of the last screen update, so two filter changes
+    before the next update lost the first (picking All, then a position,
+    kept only the position). Each change now builds on the one before it; a
+    Vitest test makes three changes at once.
+  - **Tests:** 209 Vitest, 129 server tests. **Final check on a quiet
+    machine (load average 3–20, 2026-11-29): after the filter fix, three
+    complete runs of every project passed all 65 (4 skipped)**, about two
+    minutes each. Before it, two of three passed; the third found the
+    filter bug. Browser: WebKit is now a
+    dependency of the full season too, so one command runs every test. The
+    complete run on a moderately busy machine passed all 65 (4 skipped: the
+    simulation tests run in Chromium only); two later runs on a heavily
+    loaded machine failed widely in WebKit (see above). Before that, three runs of everything but WebKit passed
+    all 45, and three WebKit runs passed all 20. The accessibility test's
+    time limit is 4 minutes: Firefox ran out of 90 seconds scanning 21
+    screens with every browser running.
+  - **Docs:** docs/System_Architecture.md §1, §3.1 (web client), §4.1, §4.5,
+    §4.6 (hosting), §7, §8; `CLAUDE.md` lists `Web/` and how to check it.
+- **Follow-ups (not blocking):**
+  - **WebKit draft freeze (rare):** twice in WebKit, partway through the
+    two-person draft test, the watching player's page stopped showing new
+    picks (one screen at pick #19, the other stuck at #14) while its
+    connection stayed open. It didn't happen in the 17 runs after, with or
+    without logging, and its cause is unknown. Worth a manual try: two
+    Safari windows drafting in one league.
+  - **The W8 unlock-results browser test** (see W8).
+  - **Bundle size:** the main download is 675 kB (207 kB compressed). Only
+    the simulation pages load on demand; more routes could.
+  - **Before production:** cookie login instead of `localStorage` (§3.3) and
+    locking down the simulation routes (§3.4).
 
 ## 8. Accessibility
 
