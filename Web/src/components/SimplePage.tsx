@@ -7,7 +7,7 @@ export function SimplePage({ title, children }: { title: string; children: React
     return (
         <div className="min-h-screen">
             <title>{`${title} · Fantasy Madness`}</title>
-            <header className="flex items-center justify-between border-b px-4 py-2">
+            <header className="flex items-center justify-between border-b bg-card/95 px-4 py-2">
                 <Link to="/" className="font-semibold text-foreground no-underline">
                     Fantasy Madness
                 </Link>

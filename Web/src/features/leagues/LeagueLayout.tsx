@@ -68,7 +68,7 @@ export function LeagueLayout() {
 
     return (
         <div className="min-h-screen pb-16 md:pb-0">
-            <header className="sticky top-0 z-10 border-b bg-background">
+            <header className="sticky top-0 z-10 border-b bg-card/95 backdrop-blur">
                 <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-2 py-1">
                     <LeagueSwitcher current={league.data} />
                     <div className="flex items-center gap-2">
@@ -79,7 +79,7 @@ export function LeagueLayout() {
             </header>
             <nav
                 aria-label="League"
-                className="fixed inset-x-0 bottom-0 z-10 border-t bg-background md:static md:border-t-0 md:border-b"
+                className="fixed inset-x-0 bottom-0 z-10 border-t bg-card/95 backdrop-blur md:static md:border-t-0 md:border-b"
             >
                 <ul className="mx-auto flex max-w-5xl justify-around md:justify-start md:gap-1 md:px-2">
                     {tabs.map((tab) => (
@@ -90,7 +90,7 @@ export function LeagueLayout() {
                                     cn(
                                         'block px-3 py-3 text-sm no-underline md:py-2',
                                         isActive
-                                            ? 'font-semibold text-foreground md:border-b-2 md:border-primary'
+                                            ? 'font-semibold text-link md:border-b-2 md:border-primary'
                                             : 'text-muted-foreground hover:text-foreground',
                                     )
                                 }

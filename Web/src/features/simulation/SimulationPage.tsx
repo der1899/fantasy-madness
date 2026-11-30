@@ -230,7 +230,7 @@ export function SimulationPage() {
                                 const speed = Number(event.target.value)
                                 step.mutate(() => client.send(setSimulationSpeed(speed)))
                             }}
-                            className="h-9 rounded-md border bg-background px-2 text-sm"
+                            className="h-9 rounded-md border bg-card px-2 text-sm"
                         >
                             {speedChoices.map((choice) => (
                                 <option key={choice.value} value={choice.value}>
@@ -257,7 +257,7 @@ export function SimulationPage() {
 
             {sim && (league.status === 'active' || league.status === 'complete') && (
                 <div className="space-y-2">
-                    <ul className="divide-y rounded-lg border">
+                    <ul className="divide-y rounded-lg border bg-card">
                         <li>
                             <Link
                                 to="correct"

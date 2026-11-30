@@ -67,7 +67,7 @@ export function StandingsView({ league }: { league: LeagueResponse }) {
                     </div>
                 </div>
             )}
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="overflow-x-auto rounded-lg border bg-card">
                 <table className="w-full text-sm">
                     <thead className="text-left text-muted-foreground">
                         <tr className="border-b">
@@ -95,7 +95,7 @@ export function StandingsView({ league }: { league: LeagueResponse }) {
                         {rows.map((row) => {
                             const isMine = row.team.id === myTeamID
                             return (
-                                <tr key={row.team.id} className={cn(isMine && 'bg-muted/50')}>
+                                <tr key={row.team.id} className={cn(isMine && 'bg-highlight/10')}>
                                     <td className="px-3 py-2 text-base font-bold tabular-nums">
                                         {row.rank}
                                     </td>
@@ -108,7 +108,7 @@ export function StandingsView({ league }: { league: LeagueResponse }) {
                                             >
                                                 {row.team.name}
                                             </Link>
-                                            {isMine && <Badge variant="secondary">You</Badge>}
+                                            {isMine && <Badge variant="highlight">You</Badge>}
                                         </span>
                                     </td>
                                     <td className="px-3 py-2 text-right font-semibold tabular-nums">

@@ -70,7 +70,7 @@ export function BracketTree({
                                     {slots.map((game, index) => (
                                         <div key={index} className="relative" style={place(index)}>
                                             {game === undefined && (
-                                                <div className="absolute inset-x-0 top-1/2 flex h-16 -translate-y-1/2 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
+                                                <div className="absolute inset-x-0 top-1/2 flex h-16 -translate-y-1/2 items-center justify-center rounded-lg border bg-card border-dashed text-sm text-muted-foreground">
                                                     To be decided
                                                 </div>
                                             )}

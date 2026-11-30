@@ -64,7 +64,7 @@ export function PlayerDetailPage() {
                 {gameLog.length === 0 ? (
                     <p className="text-muted-foreground">No tournament games yet.</p>
                 ) : (
-                    <ul className="divide-y rounded-lg border">
+                    <ul className="divide-y rounded-lg border bg-card">
                         {gameLog.map((game) => (
                             <li
                                 key={game.gameID}
@@ -92,7 +92,7 @@ export function PlayerDetailPage() {
             {pointsByTeam.length > 0 && (
                 <div className="space-y-2">
                     <h2 className="text-lg font-semibold">Points by fantasy team</h2>
-                    <ul className="divide-y rounded-lg border">
+                    <ul className="divide-y rounded-lg border bg-card">
                         {pointsByTeam.map((entry) => (
                             <li key={entry.teamID} className="flex justify-between px-3 py-2">
                                 <span>{entry.teamName}</span>

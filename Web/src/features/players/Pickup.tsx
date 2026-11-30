@@ -121,7 +121,7 @@ export function Pickup({
                                 Everyone on your roster is locked right now.
                             </p>
                         ) : (
-                            <ul className="max-h-64 divide-y overflow-y-auto rounded-lg border">
+                            <ul className="max-h-64 divide-y overflow-y-auto rounded-lg border bg-card">
                                 {droppable.map((entry) => (
                                     <li
                                         key={entry.player.id}

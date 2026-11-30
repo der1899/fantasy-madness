@@ -12,12 +12,15 @@ import { createTokenStore } from '@/auth/tokenStore'
 import { LiveConnection } from '@/live/LiveConnection'
 import { LiveProvider } from '@/live/LiveProvider'
 import { browserTransport, liveSocketURL } from '@/live/transport'
+import { applyStoredTheme } from '@/theme/theme'
 import './index.css'
 
 const root = document.getElementById('root')
 if (!root) {
     throw new Error('index.html is missing the #root element')
 }
+
+applyStoredTheme()
 
 const tokens = createTokenStore()
 const queryClient = createQueryClient()

@@ -17,8 +17,8 @@ test('player filters survive a refresh and the Back button, and paging loads pas
     await page.goto(`/leagues/${id}/players`)
     await expect(page.getByText(/^Showing 50 of \d+$/)).toBeVisible()
 
-    await page.getByRole('button', { name: 'All' }).click()
-    await page.getByLabel('Position').selectOption('C')
+    await page.getByRole('button', { name: 'All', exact: true }).click()
+    await page.getByRole('button', { name: 'C, Center' }).click()
     await page.getByLabel('Hide eliminated').click()
     await expect(page.getByLabel('Hide eliminated')).toBeChecked()
     await expect(page).toHaveURL(/show=all/)
@@ -26,8 +26,14 @@ test('player filters survive a refresh and the Back button, and paging loads pas
 
     // A refresh keeps the filters.
     await page.reload()
-    await expect(page.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.getByLabel('Position')).toHaveValue('C')
+    await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+    )
+    await expect(page.getByRole('button', { name: 'C, Center' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+    )
     await expect(page.getByLabel('Hide eliminated')).toBeChecked()
 
     // So does opening a player and going Back.
@@ -39,10 +45,13 @@ test('player filters survive a refresh and the Back button, and paging loads pas
     await expect(page.getByRole('heading', { name })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Tournament games' })).toBeVisible()
     await page.goBack()
-    await expect(page.getByLabel('Position')).toHaveValue('C')
+    await expect(page.getByRole('button', { name: 'C, Center' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+    )
 
     // Paging past the first 50.
-    await page.getByLabel('Position').selectOption('')
+    await page.getByRole('button', { name: 'All positions' }).click()
     await expect(page.getByText(/^Showing 50 of \d+$/)).toBeVisible()
     await page.getByRole('button', { name: 'Load more' }).click()
     await expect(page.getByText(/^Showing 100 of \d+$/)).toBeVisible()

@@ -127,7 +127,7 @@ describe('players page', () => {
         // All in one go, with no screen update in between.
         act(() => {
             fireEvent.click(screen.getByRole('button', { name: 'All' }))
-            fireEvent.change(screen.getByLabelText('Position'), { target: { value: 'C' } })
+            fireEvent.click(screen.getByRole('button', { name: 'C, Center' }))
             fireEvent.click(screen.getByLabelText('Hide eliminated'))
         })
 
@@ -146,7 +146,7 @@ describe('players page', () => {
         await screen.findByText('Player 1')
 
         await user.click(screen.getByRole('button', { name: 'On rosters' }))
-        await user.selectOptions(screen.getByLabelText('Position'), 'C')
+        await user.click(screen.getByRole('button', { name: 'C, Center' }))
         await user.click(screen.getByLabelText('Hide eliminated'))
         await user.type(screen.getByLabelText('Search players'), 'school 2')
 
@@ -172,7 +172,10 @@ describe('players page', () => {
         await screen.findByText('Player 1')
 
         expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
-        expect(screen.getByLabelText('Position')).toHaveValue('C')
+        expect(screen.getByRole('button', { name: 'C, Center' })).toHaveAttribute(
+            'aria-pressed',
+            'true',
+        )
         const first = requestedPaths(fetch)[0] ?? ''
         expect(first).toContain('position=C')
         expect(first).not.toContain('available=')
@@ -182,7 +185,7 @@ describe('players page', () => {
         const user = userEvent.setup()
         playersPage()
 
-        await user.click(await screen.findByRole('link', { name: /Player 1 PG/ }))
+        await user.click(await screen.findByRole('link', { name: /^Point guard Player 1 / }))
 
         expect(await screen.findByRole('heading', { name: 'Player 1' })).toBeVisible()
         expect(screen.getByText('Round of 64 vs Rival U')).toBeVisible()

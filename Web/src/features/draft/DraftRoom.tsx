@@ -25,6 +25,8 @@ import { starterPositions } from '@/features/leagues/settings'
 import { useSignedInUser } from '@/features/leagues/useSignedInUser'
 import { snakeOrder } from './snakeOrder'
 import { formatCountdown, useCountdown } from './useCountdown'
+import { PositionBadge } from '@/components/PositionBadge'
+import { PositionFilter } from '@/components/PositionFilter'
 
 type Pane = 'players' | 'board' | 'team'
 const paneLabels: Record<Pane, string> = { players: 'Players', board: 'Board', team: 'By team' }
@@ -220,7 +222,7 @@ function OnTheClockCard(props: {
     const current = draftRoom.currentPick
     if (!current) {
         return (
-            <div role="status" className="rounded-lg border p-4 font-medium">
+            <div role="status" className="rounded-lg border bg-card p-4 font-medium">
                 The draft is complete.
             </div>
         )
@@ -232,14 +234,20 @@ function OnTheClockCard(props: {
     return (
         <div
             className={cn(
-                'flex items-center justify-between gap-4 rounded-lg border p-4',
-                isMyTurn && 'border-primary',
+                'flex items-center justify-between gap-4 rounded-lg border bg-card p-4',
+                // The user's turn, marked like the user's own things.
+                isMyTurn && 'border-2 border-highlight',
             )}
             aria-label="On the clock"
             role="group"
         >
             <div className="space-y-1">
-                <p className="text-sm text-muted-foreground">
+                <p
+                    className={cn(
+                        'text-sm',
+                        isMyTurn ? 'font-semibold text-highlight' : 'text-muted-foreground',
+                    )}
+                >
                     {isMyTurn ? 'You’re on the clock' : 'On the clock'}
                 </p>
                 <p className="text-lg font-semibold">{props.teamName(current.teamID)}</p>
@@ -300,7 +308,7 @@ function AvailablePlayers(props: {
     return (
         <section className="space-y-3" aria-label="Available players">
             <h2 className="text-lg font-semibold">Available players</h2>
-            <div className="flex gap-2">
+            <div className="space-y-2">
                 <Input
                     type="search"
                     aria-label="Search players"
@@ -308,19 +316,11 @@ function AvailablePlayers(props: {
                     value={typed}
                     onChange={(event) => setTyped(event.target.value)}
                 />
-                <select
-                    aria-label="Position"
-                    value={position}
-                    onChange={(event) => setPosition(event.target.value as Position | '')}
-                    className="h-9 rounded-md border bg-background px-2"
-                >
-                    <option value="">All</option>
-                    {positions.map((value) => (
-                        <option key={value} value={value}>
-                            {value}
-                        </option>
-                    ))}
-                </select>
+                <PositionFilter
+                    positions={positions}
+                    selection={position || undefined}
+                    onChange={(value) => setPosition(value ?? '')}
+                />
             </div>
             {open && open.length > 0 && (
                 <p className="text-sm text-muted-foreground">
@@ -335,16 +335,12 @@ function AvailablePlayers(props: {
                         : 'Your roster is full. You’ve drafted every player you have room for.'}
                 </p>
             )}
-            <ul className="divide-y rounded-lg border">
+            <ul className="divide-y rounded-lg border bg-card">
                 {list.data?.players.map((player) => (
                     <li key={player.id} className="flex items-center gap-3 px-3 py-2">
+                        <PositionBadge position={player.position} />
                         <div className="min-w-0 flex-1">
-                            <p className="font-medium">
-                                {player.name}{' '}
-                                <span className="text-sm text-muted-foreground">
-                                    {player.position}
-                                </span>
-                            </p>
+                            <p className="font-medium">{player.name}</p>
                             <p className="truncate text-sm text-muted-foreground">
                                 {player.school.name} · {player.school.seed} seed
                             </p>
@@ -408,7 +404,7 @@ function DraftBoard({
             {upNext.length > 0 && (
                 <div className="space-y-1">
                     <h3 className="text-sm font-medium text-muted-foreground">Up next</h3>
-                    <ol className="divide-y rounded-lg border">
+                    <ol className="divide-y rounded-lg border bg-card">
                         {upNext.map((slot) => (
                             <li
                                 key={slot.overall}
@@ -424,19 +420,17 @@ function DraftBoard({
             {rounds.map((round) => (
                 <div key={round} className="space-y-1">
                     <h3 className="text-sm font-medium text-muted-foreground">Round {round}</h3>
-                    <ol className="divide-y rounded-lg border">
+                    <ol className="divide-y rounded-lg border bg-card">
                         {draftRoom.picks
                             .filter((pick) => pick.slot.round === round)
                             .sort((a, b) => b.slot.overall - a.slot.overall)
                             .map((pick) => (
                                 <li key={pick.slot.overall} className="px-3 py-2 text-sm">
-                                    <p className="font-medium">
-                                        {pick.playerName ?? 'Skipped (no player fit)'}{' '}
+                                    <p className="flex items-center gap-2 font-medium">
                                         {pick.position && (
-                                            <span className="text-muted-foreground">
-                                                {pick.position}
-                                            </span>
+                                            <PositionBadge position={pick.position} />
                                         )}
+                                        {pick.playerName ?? 'Skipped (no player fit)'}
                                     </p>
                                     <p className="text-muted-foreground">
                                         #{pick.slot.overall} · {teamName(pick.slot.teamID)}
@@ -470,7 +464,7 @@ function TeamPicks({
                 aria-label="Team"
                 value={teamID}
                 onChange={(event) => setChosen(event.target.value)}
-                className="h-9 w-full rounded-md border bg-background px-2"
+                className="h-9 w-full rounded-md border bg-card px-2"
             >
                 {draftRoom.teams.map((team) => (
                     <option key={team.id} value={team.id}>
@@ -483,14 +477,14 @@ function TeamPicks({
                     {teamID === myTeamID ? 'You haven’t drafted anyone yet.' : 'No picks yet.'}
                 </p>
             ) : (
-                <ol className="divide-y rounded-lg border">
+                <ol className="divide-y rounded-lg border bg-card">
                     {picks.map((pick) => (
                         <li
                             key={pick.slot.overall}
                             className="flex justify-between px-3 py-2 text-sm"
                         >
                             <span>{pick.playerName ?? 'Skipped (no player fit)'}</span>
-                            <span className="text-muted-foreground">{pick.position}</span>
+                            {pick.position && <PositionBadge position={pick.position} />}
                         </li>
                     ))}
                 </ol>

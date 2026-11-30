@@ -270,7 +270,7 @@ function SelectRow(props: {
                 id={props.id}
                 value={props.value}
                 onChange={(event) => props.onChange(event.target.value)}
-                className="h-9 rounded-md border bg-background px-2"
+                className="h-9 rounded-md border bg-card px-2"
             >
                 {props.options.map(([value, label]) => (
                     <option key={value} value={value}>

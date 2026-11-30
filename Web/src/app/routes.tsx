@@ -10,6 +10,7 @@ import { HomePage } from '@/features/leagues/HomePage'
 import { JoinInvitePage } from '@/features/leagues/JoinInvitePage'
 import { JoinPage } from '@/features/leagues/JoinPage'
 import { LeagueLayout } from '@/features/leagues/LeagueLayout'
+import { AppearancePage } from '@/features/leagues/more/AppearancePage'
 import { LeagueSettingsPage } from '@/features/leagues/more/LeagueSettingsPage'
 import { WaiversPage } from '@/features/leagues/more/WaiversPage'
 import { DraftTab } from '@/features/leagues/tabs/DraftTab'
@@ -45,6 +46,7 @@ export const routes: RouteObject[] = [
                     { path: 'more', element: <MoreTab /> },
                     { path: 'more/settings', element: <LeagueSettingsPage /> },
                     { path: 'more/waivers', element: <WaiversPage /> },
+                    { path: 'more/appearance', element: <AppearancePage /> },
                     // Testing tools: loaded only when opened (§1.3).
                     {
                         path: 'more/simulation',

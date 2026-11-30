@@ -97,7 +97,8 @@ describe('team page', () => {
         expect(rows[0]).toHaveTextContent('Kai Morgan')
         expect(rows[0]).toHaveTextContent('104.5')
         expect(rows[1]).toHaveTextContent('SG · Nick Turner U · 7 seed · eliminated')
-        expect(rows[2]).toHaveTextContent('SFEmpty')
+        // The badge reads the slot's full name to screen readers.
+        expect(rows[2]).toHaveTextContent('Small forwardEmpty')
         const bench = within(
             screen.getByRole('heading', { name: 'Bench' }).parentElement as HTMLElement,
         )

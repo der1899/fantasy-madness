@@ -48,11 +48,11 @@ export function LeagueSetupView({ league }: { league: LeagueResponse }) {
             />
             <div className="space-y-2">
                 <h2 className="text-lg font-semibold">Teams</h2>
-                <ul className="divide-y rounded-lg border">
+                <ul className="divide-y rounded-lg border bg-card">
                     {league.teams.map((team) => (
                         <li key={team.id} className="flex items-center gap-2 px-3 py-2">
                             <span className="flex-1">{team.name}</span>
-                            {team.id === mine?.id && <Badge variant="secondary">You</Badge>}
+                            {team.id === mine?.id && <Badge variant="highlight">You</Badge>}
                             {team.ownerUserID === league.commissionerUserID && (
                                 <Badge variant="outline">Commissioner</Badge>
                             )}
@@ -181,7 +181,7 @@ function InviteCard({
     return (
         <div className="space-y-2">
             <h2 className="text-lg font-semibold">Invite</h2>
-            <div className="space-y-3 rounded-lg border p-3">
+            <div className="space-y-3 rounded-lg border bg-card p-3">
                 {replace.error && <ErrorMessage error={replace.error} />}
                 <p>
                     Invite code <span className="font-mono text-lg tracking-wider">{code}</span>

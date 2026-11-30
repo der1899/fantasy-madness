@@ -1,3 +1,4 @@
+import type { Position } from '@/api/schemas/draft'
 import type { StatLine } from '@/api/schemas/players'
 import type { TournamentRound } from '@/api/schemas/teams'
 import type {
@@ -61,4 +62,15 @@ export function points(value: number): string {
 /** A box score line: "20 PTS, 7 REB, 5 AST, 2 STL, 1 BLK, 3 TO". */
 export function statLine(stats: StatLine): string {
     return `${stats.points} PTS, ${stats.rebounds} REB, ${stats.assists} AST, ${stats.steals} STL, ${stats.blocks} BLK, ${stats.turnovers} TO`
+}
+
+/** Written-out positions, as on iOS ("Point guard"). */
+export const positionNames: Record<Position, string> = {
+    PG: 'Point guard',
+    SG: 'Shooting guard',
+    SF: 'Small forward',
+    PF: 'Power forward',
+    C: 'Center',
+    G: 'Guard',
+    F: 'Forward',
 }

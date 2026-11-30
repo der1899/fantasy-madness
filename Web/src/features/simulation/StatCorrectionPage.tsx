@@ -86,7 +86,7 @@ function PlayerSearch() {
             ) : list.data.players.length === 0 ? (
                 <p className="text-muted-foreground">No players match.</p>
             ) : (
-                <ul className="divide-y rounded-lg border" aria-label="Players">
+                <ul className="divide-y rounded-lg border bg-card" aria-label="Players">
                     {list.data.players.map((player) => (
                         <li key={player.id}>
                             <Link
@@ -137,7 +137,7 @@ function PlayerGames({ playerID, gameID }: { playerID: string; gameID: string | 
             {played.length === 0 ? (
                 <p className="text-muted-foreground">He hasn’t played a game yet.</p>
             ) : (
-                <ul className="divide-y rounded-lg border" aria-label="Games">
+                <ul className="divide-y rounded-lg border bg-card" aria-label="Games">
                     {played.map((entry) => (
                         <li key={entry.gameID}>
                             <Link

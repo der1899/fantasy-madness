@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **done: W0–W11 are built (2026-11-29). Follow-ups are listed at the end of W11.** Decisions are recorded
+> Status: **W0–W11 done (2026-11-29). W12 (match the iOS look, cleanup) in progress: W12a built, W12b next. Follow-ups are listed at the end of W11.** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -422,9 +422,12 @@ More › Simulation screen or with `curl` against `/admin/sim`.
 | W7a | Players list and player detail — **done** | none |
 | W7b | Add, add with a drop, claims — **done** | none |
 | W8 | Waivers — **done** | none |
-| W9 | Bracket and Standings | none |
-| W10 | Simulation panel | none |
-| W11 | Full-season end-to-end, production hosting | serve the built app (`FileMiddleware`) |
+| W9 | Bracket and Standings — **done** | none |
+| W10 | Simulation panel — **done** | short random seeds |
+| W11 | Full-season end-to-end, production hosting — **done** | serve the built app (`FileMiddleware`); clock before announcing |
+| W12a | Hardwood theme, position badges, Appearance — **built** | none |
+| W12b | More page like iOS; page layout cleanup | none |
+| W12c | Cleanup: bundle size, waiver-order browser test, leftovers | none |
 
 ### W0 — Project setup
 - **Files:**
@@ -1364,6 +1367,107 @@ More › Simulation screen or with `curl` against `/admin/sim`.
     the simulation pages load on demand; more routes could.
   - **Before production:** cookie login instead of `localStorage` (§3.3) and
     locking down the simulation routes (§3.4).
+
+### W12 — Match the iOS look, and cleanup
+The web client works like the iOS app; W12 makes it look like it, then
+tidies up. Source of truth for the look: `App/FantasyMadness/FantasyMadness/Theme/`
+(`AppTheme.swift`, `HardwoodFloor.swift`, `PositionBadge.swift`,
+`AppearanceView.swift`) and `Views/Shell/MoreView.swift`.
+
+#### W12a — Hardwood theme, position badges, Appearance
+- **Two themes, as on iOS,** chosen in More › Appearance and saved on this
+  device (`localStorage`); Hardwood is the default.
+  - **Hardwood:** a maple floor behind every page (long boards, staggered
+    joints, slightly different tones; a darker stain in dark mode), drawn
+    with CSS only, so no image download. Basketball orange (`#C2531A`, dark
+    `#F08A3E`) is the accent for buttons, links, focus rings, and selected
+    tabs. Virginia Tech maroon (`#861F41`, dark `#D7668A`) marks the user's
+    own things: "You" in standings, the user's team, their turn to pick, the
+    Starter tag. Cards and lists sit on the floor with a solid background so
+    text stays readable.
+  - **Classic:** today's neutral look, unchanged.
+  - Both follow the system's light and dark setting, as now.
+- **Position badges** everywhere a position shows (rosters, players, draft
+  room, box scores, lineup slots), in the iOS colors, the same in both
+  themes: PG and G orange, SG amber (black text), SF and F maroon, PF green,
+  C navy. Screen readers hear the full name ("Point guard").
+- **Position filter chips** like the iOS `PositionFilterBar` (All, then each
+  position, the selected chip filled with its badge color) on Players and in
+  the draft room, replacing the position menus.
+- **The system font** (San Francisco on Apple devices, the platform font
+  elsewhere) instead of the bundled Geist, as on iOS. Removes a download.
+- **Done when:** every screen looks right in Hardwood and Classic, light and
+  dark, at phone and desktop widths (checked with screenshots); the axe scans
+  pass in both themes, including color contrast; all tests pass.
+- **As built (2026-11-29):**
+  - **Themes** (`src/theme/theme.ts`, `src/index.css`): `<html
+    data-theme>`, set before the app first draws from `localStorage`
+    (`fantasyMadness.theme`), and kept in step across tabs. Hardwood is the
+    default; Classic keeps the old colors. New color tokens: `link`,
+    `highlight` (and its text color). Lists, tables, inputs, and menus have
+    solid card backgrounds; the header and tab bar are solid too.
+  - **The floor** (`src/theme/hardwood-light.svg`, `hardwood-dark.svg`):
+    generated from the iOS `HardwoodFloor` numbers (26-pt boards 220 long,
+    joints offset `(column × 83) % 220`, the same four tones and seams), as
+    a 208 × 440 tile of eight boards. At 3.4 kB each, Vite puts them inside
+    the stylesheet, so there's no extra download.
+  - **Colors on the floor**, checked against all four board tones (4.5:1 or
+    better): muted text `#5C4A36`, links `#8F3A0B` (a darker orange, since
+    the button orange `#C2531A` reaches only 3.1 on wood), maroon
+    `#861F41`. Dark mode: muted `#CDB89E`, orange `#F08A3E` with black text
+    on buttons, and maroon `#E58AA6` (lighter than the iOS `#D7668A`, which
+    reaches only 3.7 on dark wood). Axe can't measure text over an image, so
+    these were computed by hand.
+  - **Maroon marks the user's own things:** the "You" tag and row shading
+    in standings, "You" in league setup, the on-the-clock card and its
+    "You're on the clock" when it's your turn, and the Starter tag in box
+    scores.
+  - **Position badges** (`components/PositionBadge.tsx`, colors in
+    `theme/positions.ts`) on My Team (slots and bench), the lineup editor,
+    Players, the draft room (available players, board, by team), and box
+    scores. Screen readers hear the full name. Dark mode keeps the light
+    orange for PG and G: the iOS dark orange reaches only 4.3 with white text.
+  - **Position chips** (`components/PositionFilter.tsx`) replace the
+    position menus on Players (on their own row, above the other filters)
+    and in the draft room. Each is named by its visible text and the full
+    name ("C, Center") so voice control works; axe caught the first version,
+    named only "Center".
+  - **Appearance** (`more/appearance`): Hardwood or Classic, and a preview
+    of the badges; More shows the current theme.
+  - **The system font** replaces Geist (`@fontsource-variable/geist`
+    removed), so the font files are gone from the build.
+  - **Phone layout:** on My Team, the lineup menu and Drop move to their own
+    line at phone width, which had squeezed names and points together.
+  - **Tests:** 212 Vitest (3 new for Appearance). The accessibility scans
+    now run in three looks (Hardwood light, Hardwood dark, Classic), so a
+    complete browser run is 77 tests; two complete runs passed every one (4
+    skipped). Screenshots of the main screens in each look were checked by
+    hand.
+
+#### W12b — More page like iOS; page layout cleanup
+- **More** in the iOS sections: the league (Waivers once the draft is done,
+  League settings with a one-line summary, "Your team"), Testing
+  (Simulation, on simulation servers), Account (username, Sign out with a
+  confirmation), and App (Appearance with the current theme). The account
+  menu in the header stays.
+- **One page layout:** a shared page header (title, back link, optional
+  subtitle) and section headings used by every screen, instead of each page
+  repeating its own markup; consistent widths and spacing.
+- **Done when:** More matches the iOS sections; pages share the header;
+  tests pass.
+
+#### W12c — Cleanup
+- **Bundle size:** the main download is 675 kB. Load each tab's screens only
+  when opened, and split the shared libraries into their own cached file.
+  Goal: under 300 kB for the first screen.
+- **The W8 waiver-order browser test:** after reordering claims and a round
+  unlock, the results match the order. It moves the simulation, so it joins
+  `e2e/simulation.spec.ts`.
+- **Leftovers:** unused shadcn theme tokens (sidebar, chart), unused
+  components, comments that point at slices still "to come", and the
+  `MoreTab` comment about Account "in a later slice".
+- **Done when:** the first screen downloads under 300 kB; the waiver-order
+  test passes; lint, unit, and complete browser runs pass.
 
 ## 8. Accessibility
 

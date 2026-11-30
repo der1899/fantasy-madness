@@ -86,7 +86,7 @@ export function WaiversPage() {
                     </p>
                 ) : (
                     <>
-                        <ol className="divide-y rounded-lg border" aria-label="My claims">
+                        <ol className="divide-y rounded-lg border bg-card" aria-label="My claims">
                             {myClaims.map((claim, index) => (
                                 <li key={claim.id} className="flex items-center gap-3 px-3 py-2">
                                     <span className="w-5 text-sm text-muted-foreground tabular-nums">
@@ -140,7 +140,7 @@ export function WaiversPage() {
 
             <div className="space-y-2">
                 <h2 className="text-lg font-semibold">Waiver order</h2>
-                <ol className="divide-y rounded-lg border" aria-label="Waiver order">
+                <ol className="divide-y rounded-lg border bg-card" aria-label="Waiver order">
                     {order.map((team, index) => (
                         <li key={team.id} className="flex gap-3 px-3 py-2">
                             <span className="w-5 text-sm text-muted-foreground tabular-nums">
@@ -163,7 +163,7 @@ export function WaiversPage() {
                     {lastResults.length === 0 ? (
                         <p className="text-muted-foreground">No claims were made.</p>
                     ) : (
-                        <ul className="divide-y rounded-lg border" aria-label="Last batch">
+                        <ul className="divide-y rounded-lg border bg-card" aria-label="Last batch">
                             {lastResults.map((claim) => (
                                 <li key={claim.id} className="px-3 py-2">
                                     <p className="font-medium">

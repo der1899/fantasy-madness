@@ -11,6 +11,7 @@ import { useSignedInUser } from '@/features/leagues/useSignedInUser'
 import { useLiveChannel } from '@/live/liveContext'
 import { LineupEditor } from './LineupEditor'
 import { PlayerRow } from './PlayerRow'
+import { PositionBadge } from '@/components/PositionBadge'
 
 /**
  * My Team (`team`) or another team (`team/:teamID`): starters by slot and the
@@ -76,14 +77,12 @@ export function TeamPage() {
                 <>
                     <div className="space-y-2">
                         <h2 className="text-lg font-semibold">Starters</h2>
-                        <ul className="divide-y rounded-lg border">
+                        <ul className="divide-y rounded-lg border bg-card">
                             {data.starterPositions.map((position, index) => {
                                 const entry = data.players.find((p) => p.starterIndex === index)
                                 return (
                                     <li key={index} className="flex items-center gap-3 px-3 py-2">
-                                        <span className="w-8 shrink-0 text-sm font-semibold text-muted-foreground">
-                                            {position}
-                                        </span>
+                                        <PositionBadge position={position} />
                                         {entry ? (
                                             <PlayerRow
                                                 entry={entry}
@@ -102,12 +101,13 @@ export function TeamPage() {
                         {bench.length === 0 ? (
                             <p className="text-muted-foreground">Nobody on the bench.</p>
                         ) : (
-                            <ul className="divide-y rounded-lg border">
+                            <ul className="divide-y rounded-lg border bg-card">
                                 {bench.map((entry) => (
                                     <li
                                         key={entry.player.id}
                                         className="flex items-center gap-3 px-3 py-2"
                                     >
+                                        <PositionBadge position={entry.player.position} />
                                         <PlayerRow
                                             entry={entry}
                                             contribution={pointsFor.get(entry.player.id)}
@@ -127,7 +127,7 @@ export function TeamPage() {
             {dropped.length > 0 && (
                 <div className="space-y-2">
                     <h2 className="text-lg font-semibold">Dropped players</h2>
-                    <ul className="divide-y rounded-lg border">
+                    <ul className="divide-y rounded-lg border bg-card">
                         {dropped.map((entry) => (
                             <li key={entry.player.id} className="flex justify-between px-3 py-2">
                                 <span>{entry.player.name}</span>
@@ -149,7 +149,7 @@ function RoundPoints({ rounds }: { rounds: TeamRoundResponse[] }) {
     return (
         <div className="space-y-2">
             <h2 className="text-lg font-semibold">Points by round</h2>
-            <ul className="divide-y rounded-lg border">
+            <ul className="divide-y rounded-lg border bg-card">
                 {rounds.map((round) => (
                     <li key={round.round} className="flex justify-between px-3 py-2">
                         <span>{roundLabels[round.round]}</span>

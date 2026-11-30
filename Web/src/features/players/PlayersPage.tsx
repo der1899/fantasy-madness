@@ -13,6 +13,8 @@ import { useCurrentLeague } from '@/features/leagues/leagueContext'
 import { useSignedInUser } from '@/features/leagues/useSignedInUser'
 import { Pickup } from './Pickup'
 import { starterPositions } from '@/features/leagues/settings'
+import { PositionBadge } from '@/components/PositionBadge'
+import { PositionFilter } from '@/components/PositionFilter'
 
 const pageSize = 50
 type Show = 'available' | 'all' | 'rostered'
@@ -97,6 +99,11 @@ export function PlayersPage() {
         <section className="space-y-4">
             <title>{`Players · ${league.name}`}</title>
             <h1 className="text-2xl font-bold">Players</h1>
+            <PositionFilter
+                positions={positions}
+                selection={position}
+                onChange={(value) => update({ position: value })}
+            />
             <div className="flex flex-wrap items-center gap-2">
                 <div role="group" aria-label="Show" className="flex gap-1">
                     {(Object.keys(showLabels) as Show[]).map((key) => (
@@ -111,19 +118,6 @@ export function PlayersPage() {
                         </Button>
                     ))}
                 </div>
-                <select
-                    aria-label="Position"
-                    value={position ?? ''}
-                    onChange={(event) => update({ position: event.target.value || undefined })}
-                    className="h-8 rounded-md border bg-background px-2 text-sm"
-                >
-                    <option value="">All positions</option>
-                    {positions.map((value) => (
-                        <option key={value} value={value}>
-                            {value}
-                        </option>
-                    ))}
-                </select>
                 <label className="flex items-center gap-2 text-sm">
                     <input
                         type="checkbox"
@@ -149,20 +143,16 @@ export function PlayersPage() {
             {list.data && shown.length === 0 && (
                 <p className="text-muted-foreground">No players match.</p>
             )}
-            <ul className="divide-y rounded-lg border" aria-label="Players">
+            <ul className="divide-y rounded-lg border bg-card" aria-label="Players">
                 {shown.map((player) => (
                     <li key={player.id} className="flex items-center gap-2 pr-3">
                         <Link
                             to={player.id}
                             className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-foreground no-underline hover:bg-muted"
                         >
+                            <PositionBadge position={player.position} />
                             <div className="min-w-0 flex-1">
-                                <p className="font-medium">
-                                    {player.name}{' '}
-                                    <span className="text-sm text-muted-foreground">
-                                        {player.position}
-                                    </span>
-                                </p>
+                                <p className="font-medium">{player.name}</p>
                                 <p
                                     className={
                                         player.school.isEliminated

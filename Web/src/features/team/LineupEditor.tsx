@@ -27,6 +27,7 @@ import {
     type LineupDraft,
 } from './lineupDraft'
 import { PlayerRow } from './PlayerRow'
+import { PositionBadge } from '@/components/PositionBadge'
 
 const benchValue = '__bench'
 
@@ -104,44 +105,53 @@ export function LineupEditor(props: {
             {error && <ErrorMessage error={error} />}
             <div className="space-y-2">
                 <h2 className="text-lg font-semibold">Starters</h2>
-                <ul className="divide-y rounded-lg border">
+                <ul className="divide-y rounded-lg border bg-card">
                     {draft.starterPositions.map((position, slot) => {
                         const entry = playerIn(draft, slot)
                         const options = candidates(draft, slot)
                         return (
-                            <li key={slot} className="flex items-center gap-3 px-3 py-2">
-                                <span className="w-8 shrink-0 text-sm font-semibold text-muted-foreground">
-                                    {position}
-                                </span>
-                                {entry ? (
-                                    <PlayerRow
-                                        entry={entry}
-                                        contribution={props.pointsFor.get(entry.player.id)}
-                                    />
-                                ) : (
-                                    <span className="flex-1 text-muted-foreground">Empty</span>
-                                )}
-                                {(options.length > 0 || (entry && !entry.isLocked)) && (
-                                    <select
-                                        aria-label={`Change ${position} starter`}
-                                        value={entry?.player.id ?? ''}
-                                        onChange={(event) => choose(slot, event.target.value)}
-                                        className="h-8 max-w-36 rounded-md border bg-background px-1 text-sm"
-                                    >
-                                        <option value={entry?.player.id ?? ''}>
-                                            {entry ? 'Change…' : 'Fill…'}
-                                        </option>
-                                        {options.map((option) => (
-                                            <option key={option.player.id} value={option.player.id}>
-                                                {option.player.name} ({option.player.position})
+                            <li
+                                key={slot}
+                                className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2"
+                            >
+                                {/* On phones the controls move to a line of their own. */}
+                                <div className="flex min-w-0 basis-full items-center gap-3 sm:basis-auto sm:flex-1">
+                                    <PositionBadge position={position} />
+                                    {entry ? (
+                                        <PlayerRow
+                                            entry={entry}
+                                            contribution={props.pointsFor.get(entry.player.id)}
+                                        />
+                                    ) : (
+                                        <span className="flex-1 text-muted-foreground">Empty</span>
+                                    )}
+                                </div>
+                                <div className="ml-auto flex items-center gap-1">
+                                    {(options.length > 0 || (entry && !entry.isLocked)) && (
+                                        <select
+                                            aria-label={`Change ${position} starter`}
+                                            value={entry?.player.id ?? ''}
+                                            onChange={(event) => choose(slot, event.target.value)}
+                                            className="h-8 max-w-36 rounded-md border bg-card px-1 text-sm"
+                                        >
+                                            <option value={entry?.player.id ?? ''}>
+                                                {entry ? 'Change…' : 'Fill…'}
                                             </option>
-                                        ))}
-                                        {entry && !entry.isLocked && (
-                                            <option value={benchValue}>Move to bench</option>
-                                        )}
-                                    </select>
-                                )}
-                                {entry && dropButton(entry)}
+                                            {options.map((option) => (
+                                                <option
+                                                    key={option.player.id}
+                                                    value={option.player.id}
+                                                >
+                                                    {option.player.name} ({option.player.position})
+                                                </option>
+                                            ))}
+                                            {entry && !entry.isLocked && (
+                                                <option value={benchValue}>Move to bench</option>
+                                            )}
+                                        </select>
+                                    )}
+                                    {entry && dropButton(entry)}
+                                </div>
                             </li>
                         )
                     })}
@@ -152,9 +162,10 @@ export function LineupEditor(props: {
                 {bench(draft).length === 0 ? (
                     <p className="text-muted-foreground">Nobody on the bench.</p>
                 ) : (
-                    <ul className="divide-y rounded-lg border">
+                    <ul className="divide-y rounded-lg border bg-card">
                         {bench(draft).map((entry) => (
                             <li key={entry.player.id} className="flex items-center gap-3 px-3 py-2">
+                                <PositionBadge position={entry.player.position} />
                                 <PlayerRow
                                     entry={entry}
                                     contribution={props.pointsFor.get(entry.player.id)}
