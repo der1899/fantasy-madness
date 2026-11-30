@@ -1,6 +1,6 @@
 # Fantasy Madness — Web Client Plan
 
-> Status: **W0–W11 done (2026-11-29). W12 (match the iOS look, cleanup) in progress: W12a done, W12b built, W12c next. Follow-ups are listed at the end of W11.** Decisions are recorded
+> Status: **W0–W12 done (2026-11-29), including W12's iOS look and cleanup. Follow-ups are listed at the end of W11.** Decisions are recorded
 > in §9. Work proceeds in the slices in §7, one review per slice.
 > Rules live in `docs/RULES.md`. System design lives in `docs/System_Architecture.md`;
 > update it (and this file) as these decisions are made.
@@ -426,8 +426,8 @@ More › Simulation screen or with `curl` against `/admin/sim`.
 | W10 | Simulation panel — **done** | short random seeds |
 | W11 | Full-season end-to-end, production hosting — **done** | serve the built app (`FileMiddleware`); clock before announcing |
 | W12a | Hardwood theme, position badges, Appearance — **done** | none |
-| W12b | More page like iOS; page layout cleanup — **built** | none |
-| W12c | Cleanup: bundle size, waiver-order browser test, leftovers | none |
+| W12b | More page like iOS; page layout cleanup — **done** | none |
+| W12c | Cleanup: bundle size, waiver-order browser test, leftovers — **done** | none |
 
 ### W0 — Project setup
 - **Files:**
@@ -1112,8 +1112,8 @@ More › Simulation screen or with `curl` against `/admin/sim`.
       deferred W6a lock test.
   - **Deferred with the other simulation-moving browser tests:** checking
     that a round unlock awards claims in the set order. It moves the shared
-    simulation; the page tests cover how results display. Still open after
-    W11 (see its follow-ups); it could join `e2e/simulation.spec.ts`.
+    simulation; the page tests cover how results display. **Done in W12c**
+    (`e2e/simulation.spec.ts`).
 
 ### W9 — Bracket and Standings
 - **Routes:**
@@ -1362,9 +1362,8 @@ More › Simulation screen or with `curl` against `/admin/sim`.
     connection stayed open. It didn't happen in the 17 runs after, with or
     without logging, and its cause is unknown. Worth a manual try: two
     Safari windows drafting in one league.
-  - **The W8 unlock-results browser test** (see W8).
-  - **Bundle size:** the main download is 675 kB (207 kB compressed). Only
-    the simulation pages load on demand; more routes could.
+  - ~~The W8 unlock-results browser test~~ and ~~bundle size~~: done in
+    W12c.
   - **Before production:** cookie login instead of `localStorage` (§3.3) and
     locking down the simulation routes (§3.4).
 
@@ -1487,6 +1486,34 @@ tidies up. Source of truth for the look: `App/FantasyMadness/FantasyMadness/Them
   `MoreTab` comment about Account "in a later slice".
 - **Done when:** the first screen downloads under 300 kB; the waiver-order
   test passes; lint, unit, and complete browser runs pass.
+- **As built (2026-11-29):**
+  - **Downloads:** every screen now loads when first opened
+    (`src/app/routes.tsx`, 15 screens), with the usual "Loading…" while the
+    first one arrives (no more browser warning). The libraries sit in their
+    own files (`vite.config.ts`): `react` (219 kB), `data` (TanStack Query
+    and Zod, 123 kB), and `router` (96 kB). They change far less often than
+    the app, so after an app update a returning visitor's browser re-uses
+    them and downloads only the app's code.
+  - **The 300 kB goal wasn't reachable,** and I'd drop it: React, React
+    Router, and Zod alone are about 440 kB, and every screen needs them. The
+    first screen (My Team) is now 609 kB (192 kB compressed, which is what
+    actually travels), down from 675 kB (207 kB). Going further means
+    replacing one of those libraries, which isn't worth it for this app.
+  - **The W8 waiver-order test** (`e2e/simulation.spec.ts`, Chromium only):
+    two people (not a CPU team, which makes claims of its own) in a league
+    with two bench spots. The owner drops both bench players, adds a free
+    agent (one bench spot left), claims both back, and moves the second
+    claim up in the page. After the round unlocks, the Waivers page shows
+    the claim moved up Awarded and the other Not awarded, without a
+    refresh. Checked both ways: without the move, the test fails.
+  - **Leftovers removed:** the unused shadcn sidebar and chart colors (39
+    lines of `index.css`), and a comment promising schemas for live payloads
+    the app never needs to read.
+  - **Tests:** 215 Vitest. Two complete browser runs passed all 78 (6
+    skipped: the three simulation tests run in Chromium only). A run now
+    takes about 5 minutes with every browser at once; running tests one at
+    a time showed on-demand loading isn't the cause (the same times either
+    way), it's the extra accessibility scans running side by side.
 
 ## 8. Accessibility
 

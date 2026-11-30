@@ -232,3 +232,127 @@ test('playing a game updates the bracket and standings live', async ({ page, bro
     await expect(myRow.getByRole('cell').nth(4)).toHaveText(String(aliveAfter))
     expect(errors).toEqual([])
 })
+
+test('a round unlock awards waiver claims in the order the owner set', async ({
+    page,
+    browserName,
+}) => {
+    test.skip(
+        browserName !== 'chromium',
+        'Moves the shared simulation forward; one browser is enough.',
+    )
+    test.setTimeout(120_000)
+    const errors = watchConsoleErrors(page)
+    const { token } = await signedInAccount(page, 'claims')
+    const headers = { Authorization: `Bearer ${token}` }
+
+    // Two people rather than a CPU team, which would make claims of its own.
+    const created = await page.request.post('/leagues', {
+        headers,
+        data: {
+            name: 'Claims League',
+            teamName: 'Claims Crew',
+            // Two bench spots, so either claim can fill the open spot.
+            settings: { ...settings, rosterSize: 7, countsFirstFour: false },
+        },
+    })
+    const league = (await created.json()) as {
+        id: string
+        inviteCode: string
+        teams: { id: string }[]
+    }
+    const myTeamID = league.teams[0]?.id ?? ''
+    const friend = await page.request.post('/auth/signup', {
+        data: { username: `friend_${Date.now().toString(36)}`, password: 'password123' },
+    })
+    const friendToken = ((await friend.json()) as { token: string }).token
+    await page.request.post(`/invites/${league.inviteCode}/join`, {
+        headers: { Authorization: `Bearer ${friendToken}` },
+        data: { teamName: 'Friend Five' },
+    })
+    expect(
+        (await page.request.post(`/leagues/${league.id}/draft/start`, { headers })).status(),
+    ).toBe(200)
+    for (let index = 0; index < 20; index++) {
+        const room = (await (
+            await page.request.get(`/leagues/${league.id}/draft`, { headers })
+        ).json()) as { isComplete: boolean }
+        if (room.isComplete) break
+        await page.request.post(`/leagues/${league.id}/draft/force-autopick`, { headers })
+    }
+
+    // Drop both bench players, then add a free agent to the bench: one bench
+    // spot left, which either player can fill.
+    const roster = (await (
+        await page.request.get(`/leagues/${league.id}/teams/${myTeamID}`, { headers })
+    ).json()) as {
+        players: {
+            player: { id: string; name: string }
+            isLocked: boolean
+            starterIndex?: number
+        }[]
+    }
+    const [first, second] = roster.players
+        .filter((entry) => !entry.isLocked && entry.starterIndex === undefined)
+        .map((entry) => entry.player)
+    expect(first && second).toBeTruthy()
+    if (!first || !second) return
+    for (const player of [first, second]) {
+        await page.request.post(`/leagues/${league.id}/teams/${myTeamID}/drop`, {
+            headers,
+            data: { playerID: player.id },
+        })
+    }
+    const free = (await (
+        await page.request.get(
+            `/leagues/${league.id}/players?available=true&fitsTeam=${myTeamID}&limit=10`,
+            { headers },
+        )
+    ).json()) as { players: { id: string; isClaimOnly: boolean }[] }
+    // Not one of the two just dropped, who can only be claimed for now.
+    const freeAgent = free.players.find((player) => !player.isClaimOnly)
+    const added = await page.request.post(`/leagues/${league.id}/teams/${myTeamID}/add`, {
+        headers,
+        data: { playerID: freeAgent?.id },
+    })
+    expect(added.status(), await added.text()).toBe(200)
+
+    // Claim both back, then put the second one first in the page.
+    for (const player of [first, second]) {
+        const claim = await page.request.post(`/leagues/${league.id}/waiver-claims`, {
+            headers,
+            data: { playerID: player.id },
+        })
+        expect(claim.status()).toBe(201)
+    }
+    await page.goto(`/leagues/${league.id}/more/waivers`)
+    await page.getByRole('button', { name: `Move ${second.name} up` }).click()
+    await expect(
+        page.getByRole('list', { name: 'My claims' }).getByRole('listitem').first(),
+    ).toContainText(`Add ${second.name}`)
+
+    // Play until this league's round unlocks and the batch runs.
+    for (let step = 0; step < 4; step++) {
+        const waivers = (await (
+            await page.request.get(`/leagues/${league.id}/waivers`, { headers })
+        ).json()) as { lastRunAt?: string }
+        if (waivers.lastRunAt) break
+        const advance = await page.request.post('/admin/sim/advance', {
+            headers,
+            data: { mode: 'endOfRound' },
+        })
+        expect(advance.status()).toBe(200)
+    }
+
+    // The claim moved up was tried first and won the last spot; the other
+    // was refused. The page shows it without a refresh.
+    const results = page.getByRole('list', { name: 'Last batch' })
+    await expect(results.getByRole('listitem').filter({ hasText: second.name })).toContainText(
+        'Awarded',
+        { timeout: 30_000 },
+    )
+    await expect(results.getByRole('listitem').filter({ hasText: first.name })).toContainText(
+        'Not awarded',
+    )
+    expect(errors).toEqual([])
+})

@@ -63,4 +63,23 @@ export default defineConfig({
     },
     server: { proxy },
     preview: { proxy },
+    build: {
+        rolldownOptions: {
+            output: {
+                // Libraries in their own files (W12c): they change far less
+                // often than the app, so browsers keep them cached across
+                // app updates. Screens load on demand (src/app/routes.tsx).
+                codeSplitting: {
+                    groups: [
+                        {
+                            name: 'react',
+                            test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+                        },
+                        { name: 'router', test: /node_modules[\\/]react-router[\\/]/ },
+                        { name: 'data', test: /node_modules[\\/](@tanstack|zod)[\\/]/ },
+                    ],
+                },
+            },
+        },
+    },
 })

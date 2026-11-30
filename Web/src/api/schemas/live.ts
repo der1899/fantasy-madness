@@ -5,8 +5,8 @@ import { DraftPickResponse, DraftSlot } from './draft'
 /**
  * Live update messages from `GET /ws` (docs/System_Architecture.md §4.4).
  * Mirrors FantasyCore `API/LiveAPI.swift`: `{"channel", "sequence", "type",
- * "payload"}`. Payloads the web app doesn't use yet (bracket games, schools)
- * are accepted as-is; their slices add schemas.
+ * "payload"}`. Payloads the web app never reads (the finished game, the
+ * eliminated school) are accepted as-is: those updates only reload data.
  */
 
 /** `"league:<id>"` or `"tournament"`. */
